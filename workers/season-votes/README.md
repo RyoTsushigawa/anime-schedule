@@ -47,7 +47,12 @@ The same Worker keeps the ballots for `awards.html` in a Cloudflare KV namespace
 which the deploy workflow creates on its first run. `GET /awards?season=Herbst 2026` gives only the names of who has
 voted until someone presses **Auflösen** (`POST /awards/reveal`); after that it gives all ballots and
 `POST /awards/ballot` is refused for that season. A ballot gives up to three picks per category in order
-(12, 10 and 8 points, Eurovision style), for 23 categories; a single title from older ballots counts as 12.
+(12, 10 and 8 points, Eurovision style), for 29 categories; a single title from older ballots counts as 12.
+
+A vote for a show's title in Bestes Opening / Ending counts for its song when the show has only one: the page sends those
+songs with `/awards/reveal` (`songs: { opening: { title: 'OP1 „Song“' } }`), the needed ones stay in `meta:<season>` and
+are filled in when the ballots are read. The stored ballots stay as they were cast.
+
 **Ceddl of the Year** candidates are collected over the season: `GET /awards/ceddl?season=…`,
 `POST /awards/ceddl` `{ season, name, anime, by? }`, `POST /awards/ceddl/remove` `{ season, id }` (closed after
 Auflösen, at most 60). The optional group code applies here too. Tests:
@@ -79,7 +84,7 @@ Tests: `node --test tests/votes-identity.test.mjs`.
 
 ## Börse-Taler from the quiz and Season Preview votes
 
-`POST /stocks/earn/quiz` `{ person, day, score }` (AniList login or PIN): today's quiz only, once a day, 1 Taler per right answer (0–5).
+`POST /stocks/earn/{quiz,cover,wordle,synopsis,duel}` credits one daily result per game and person: quiz/cover 25 Taler for 5/5 or 12 for 3–4/5; Wordle 10/20/35 for a daily win on normal/hard/extreme; synopsis 20 for a first-try solve or 12 for a second-try solve; Score-Duell 25 for 10/10 or 12 for 6–9/10. Wordle levels each have a separate daily claim.
 Season Preview votes pay 1 Taler once per show and person (MaRyo's column pays Marvin and Ryo), only for the coming season's preview
 (until four weeks into that season): a vote (`POST /vote`) pays for every filled-in show not paid yet, earlier votes too, and opening
 the preview (`POST /vote/earn` `{ gid, person }`) collects it without voting. Changes and resets pay nothing; at most 100 per preview
@@ -103,3 +108,64 @@ The static calendar's ?preview=1 view opens all doors for editorial review witho
   again, so taking someone out of the bot's list ends their login. MaRyo's two accounts: Ryo's Discord ID, the other one is Marvin.
 - Secrets: `DISCORD_CLIENT_SECRET` (GitHub secret of the same name); the redirect address
   `https://ryotsushigawa.github.io/anime-schedule/` must be set in the Discord application.
+
+## Jeopardy buzzer
+
+`/buzzer` is a WebSocket into its own Durable Object (`buzzer.js`, class `BuzzerRoom`, one room, apart from the ledger).
+The first message carries the sign-in, checked by the ledger's `/identity/check`. The host frees the buzzer; after the
+first press the room waits 400 ms for slower connections and then ranks by the reaction each device measured itself.
+`{t:'watch'}` instead of a sign-in is for lamps in Home Assistant: it only gets `{t:'state',phase,round}`, no names.
+Final Jeopardy: the host sends `{t:'final',step}` (`wager`, `answer`, `done`), players `{t:'bet'}` and `{t:'answer'}`. The host's
+screen is shared, so until `done` it only gets the names of who is ready; players only ever get their own entry.
+`seconds` limits the time to answer: after a press it is only shown (`open`), in the final late answers are refused.
+"Lustigste Antwort gewinnt" (`funny`) has the step `vote` in between: everyone gets the answers mixed and without names and sends
+`{t:'vote',pick}`, never for their own or their team's (`players[].team`); with `shared` a team has one stake and one answer; who wrote what and the votes go to the host with `done`.
+The host's page also sends `{t:'view',view}`, what its screen shows right now (at most 60,000 characters); the room hands it
+to the players, also to late ones. Its pictures: `POST /jeopardy/picture` (members, `image/*`, at most 6 MB) gives a random
+id, `GET /jeopardy/picture?id=` the picture. They lie in the room's own storage and are deleted after 12 hours, when the
+next one comes in.
+Sockets hibernate and the pages' pings are answered without waking the object. Tests: `node --test tests/buzzer.test.mjs`.
+
+## Wrapped's Publikumswette
+
+`/bets` is the same kind of room as the buzzer (`bets.js`, class `BetRoom` on top of `BuzzerRoom`, one room). The host's
+page asks the question of the card on screen, players pick, the host's page sends the answer when it opens. The state
+names who picked and who was right, never what someone picked; the ranking goes to the host only. The points are kept
+for reloads; a host coming back after six hours starts from zero. Tests: `node --test tests/wrapped-bets.test.mjs`.
+
+## Jeopardy pictures by link
+
+`GET /jeopardy/image?url=` (members) fetches the picture behind a link and hands it on: only `image/*`, at most 20 MB,
+nothing is stored.
+
+## Jeopardy boards online
+
+`/jeopardy/boards` keeps each person's own boards and running games (`boards.js`, class `BoardBox`, one Durable Object per
+person, apart from the ledger and not in its backup). Only an account sign-in counts (Discord, AniList, MyAnimeList; no PIN,
+no group code), and it alone decides whose boards they are. `GET` lists them, `?id=` gives a board (`&rev=` an earlier
+version, `&play` the running game), `POST` saves `{ id, base, title, updated, text }`, a game `{ id, base, at, play }` or a deletion
+`{ id, base, remove: true }`. `base` is the revision the device knows; an outdated one gets 409. Pictures lie once each under their
+SHA-256 (`/jeopardy/boards/picture?hash=`); a board that names unknown ones gets `{ missing }`. Limits: 10 MB a picture,
+400 MB a person (the free plan has 5 GB in all). Tests: `node --test tests/jeopardy-sync.test.mjs`.
+
+## Jeopardy "Fragen von euch"
+
+`GET /jeopardy/questions?person=` gives a member's own questions and how many each person has sent; `POST` with
+`{ person, questions: [{ q, a, guess?, funny? }] }` (`guess: true`: an estimation question, `a` is a number; `funny: true`: the funniest answer wins, `a` may be empty) replaces their own (at most two). `GET /jeopardy/questions/board` (all of them) and
+`POST /jeopardy/questions/done` `{ id }` (opened in a game, so used up) are for the owner's sign-in only.
+`POST /jeopardy/cup` `{ id, names, points, title }` (owner) gives the Wanderpokal for a game, without names it is taken back; `/profiles` returns
+all of them as `cups`, the last one holds it (record `jeopardy-cups`).
+Ledger records `jeoq:<person>`. Tests: `node --test tests/jeopardy-questions.test.mjs`.
+
+## Taler-Shop
+
+`/shop` (balance, buying, wearing, and the actions `gift`, `rent`, `epitaph`) and, beside it:
+
+- `/shop/sound`: someone's own buzzer sound, a WAV of at most 3 seconds that their browser cut and shrank (`shop-sound.mjs`). The
+  Jeopardy host's page fetches it for everyone who joined.
+- `/shop/bocchi`: the rented days of the bot's status. No sign-in, only the site's Origin: the bot reads it once an hour
+  (`bot/features/rent.js`).
+- `/shop/epitaphs`: people's own words on graves in the Museum.
+
+The messages on gifts go only to the person who got them (`/shop?own=1` and `/notify-prefs`, for the bell). Ryo can take out a rented
+day or an epitaph (`rent-clear`, `epitaph-clear`); the Taler go back. Everything lives in the ledger, nothing in KV.

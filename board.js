@@ -42,9 +42,7 @@
     }
   };
   const writeCache = data => {
-    try {
-      localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), data }));
-    } catch {}
+    stash.set(CACHE_KEY, JSON.stringify({ at: Date.now(), data }));
   };
   // the Hub (removed December 2026) kept its copies here; they only take space now
   try {
@@ -91,9 +89,7 @@
   };
   function markSeen() {
     if (!board.data) return;
-    try {
-      localStorage.setItem(SEEN_KEY, JSON.stringify(active(board.data).map(n => n.id)));
-    } catch {}
+    stash.set(SEEN_KEY, JSON.stringify(active(board.data).map(n => n.id)));
   }
   function badge() {
     const notes = active(board.data);
@@ -169,7 +165,7 @@
       );
     if (diff === 1) return 'gestern';
     if (diff < 7) return t.toLocaleDateString('de-DE', { weekday: 'short', timeZone: 'Europe/Berlin' });
-    return t.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric', timeZone: 'Europe/Berlin' });
+    return t.toLocaleDateString('de-DE', { day: 'numeric', month: 'short', timeZone: 'Europe/Berlin' });
   }
   function untilLabel(iso) {
     const t = new Date(iso);
@@ -178,7 +174,7 @@
     if (diff <= 0) return 'heute Abend';
     if (diff === 1) return 'bis morgen';
     if (diff < 7) return 'bis ' + t.toLocaleDateString('de-DE', { weekday: 'short', timeZone: 'Europe/Berlin' });
-    return 'bis ' + t.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric', timeZone: 'Europe/Berlin' });
+    return 'bis ' + t.toLocaleDateString('de-DE', { day: 'numeric', month: 'short', timeZone: 'Europe/Berlin' });
   }
   function draw() {
     const typing = document.activeElement?.classList?.contains('board-input');
@@ -252,11 +248,7 @@
     }
     if (notes.length) body.append(list);
     body.append(
-      el(
-        'p',
-        'muted board-foot',
-        'Für die ganze Gruppe sichtbar · Notizen verschwinden nach „Gilt bis“ von selbst.'
-      )
+      el('p', 'muted board-foot', 'Für die ganze Gruppe sichtbar · Notizen verschwinden nach „Gilt bis“ von selbst.')
     );
     if (typing) body.querySelector('.board-input')?.focus();
   }

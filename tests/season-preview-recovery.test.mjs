@@ -10,7 +10,10 @@ assert.ok(start>=0&&end>start,'retryState is defined before the status helper');
 const helper=preview.slice(start,end);
 const run=new JSDOM('<div id="previewStatus" hidden></div>');
 const status=run.window.document.getElementById('previewStatus');
-const retryState=new Function('pv','document',helper+';return retryState;')(
+// the shared retry from common.js (W13): retryState hands its box to it
+const common=readFileSync(new URL('../common.js',import.meta.url),'utf8');
+const retrySoon=common.slice(common.indexOf('function retrySoon('),common.indexOf('\n// Q41',common.indexOf('function retrySoon(')));
+const retryState=new Function('pv','document',retrySoon+';'+helper+';return retryState;')(
  id=>run.window.document.getElementById(id),run.window.document
 );
 
@@ -18,7 +21,7 @@ test('failed season loads offer a one-time retry in the status message',()=>{
  let attempts=0;
  retryState('Season konnte nicht geladen werden',()=>attempts++);
  assert.equal(status.hidden,false);
- assert.equal(status.firstChild.textContent,'Season konnte nicht geladen werden ');
+ assert.equal(status.firstChild.textContent,'Season konnte nicht geladen werden');
  const button=status.querySelector('button');
  assert.equal(button.textContent,'Nochmal versuchen');
  button.click();button.click();

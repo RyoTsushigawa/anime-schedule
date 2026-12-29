@@ -1,11 +1,12 @@
 <!doctype html>
 <html lang="de">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://*.anilist.co; connect-src 'self' https://graphql.anilist.co https://anime-season-preview-votes.shigeruhagano.workers.dev https://docs.google.com https://*.googleusercontent.com https://sheets.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="referrer" content="strict-origin-when-cross-origin"><script src="frame-guard.js"></script><script defer src="return-links.js"></script><script src="tool-theme.js" data-accent></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://*.anilist.co; connect-src 'self' https://graphql.anilist.co https://anime-season-preview-votes.shigeruhagano.workers.dev https://docs.google.com https://*.googleusercontent.com https://sheets.googleapis.com https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin"><script src="frame-guard.js"></script><script defer src="return-links.js"></script><script src="tool-theme.js" data-accent data-refresh></script>
 <title>Troddl · Simulcast-Plan</title>
+<meta name="description" content="Kurze Reviews der Gruppe zu fertig geschauten Anime, mit Troddlrating."><meta property="og:type" content="website"><meta property="og:site_name" content="Simulcast-Plan"><meta property="og:title" content="Troddl"><meta property="og:description" content="Kurze Reviews der Gruppe zu fertig geschauten Anime, mit Troddlrating."><meta property="og:image" content="https://ryotsushigawa.github.io/anime-schedule/icon-512.png">
 <link rel="icon" type="image/png" href="troddl-icon.png">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="troddl.css">
@@ -14,12 +15,11 @@
 </head>
 <body>
 <header><div class="bar">
-<a class="tool-back pill" href="./" data-return><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><img src="./icon-72.png" alt="" width="20" height="20">Zum Plan</a><div class="brand troddl-brand">
-<img src="troddl-logo.png" alt="" width="28" height="28">
+<a class="tool-back pill" href="./" data-return><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><use href="icons.svg#back"/></svg><img src="./icon-72.png" alt="" width="20" height="20">Zum Plan</a><div class="brand troddl-brand">
 <h1>Troddl</h1>
 </div>
 </div></header>
-<main class="troddl-page">
+<main class="troddl-page page-narrow">
 <section class="troddl-me">
 <label>Du bist <select id="troddlPerson" class="pill" disabled></select></label>
 <span id="troddlPen" class="troddl-pen"></span>
@@ -27,7 +27,7 @@
 <div id="troddlIdentity" class="identity-box" role="status"></div>
 <section id="troddlTodo" class="troddl-todo" hidden><h2>Noch zu bewerten</h2><p class="troddl-hint">Zuletzt fertig geschaut, noch ohne Review von dir: antippen und loslegen.</p><div id="troddlTodoList" class="troddl-recent"></div></section>
 <div class="troddl-toolbar">
-<button type="button" id="troddlWrite" class="pill primary">✎ Review schreiben</button>
+<button type="button" id="troddlWrite" class="pill primary troddl-write"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><use href="icons.svg#pen"/></svg>Review schreiben</button>
 <div id="troddlDrafts" hidden></div>
 <label>Season <select id="troddlSeason" class="pill"><option value="">Alle</option></select></label>
 <label>Sortieren <select id="troddlSort" class="pill"><option value="rating">Troddlrating</option><option value="new">Neueste</option><option value="count">Meiste Reviews</option></select></label>
@@ -55,7 +55,7 @@
 <p id="troddlCount" class="troddl-hint"></p>
 </section>
 <p id="troddlFormMsg" class="troddl-hint" role="status"></p>
-<div class="dlg-row dlg-foot"><span id="troddlWhy" class="troddl-hint troddl-why"></span><button value="cancel" class="pill" formnovalidate>Abbrechen</button><button type="submit" value="save" id="troddlSave" class="pill primary" disabled>Veröffentlichen</button></div>
+<div class="dlg-row dlg-foot"><span id="troddlWhy" class="troddl-hint troddl-why"></span><button type="submit" value="save" id="troddlSave" class="pill primary" disabled>Veröffentlichen</button><button value="cancel" class="pill" formnovalidate>Abbrechen</button></div>
 </form>
 </dialog>
 <dialog id="troddlCriticDlg" class="dlg troddl-dlg" aria-label="Kritiker">

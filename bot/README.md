@@ -17,21 +17,39 @@ open ports.
 | `/ticket close / add / remove` | Used inside a ticket | Ticket owner / staff |
 | `/post` | Posts several custom commands at once, e.g. `montag dienstag`; the newest post of each follows later edits of the command | Everyone |
 | `/wheel spin / edit / list / editors` | A wheel that picks something at random with **🔄 Nochmal drehen** and **🗑️ Gewinner entfernen** buttons. One group wheel per server (admins and chosen editors edit it), plus a personal wheel for everyone | Everyone; editing the group wheel: admins and editors |
-| `/status on / off / edit / reset / show` | The bot's status shows today's next show, using today's `daily-post.json` (with weekday commands + site skips/recaps/delays as fallback before 09:00). A manual day edit takes priority | Manage Server |
-| `/heute [public]` | On-demand view of today's live schedule, active delays, absences and skipped shows (private by default) | Everyone |
+| `/status on / off / rent / edit / reset / show` | The bot's status shows today's next show, using today's `daily-post.json` (with weekday commands + site skips/recaps/delays as fallback before 09:00). A manual day edit takes priority | Manage Server |
+| `/status rent` | Shows or hides the sayings rented for a day in the site's Taler-Shop (shown by default) | Manage Server |
+| `/spruch neu / liste / löschen` | The group's own lines for the status when nothing is on (a different one each day, next to "Arbeitszeitbetrug") | Everyone; deleting others' lines: Manage Server |
+| `/woche [person]` | This week's plan from the site's `week-post.json` (today as `/heute` shows it, delays included), one block per day with who is away; with a person only that person's absences. Only for you | Everyone |
+| `/abgleich` | Whether today's plan reads the same on the site, in the Daily Post, in the status and `/heute`, and in today's weekday command; each difference named. Only for you. The same check runs every 10 minutes and tells the restart notice channel once when a difference lasts 30 minutes | Everyone |
+| `/hilfe` | Every command of the server with its one-line description, grouped (Plan, Abwesend und Verspätung, Server, Einstellungen, Eigene Befehle), with examples for the common ones. Only for you | Everyone |
+| `/planänderungen [anzahl]` | The latest saves of moves.json (moves, delays, absences), what each changed and who. Only for you | Everyone |
+| `/verschieben serie tag zeit [umfang]` | Moves one show for this week or for good, like Edit on the site. Shows a preview (where it is now, what it replaces, who shares the new time) and saves only after **Speichern**, then with **↩ Rückgängig**. Shows without their own time and double or long slots stay on the site | Manage Messages |
+| `/heute [public]` | On-demand view of today's live schedule with the German streams, active delays, absences and skipped shows (private by default). Until 06:00 it is still the evening before | Everyone |
 | `/tagesbefehle an · aus · jetzt · status · ping` | `/montag` … `/sonntag` follow the site's plan by themselves (opt-in, off by default): the morning job writes `week-post.json`, the bot checks it every 10 minutes and replaces each existing weekday command's plan part. Your own text below a line `---` in a command stays. `aus zuruecksetzen:true` puts back the text from before the first sync. `ping kanal:#…` posts a short "@Montag bearbeitet" there when today's shows change (`ping` without a channel: off). | Manage Server |
 | `/anime <titel> [public]` | Quick lookup of German streaming links, group nickname and next episode time (`streams-de.json` + `nicknames.json`) | Everyone |
 | `/delay add / remove / list` | Today's delay (Verspätung) on the group's schedule site, with optional `merken:true` to save funny reasons and one-click Undo after adding. Needs `DELAYS_URL` and `DELAYS_KEY` | Everyone |
-| `/abwesend add / remove / list / schichtplan` | Planned absences (`person` optional = yourself, `spontan`, optional `grund`), single-day exceptions on recurring rules, and tracked Schichtpläne. Needs `DELAYS_URL` and `DELAYS_KEY` | Everyone |
+| `/abwesend add / remove / list / kalender / wiederkehrend / wiederkehrend-ende / schichtplan` | Planned absences, each change with **↩ Rückgängig**; when a slot drops out through `add` (or the buttons under the Daily Post, "Abwesend eintragen"), the bot asks whether the later shows move up (**Aufrücken**) or stay (**Zeiten beibehalten**); `wiederkehrend tage:Mo, Mi` enters a weekly one like "Wiederkehrend" on the site, `wiederkehrend-ende` ends one from today; (`person` optional = yourself, `spontan`, optional `grund`), single-day exceptions on recurring rules, and tracked Schichtpläne. Needs `DELAYS_URL` and `DELAYS_KEY` | Everyone |
 | **Abwesend eintragen** (right-click or long-press a message › Apps) | Enters whoever wrote the message as away (or `spontan da`), reading simple cues like `morgen`, weekdays, `erst ab 21 Uhr`, `ab 20:30 weg` or `spontan`/`vielleicht`. Private reply with **↩ Rückgängig** and a today/tomorrow switch | Everyone |
 | **Heute raus** (button under the daily 09:00 post, sent by the bot) | Enters whoever clicks as away today, whole day. Private reply with **↩ Rückgängig**; an older day's post only says so | Everyone |
 | **Später da** / **Früher weg** (buttons next to Heute raus) | Private reply with today's show times ("ab 20:30 da" / "ab 21:00 weg"; the first show is left out, that's Heute raus). The picked time enters whoever clicks as away until / from then, with **↩ Rückgängig** | Everyone |
+| **Spontan da** (button next to Früher weg) | Enters whoever clicks as `spontan da` today: not planned with, but might turn up. Replaces an absence for today. Private reply with **↩ Rückgängig** | Everyone |
 | **Als Befehl übernehmen** (right-click or long-press a message › Apps) | Copies a message (e.g. a webhook's rules embed: text, colour, images, footer) into a custom command and posts it in the same channel as the bot. That post follows later edits of the command; the old one can be deleted | Manage Server |
 | **Als Schichtplan merken** (right-click or long-press a message › Apps) | Follows someone's edited work plan message live on every edit (`messageUpdate`) plus a daily 08:30 safety check. Only changes absences it entered itself | Everyone |
 | `/info user / role / server` | Information about members, roles, the server | Everyone |
 | `/tools clear / slowmode / echo` | Delete messages, set slowmode, send a message as the bot | Manage Messages |
 | `/settings restart-notice` | Channel where the bot reports restarts, updates (with version numbers) and rollbacks | Manage Server |
-| `/settings check` | Private report of bot version, sync health, integrations, which group names are not yet linked to a Discord account, channels, roles and permissions | Manage Server |
+| `/settings anti-spam` | Switches the anti-spam rules on or off (on by default) | Manage Server |
+| `/settings moderation` | Switches `/fallakte` and `/befristet` on or off (off by default) | Manage Server |
+| `/settings quiz` | Switches `/quiz` on or off (off by default) | Manage Server |
+| `/quiz` | One question about the group's Guckplan (this season and the four before) with four buttons; everyone guesses, the answer comes after 30 seconds. One question per channel at a time | Everyone |
+| `/settings strichliste` | Switches `/strich` on or off (off by default) | Manage Server |
+| `/strich` | One stroke on the group's shared tally for whatever is typed (`was:Kumiko sagt GEH`; known entries are suggested). The same list as `strichliste.html` on the site, kept by the votes helper. **↩ Rückgängig** takes it back (whoever made it, or Manage Server); an entry without strokes disappears. Needs `DELAYS_URL` and `DELAYS_KEY` | Everyone |
+| `/strichliste zeigen / löschen` | `zeigen`: all entries with their number of strokes this year, or in `jahr`, only for you. `löschen` takes a whole entry off; nobody else can add it again, a stroke by Ryo brings it back with its old strokes | `zeigen`: everyone; `löschen`: only Ryo (by Discord ID) |
+| `/fallakte zeigen / verwarnen / löschen` | Case history per person: warnings noted here, plus timeouts, kicks and bans from the server's audit log (from anyone, also the anti-spam) from the moment it is switched on. Only for you; `verwarnen öffentlich:True` tells the person in the channel | Timeout Members |
+| `/befristet rolle / bann / liste / behalten` | Roles and bans that end by themselves after 1 minute to 365 days (`30m`, `2h`, `7 Tage`, `2 Wochen`), checked every minute. Taken away by hand, the timer goes too; `behalten` makes one permanent. Only roles and people below your own highest role | Manage Roles; `bann`: also Ban Members |
+| `/settings backup` | Private file with the bot's data and the server's channels, roles and permissions. For looking things up and rebuilding by hand; nothing is restored automatically | Manage Server |
+| `/settings check` | Private report of bot version, sync health, integrations, which group names are not yet linked to a Discord account, channels, roles and permissions, plus a look at the server's rights: what @everyone may do, bots with Administrator, open channels in private categories. Menus below it hide notices that are meant to be that way, or show them again | Manage Server |
 
 Who can use which command can be changed in Discord under
 Server Settings → Integrations → the bot.
@@ -48,7 +66,7 @@ saved bot data. After installing updated code and restarting the bot, use
 
 ## What you need
 
-- **Node.js 18 or newer** (`node --version` to check)
+- **Node.js 22 or newer** (`node --version` to check; automatic updates wait on an older one)
 - **pm2** to keep it running: `npm install -g pm2`
 - The **bot token**, which you'll get separately (it's not in this zip on purpose)
 
@@ -153,17 +171,20 @@ The bot only makes outgoing HTTPS connections (port 443) and needs no open ports
 | `github.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com` | automatic updates (release downloads redirect there) |
 | `registry.npmjs.org` | installing packages during an update |
 | `schedule-delays.shigeruhagano.workers.dev` | `/delay` and `/abwesend` (`DELAYS_URL`) |
-| `www.livechart.me`, `docs.google.com`, `sheets.googleapis.com`, `graphql.anilist.co`, `www.youtube.com` | the backup German stream run (v8.13, on by default since v8.14; not needed with `GERMAN_BACKUP=off`) |
+| `anime-season-preview-votes.shigeruhagano.workers.dev` | the 09:10 morning check (`/health`, once a day) |
+| `www.livechart.me`, `docs.google.com`, `sheets.googleapis.com`, `graphql.anilist.co`, `www.youtube.com` | the backup German stream run (on by default since v8.32; not needed with `GERMAN_BACKUP=off`) |
 
 Discord and GitHub use changing addresses behind content delivery networks, so rules by IP address
 don't hold; use names, or simply allow 443 out and block the home network.
 
-## Website schedule sync (included in this update)
+## Website schedule sync
 
-The bot still uses `/montag` through `/sonntag` as its base timetable. It reads
-`moves.json` from GitHub every ten minutes for manual skips, moves and delays,
-and `streams-de.json` plus `nicknames.json` from the published website every
-ten minutes for confirmed breaks/recaps and title matching. The bot recalculates
+From 09:00 the bot takes the day's shows from the site's `daily-post.json`; before that, or when it
+can't be read, `/montag` through `/sonntag` are the base timetable. It reads
+`moves.json` from GitHub for manual skips, moves and delays,
+and `streams-de.json` plus `nicknames.json` from the published website
+for confirmed breaks/recaps and title matching: every ten minutes, or once an hour
+when the site's signal is set up (see "Signal from the site"). The bot recalculates
 its custom status every minute and immediately after a changed fetch. It needs
 only outgoing HTTPS access; the website does not contact the bot or need its token.
 
@@ -175,11 +196,7 @@ sync and can be removed with `/status reset`. Unrecognized show names continue
 to use the original weekday command, so spellings should match the website's
 English or romaji titles, or a nickname stored in `nicknames.json`.
 
-Install this zip directly over the existing bot with `bash update.sh <zipname>`.
-**You do not need to install v4 first:** this is the complete v4 package plus
-the status-sync improvements. Keep the existing `.env` and `data` directory.
-After restarting, use `/status show` to inspect the current status. To run the
-included sync checks locally, use `npm run test:sync`.
+`/status show` tells what the status is based on right now.
 
 ## Everyday commands
 
@@ -197,12 +214,18 @@ pm2 stop custom-commands      # stop
   `previous-version/` (only one copy, replaced on the next update).
 - **No port forwarding needed.** The bot only makes outgoing connections (port 443): to
   Discord, GitHub (the schedule's delays) and, for `/delay`, the schedule's helper.
-- **Message Content Intent:** auto-react word filters and full ticket transcripts need
+- **Message Content Intent:** auto-react word filters, anti-spam and full ticket transcripts need
   it switched on in the Discord Developer Portal (Bot page). Without it the bot still
   runs and prints a warning at startup.
-- **Status:** the weekday commands' lines that start with a time (`19:30 Name`) are used.
-  The last show of the evening is assumed to run 30 minutes, then the status says "Arbeitszeitbetrug" (also before the first show and on days without one; with `/status off` it stays empty).
-- **Delays:** the bot reads the schedule site's delays from GitHub every ten minutes (one small
+- **Anti-spam:** fixed rules with timeouts (`features/moderation.js`, listed in the changelog under v8.19). The bot needs
+  **Timeout Members** and **Manage Messages**; `/settings check` says when one is missing.
+- **Missing channels and roles:** from 09:10 on the bot checks once a day whether a channel or role its settings need is gone, and
+  tells the restart notice channel once.
+- **Daily copy:** `backups/<day>/` holds the data files and `server-<id>.json` (channels, categories, roles, permissions), seven days.
+- **New modules** (Ryo, 22 Dec 2026): optional, configurable in Discord, off by default where that makes sense.
+- **Status:** lines that start with a time (`19:30 Name`) are used. Times before 06:00 belong to the evening before.
+  The last show of the evening runs 30 minutes per slot (two for "(x2)"), then the status says "Arbeitszeitbetrug" or one of the lines from `/spruch` (also before the first show and on days without one; with `/status off` it stays empty).
+- **Delays:** the bot reads the schedule site's delays from GitHub (one small
   outgoing request, no login) and moves the status times by them. `/delay` saves through the
   site's helper; for that, add two lines to `.env` (the site's owner gives you the values):
   `DELAYS_URL=https://…workers.dev/` and `DELAYS_KEY=…`. Without them `/delay` only says it isn't
@@ -249,234 +272,17 @@ Startup folder (Win + R → `shell:startup`).
 | `status.json` | Status on/off and changed day plans *(data, created on the first change)* |
 | `settings.json` | Restart notice channel and bot status *(data, created on first use)* |
 | `shifts.json` | Remembered Schichtplan messages and the absences entered from them *(data, created on first use)* |
+| `absent-undo.json` | What "↩ Rückgängig" on an absence or a move puts back, for two days *(data, created on first use)* |
+| `cases.json` | The case history and what `/befristet` still has to end *(data, created on first use)* |
+| `strichliste.json` | The strokes counted before v8.27, handed over to the votes helper once *(data, only read)* |
 | `previous-version/` | The version before the last update (created by `update.sh`) |
 
-
-## v5: Sync the live status with the schedule website (includes all v4 files)
-
-This **v5 archive is a complete replacement package** built directly on the supplied
-`bot-update-2026-11-07-v4.zip`. The friend hosting the bot **does not need to install v4 first**.
-It keeps all v4 commands, `/delay` signing and validation, permissions, updater, rollback
-script, configuration and the original bot source files.
-
-The status continues to read the existing weekday custom commands as its **base schedule**.
-It now also reads the website's **public** data:
-
-- `moves.json` **every ten minutes** (same request v4 already used for delays): manual
-  skips for the current week and changes to the delay list.
-- `streams-de.json` and `nicknames.json` **every sixty minutes**: recognized LiveChart
-  recaps and recorded breaks, plus mappings between long anime titles and their nicknames.
-- When a whole 30-minute watch slot is skipped or paused, shows below it move up;
-  **Keep Time** prevents that gap from closing. Delays are applied after the slot shift.
-- Shows the bot cannot match confidently are left alone. A dated `/status edit` remains
-  a manual override for that date; use `/status reset` to return to automatic syncing.
-
-**Known limitation:** the website's per-date *Pausen aufrücken* checkbox is saved in an
-individual browser; it isn't published to the bot. The bot uses the site's default
-behavior (move up after a confirmed break). It also cannot reconstruct every newly
-moved-to-weekday show from the commands alone; the weekday commands remain the base.
-The public status data can take a few minutes to propagate through GitHub Pages. With lightweight polling, website changes can take up to ten minutes for moves/skips/delays and sixty minutes for broadcast metadata. The bot still checks its locally cached schedule every minute and updates Discord only when the status text changes. Bot-originated /delay commands apply immediately after the helper confirms them.
-
-The bot **does not send or store credentials on the schedule website**. No extra secret,
-web server, browser, or open port is required on the host.
-
-### Installing v5 on the host
-
-1. Copy `bot-update-2026-11-09-v5-light.zip` into the existing bot directory.
-2. Run `bash update.sh bot-update-2026-11-09-v5.zip`.
-3. Check `pm2 logs custom-commands --lines 30` and `/status show` in Discord.
-4. Verify a known break/skipped slot and a delay, then compare with the website.
-
-The updater retains `.env`, bot configuration and saved commands. A rollback remains
-available using `bash rollback.sh`.
-
-To run the new pure calculation tests: `npm run test:sync`.
-
-### Lightweight refresh policy
-
-- `moves.json`: at most one request per **10 minutes**, including manual skips, moves and delays.
-- `streams-de.json` and `nicknames.json`: at most one request each per **60 minutes**.
-- Discord status: calculated locally each minute, sending a presence update **only on change**.
-- After a website outage the metadata retries no faster than once per **5 minutes**; the last good data is preserved.
-- A successful `/delay` request refreshes local delay data immediately without waiting for the next poll.
-
-This v5-light zip is the complete v4 + v5 update package; it does not require installing either earlier version first.
-
-### Pre-release reliability review (v5 lightweight)
-
-- `/status show` (Manage Server permission) now reports **Website schedule** and **Breaks & nicknames** last successful sync ages, with a warning if the most recent attempt failed. This reads local timestamps and makes **no extra requests**.
-- Website schedule data is validated before replacing the bot's last known changes; malformed responses leave the previous good data intact.
-- The metadata startup request is only initialized once.
-- `npm test` runs the bundled tests (the old package script listed test files that were not in the ZIP).
-- This does **not** add any new polling or extra Discord API calls.
-
-
-## v7 shipping review (9 November 2026)
-
-This ZIP is a **complete update**, not a patch requiring older archives. It keeps the v7
-absence command, all earlier commands, and the lightweight website sync policy.
-
-Pre-shipping fixes:
-
-- Concurrent refresh requests now share one in-flight fetch, avoiding duplicate GitHub
-  requests when a slash command and the shared clock refresh at once.
-- The startup Discord intent check has an eight-second network timeout, so a slow
-  response won't hold up startup indefinitely.
-- The Linux updater rejects unexpected archive paths, symlinks and protected data
-  files **before making any changes**. It requires Python 3 for this check.
-- The updater no longer deletes a saved `birthdays.json` file; obsolete birthday
-  source files can still be removed without discarding personal data.
-- Existing `.env` credentials and configuration are not included in the archive;
-  supply them only on the hosting machine. No extra background timers are added.
-
-After installation, run `/status show` and check `pm2 logs custom-commands --lines 30`.
-The code and pure tests can run locally without a Discord connection (`npm test`),
-but live Discord integration must be checked on the host.
-
-## v8 (20 November 2026): "Abwesend eintragen" and "Als Schichtplan merken" on a message
-
-A complete update like v7 (install it with `bash update.sh bot-update.zip`, nothing else to change).
-
-- New: right-click (on a phone: long-press) a message › **Apps › Abwesend eintragen**. Whoever wrote
-  it is entered as away for today, the whole day, through the same helper as `/abwesend` (needs
-  `DELAYS_URL` and `DELAYS_KEY`, as before). The answer is only for you and has **↩ Rückgängig**.
-  Discord names are matched to the group's names (the site's "Wer ist wer"); when that isn't clear,
-  the names come as buttons.
-- `/abwesend add / remove` work as before; their saving moved into `markAway` / `markBack` so both use it.
-- After the update the bot registers the new entry itself. If it doesn't show in Discord yet, reload
-  Discord once (Ctrl+R).
-- New: **Als Schichtplan merken** on a message, for a work plan someone keeps editing (e.g. Marius's
-  "Arbeitszeiten" message). The times there are when the person is available from: a day from 19:00 on
-  becomes "abwesend bis 22:00" on the site, earlier times and "frei" mean nothing. Recurring things like
-  "montags und mittwochs erst ab 21 Uhr" are entered once on the site (Abwesend › Wiederkehrend), not
-  by the bot. Once a day at 08:30 (before the 9:00 post) the bot reads the message again and follows edits, one small request a day; it never changes
-  absences someone entered by hand. Following edits needs **Message Content Intent** (Discord
-  Developer Portal › the bot › Bot), which auto-react word filters use too; the answer says if it's off.
-- `/abwesend list` also shows the site's recurring absences ("Wiederkehrend", e.g. "Marius: Mo, Mi · bis 21:00"); the bot ignored them before.
-- New: **instant updates from the schedule site** (optional, see "Signal from the site" below). The status
-  line follows a change on the site within seconds, and the bot reads the site only hourly otherwise.
-- `shifts.json` is new data: `update.sh` and `rollback.sh` treat it like the other data files.
-- `npm test` includes `tests/absent-message-test.mjs`, `tests/shift-text-test.mjs`, `tests/shift-plan-test.mjs`, `tests/absent-list-test.mjs` and `tests/site-signal-test.mjs`
-  (no Discord connection needed).
-
-## v8.1: Live daily-post sync, `/heute`, `/anime`, smarter absences & update diagnostics
-
-- **Live status from `daily-post.json`:** Uses today's resolved schedule (including moved-in shows and absence-caused pauses) automatically, falling back to `/montag`–`/sonntag` before 09:00.
-- **New `/heute` command:** Shows today's live plan, active delays, absences and skipped shows on demand (ephemeral by default, optional `public`).
-- **New `/anime` command:** Looks up German streaming links, group nickname and next episode time using the already-cached `streams-de.json` and `nicknames.json`.
-- **Smarter absences (`/abwesend` & `Abwesend eintragen`):** `person` is now optional on `/abwesend add` and `remove` (auto-detects the caller); adds `spontan` (`spontan da`), optional `grund` (up to 60 chars) and single-day `skip` exceptions on recurring rules. Right-click `Abwesend eintragen` detects day/time/`spontan` cues (`morgen`, weekdays, `erst ab 21 Uhr`, `ab 20:30 weg`, `vielleicht`) and offers a today/tomorrow switch next to `↩ Rückgängig`.
-- **Live Schichtplan edits & `/abwesend schichtplan`:** Follows edits to tracked messages immediately via `messageUpdate` (keeping the 08:30 check as safety net) and adds `/abwesend schichtplan` to view, re-sync or stop tracked plans.
-- **`/delay` polish:** Adds `/delay list`, optional `merken:true` to remember custom delay reasons in the random pool, and a one-click `↩ Rückgängig` button after `/delay add`.
-- **`/wheel spin` quick buttons:** Adds **🔄 Nochmal drehen** and **🗑️ Gewinner entfernen** buttons right under each spin result (respecting personal-wheel owners and group-wheel editors).
-- **Update & health visibility:** Restart notices include version numbers (`v8.0.0 → v8.1.0`) and flag rollbacks; `/settings check` reports version, sync health, helper config, `SIGNAL_CHANNEL` and tracked Schichtpläne; `site-signal.js` clears pending delayed metadata timers on bursts.
-- **Minimal host footprint:** Disables unused Discord.js gateway caches, sweeps idle messages and users, uses HTTP `ETag`/`304 Not Modified` on all schedule/metadata polls, caches `Intl` formatters and the `/anime` catalog, reduces `auto-update.sh` to a single Node check per cron run, and skips `npm install` on code-only updates.
-
-## v8.4: Schichtpläne only here
-
-- The site's own daily Schichtplan job on GitHub is gone; the bot is the one place that reads work plans. It reads them with the site job's newer text reader (a day listed without its own time takes the next time in the sentence).
-- Absences the bot enters from a Schichtplan carry the reason "Schichtplan": the site marks them "Schicht", and only those are the bot's to change. A plan the site's job entered before stays as a hand entry. To move a plan over: right-click its message › **Apps › Als Schichtplan merken**.
-- v8.4.1: when you mark a plan, an entry from the site's old job that is that person's alone and says exactly what the plan says gets the reason "Schichtplan". The bot then lists it (before, it answered "Gerade keine späten Tage") and follows later edits.
-
-## v8.14: the German backup run is on by default
-
-The backup German stream run (v8.13, below) now runs without a setting, so it arrives with the automatic update
-and needs no change to the `.env`. It still does nothing while the PC's data is fresh: one look at the site's
-stream data at 03:17, and the run only when that is more than 8 days old. `GERMAN_BACKUP=off` in the `.env`
-switches it off. If the VLAN allows only listed hosts, add the five under "Network isolation".
-
-**When it fails it switches itself off:** a failed backup run (a blocked host, the helper refusing, a broken tool)
-logs `German backup run failed: …`, stays off for this bot version (`german-run.json`) and posts that in the
-restart-notice channel (`/settings restart-notice`). The next bot version tries once more. An update that breaks the
-bot itself is rolled back by `auto-update.sh` as before, and the older version has the backup off.
-
-## v8.13: backup for the site's German stream run (opt-in)
-
-The site's German stream links come from a weekly run on the owner's PC (LiveChart shows the streams for the
-visitor's country). When that PC stays off, e.g. on a trip, the bot can stand in: with `GERMAN_BACKUP=on` in the
-`.env` it looks at the site's stream data once a night at 03:17. Only when that is more than 8 days old does it take
-the stream tools from the site, run them in a temporary folder (about 15 minutes, one request every 5 seconds, a few
-MB of memory) and send the result through the schedule's helper (`DELAYS_URL` and `DELAYS_KEY`, as for `/delay`).
-No GitHub key is needed here. The helper only saves it while the PC's data is still over a week old, so the PC
-always wins. While the PC runs normally the bot does nothing but that one nightly check. Off by default; the log
-says `German backup run: …` when it ran. It needs this host to be in Germany. Extra hosts it reaches (see "Network
-isolation"): `www.livechart.me`, `docs.google.com`, `sheets.googleapis.com`, `graphql.anilist.co`, `www.youtube.com`.
-
-## v8.12.1: the restart notice tells a signalled update
-
-An update that came by the release signal (v8.11) says so: "Bot updated (…) and restarted right after the release". Without that ending it came by the timer, so the signal didn't arrive (check `SIGNAL_CHANNEL`). Also: `package-lock.json` carries the bot's version again (it still said 8.1.0).
-
-## v8.12: one edit command
-
-`/customcommand embed` is gone: `/customcommand edit` opens the embed form when the command has an embed, else the message form. The option `part` opens the other one (the reactions of an embed command, or a first embed for a text command; with `part: Embed` a new name creates an embed command, as `embed` did).
-
-## v8.11: updates arrive right away
-
-When a new version is published, the release workflow posts one line as "bot-update" through the site's signal webhook (the hidden `SIGNAL_CHANNEL`, nothing new to set up). The bot then runs `auto-update.sh` at once, so an update lands within a minute or two instead of at the next timer run. The timer (`*/15` in cron) stays as the fallback. Only on Linux hosts with `auto-update.sh` and a `SIGNAL_CHANNEL`.
-
-Also: before publishing, the release now unpacks its own zip and starts the bot from it (without a token, so it only loads every file); a missing file stops the release instead of the bot.
-
-## v8.10.1: the update zip has everything again
-
-8.9.0 to 8.10.0 never started on the host: a new file sat outside `features/`, so the update zip left it out, the bot stopped at once and `auto-update.sh` rolled back (and skips those versions for good). The file is in `features/` now, and a test checks that every file the bot imports goes into the zip.
-
-## v8.10: Als Befehl übernehmen
-
-Right-click (or long-press) a message › **Apps › Als Befehl übernehmen**, enter a name (e.g. `regeln`), and the bot saves the message as a custom command and posts it right there. Its first embed is copied with title, text, colour, both images, author and footer; embed fields go into the text. Edit it afterwards with `/customcommand edit regeln`: the bot's post changes with it (v8.9). Then delete the old webhook post. An image that was uploaded as a file to the old post has a Discord link that runs out after a while; the bot says so, replace it with a lasting link.
-
-## v8.9.1: the small image top right
-
-The embed form's image field takes two lines: the big image, then the small one top right (the thumbnail, before only in `commands.json`). Both can be GIFs: use the direct `.gif` link (on Tenor or Giphy: right-click the GIF › copy image address), since a link to the GIF's page doesn't show inside an embed. The footer is the form's last field.
-
-## v8.9: posted messages stay editable
-
-`/post` remembers the newest message it posted for each custom command in each channel (in `posted.json`). Change the command later (`/customcommand edit` or `embed`, the web editor, or `commands.json` by hand, e.g. for a thumbnail) and the bot edits those messages within seconds, so a rules post can be kept up to date without a webhook or a new post. Delete the message by hand and the bot forgets it; posting it again in the same channel makes the new copy the one kept up to date.
-
-## v8.8.1: "Name zuordnen" says when a name is only guessed
-
-When no name is saved for an account yet, **Apps › Name zuordnen** says "Gerade (am Namen erkannt, noch nicht gespeichert)": the name only comes from the display name until a button is picked, and only saved names count for the site's Discord login.
-
-## v8.8: Discord login on the site
-
-The names saved for Discord accounts ("Wer bist du?", **Apps › Name zuordnen**) go to the site, so everyone can sign in there with Discord. The bot sends them through the schedule's helper (`DELAYS_URL` and `DELAYS_KEY`, nothing new in the `.env`) when it starts and a few seconds after a new pick. Only the list of Discord IDs and names leaves this PC; `people-ids.json` stays here.
-
-## v8.7.3: "Pause überspringen" from the site
-
-When "Pause überspringen" is switched off for a day on the site (now saved for everyone), a recap or break alone leaves its slot empty in the bot's times too.
-
-## v8.7.2: "Zeiten beibehalten" keeps the shown times
-
-A skip with "Zeiten beibehalten" leaves its own slot empty, but a slot freed earlier that evening still moves the later shows up, as on the site. Before, the later shows went back to their Guckplan times.
-
-## v8.7.1: weekday commands follow the signal
-
-With `SIGNAL_CHANNEL` set, `/tagesbefehle` reads the week plan when the site's daily-post run says it wrote a new one, instead of every 10 minutes (hourly as a fallback). Edits from the site reach /montag … /sonntag within seconds.
-
-## v8.7: ping when a day changes, Später da / Früher weg
-
-The daily 09:00 post gets two more buttons next to "Heute raus": **Später da** and **Früher weg**. Each answers privately with today's show times; one click enters you as away until that time or from it on. The post only carries the buttons once the bot PC has fetched this version (as with Heute raus before).
-
-
-`/tagesbefehle ping kanal:#channel` (needs `/tagesbefehle an`): when the shows in today's plan change (a time or a show added, moved or removed), the bot posts one short line in that channel, e.g. "@Donnerstag bearbeitet". It pings a role named like the day (Montag, Dienstag, …; case doesn't matter); without such a role the day is just written. The role must be mentionable, or the bot needs "Mention @everyone, @here and All Roles". Nothing else pings: not other days, not absences or notes, not a new week.
-
-## v8.6.1: steadier Discord connection
-
-- After a reboot the bot waits (up to 5 minutes) until Discord is reachable instead of failing the login and restarting over and over. Before, a slow network at boot could also start it without Message Content.
-- If Discord ends the connection for good (token reset, intent switched off), the bot exits and pm2 restarts it. Before, it stayed offline while pm2 showed it as running.
-- Lost connections, reconnects and replayed events show in `pm2 logs custom-commands`.
-- With `SIGNAL_CHANNEL`: after a fresh reconnect the bot reads the plan again at once, so signals sent while it was offline aren't missed for up to an hour.
-
-## v8.5.1: everyone in the Guckplan
-
-The name buttons now list every visible column of the current Guckplan (from the site's `chronicle/<season>.json`), so people without an AniList account, like Matthias, can be picked too. Hidden columns stay out.
-
-## v8.5: the bot remembers who you are
-
-When the bot can't tell a person from their Discord name, it shows the group's names as buttons ("Wer bist du?" / "Wer ist …?" / "Wessen Schichtplan ist das?"). The name picked there is now remembered for that Discord account (`people-ids.json` next to the bot), so "Heute raus", "Abwesend eintragen", "Als Schichtplan merken" and `/abwesend` without `person` know it from then on. To set or correct it for anyone straight away: right-click the member › **Apps › Name zuordnen** and pick their name (for people with Manage Server). The bot keeps the Discord user ID, so renaming on Discord changes nothing. The IDs stay on the bot's host, not in this (public) repository.
+Earlier versions and what each one changed: [CHANGELOG.md](CHANGELOG.md).
 
 ## Signal from the site (optional)
 
 Without it, the bot reads the site's plan every ten minutes. With it, the site tells the bot when something
-changed (a move, a skip, a delay, an absence, a nickname, a new week plan for `/tagesbefehle`), the status
+changed (a move, a skip, a delay, an absence, a nickname, the new Daily Post, a new week plan for `/tagesbefehle`), the status
 line and the weekday commands follow within seconds, and the regular check only runs once an hour as a fallback.
 
 1. Discord: create a text channel, e.g. `#bot-signal`. Only the bot needs to see it (hide it from everyone

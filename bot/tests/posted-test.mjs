@@ -2,10 +2,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { postedMessages } from '../features/posted.js';
 
-const build = c => c.embed ? { embeds: [c.embed] } : { content: c.text };
+const build = c => (c.embed ? { embeds: [c.embed] } : { content: c.text });
 const setup = () => {
-	const store = { data: {}, saves: 0, save() { this.saves++; } }, edits = [], gone = new Set();
-	const fetchMessage = async (ch, id) => { if (gone.has(id)) throw Object.assign(new Error('Unknown Message'), { code: 10008 }); return { edit: async m => edits.push([id, m]) }; };
+	const store = {
+			data: {},
+			saves: 0,
+			save() {
+				this.saves++;
+			}
+		},
+		edits = [],
+		gone = new Set();
+	const fetchMessage = async (ch, id) => {
+		if (gone.has(id)) throw Object.assign(new Error('Unknown Message'), { code: 10008 });
+		return { edit: async m => edits.push([id, m]) };
+	};
 	return { store, edits, gone, posted: postedMessages(store, build, fetchMessage) };
 };
 
@@ -30,7 +41,7 @@ test('posted: a message deleted by hand is forgotten', async () => {
 	assert.deepEqual(store.data, { x: {} });
 });
 
-test('posted: a copy in another channel does not take the rules channel\'s copy away', async () => {
+test("posted: a copy in another channel does not take the rules channel's copy away", async () => {
 	const { edits, posted } = setup();
 	posted.remember({ name: 'regeln', text: 'a' }, { channelId: 'rules', id: 'm1' });
 	posted.remember({ name: 'regeln', text: 'a' }, { channelId: 'chat', id: 'm9' });

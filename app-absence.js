@@ -88,7 +88,7 @@ const randomReason = () => {
 };
 const fillReasons = () => {
   $('delayReason').innerHTML = reasonPool()
-    .map(r => `<option>${esc(r)}</option>`)
+    .map(r => html`<option>${r}</option>`)
     .join('');
 };
 fillReasons();
@@ -156,8 +156,8 @@ function askDialogSignIn(box, then, err = null) {
     );
   return true;
 }
-// the delays helper checks a sign-in or an editor code; the owner's key saves absences directly (a delay through the helper still asks)
-const delaySignedIn = () => !!memberLogin() || !!editorName || !!movesKey;
+// the delays helper checks the sign-in
+const delaySignedIn = () => !!memberLogin();
 function signedInDelay() {
   $('delaySave').disabled = !delayDay?.rows.length;
   fillDelay();
@@ -172,7 +172,7 @@ function fillDelay() {
   fillReasons();
   $('delayReason').value = reasonPool().includes(current?.reason) ? current.reason : randomReason();
   $('delayRemove').hidden = !current || !delaySignedIn();
-  $('delayList').hidden = !movesKey;
+  $('delayList').hidden = !isPlanOwner();
 }
 for (const id of ['delayReason', 'delayCustom'])
   $(id).addEventListener('keydown', e => {
@@ -238,11 +238,11 @@ $('reasonsSave').onclick = async () => {
     $('reasonsSave').disabled = false;
   }
 };
-// who saves a Verspätung or absence: the helper has the votes helper check this sign-in (or the editor code)
+// who saves a Verspätung or absence: the helper has the votes helper check this sign-in
 const delaySigner = () => {
   const login = memberLogin() || {};
   const by = login['X-Person'] || (typeof Identity !== 'undefined' && Identity.myPeople()[0]) || discordLogin()?.person;
-  return { headers: { ...memberHeaders(), ...(editorName && editorCode && { 'X-Editor-Code': editorCode }) }, by };
+  return { headers: memberHeaders(), by };
 };
 async function postDelay(op) {
   const signer = delaySigner();
@@ -293,10 +293,6 @@ async function postDelay(op) {
 async function changeDelays(day, show, add, oldShow = show) {
   const mine = x => x.day === day && (x.show === show || x.show === oldShow);
   const old = delays.filter(mine);
-  if (movesKey && !delaysUrl) {
-    await saveMoves(moves, d => d.filter(x => !mine(x)).concat(add || []));
-    return;
-  }
   if (!delaysUrl) throw new Error('Speichern für alle ist noch nicht eingerichtet');
   if (add) await postDelay({ add });
   for (const x of old) await postDelay({ remove: x.id });
@@ -621,7 +617,7 @@ function drawAwayWeek() {
       return '<td class="aw-free" title="da"></td>';
     }
     if (x.maybe) return `<td class="aw-maybe" title="${esc(`spontan da${why}${rec}`)}">?</td>`;
-    if (x.from) return `<td class="aw-part" title="${esc(`ab ${x.from} weg${why}${rec}`)}">weg ab ${esc(x.from)}</td>`;
+    if (x.from) return `<td class="aw-part" title="${esc(`ab ${x.from} weg${why}${rec}`)}">weg ab ${x.from}</td>`;
     if (x.until)
       return fromShift(x)
         ? `<td class="aw-part aw-shift" title="${esc(`erst ab ${x.until} da · aus dem Schichtplan`)}">da ab ${esc(x.until)}<small>Schicht</small></td>`
@@ -639,7 +635,7 @@ function drawAwayWeek() {
     `<tbody>${people
       .map(
         p =>
-          `<tr${p === mine ? ' class="aw-mine"' : ''}><th><span class="away-who" style="${personStyle(p)}">${esc(p)}</span></th>${days
+          `<tr${p === mine ? ' class="aw-mine"' : ''}><th><span class="away-who" data-css="${personStyle(p)}">${esc(p)}</span></th>${days
             .map(d => {
               const html = cell(p, d);
               // your own row: a tap opens the day's menu; past days, the shift plan's and "Folgen" days stay as they are
@@ -662,6 +658,8 @@ function openAway(date) {
   awayCal.allOnce = false;
   awayCal.extra = [];
   awayCal.otherTime = false;
+  awayPreviewKeep.clear();
+  awayAlt = null;
   $('awayReason').value = '';
   // U: nobody is chosen at the start: who is away is picked by hand every time
   awayCal.me = null;
@@ -671,6 +669,9 @@ function openAway(date) {
   askDialogSignIn($('awaySignIn'), () => ($('awayMsg').textContent = ''));
   $('awayDlg').showModal();
 }
+// A skipped rule occurrence is an exception, not an additional absence.
+const awayExceptions = iso => absentRules.filter(r => r.skip?.includes(iso) && ruleCovers(r, iso));
+const exceptionText = r => 'Ausnahme: ' + awayLabel(ruleKind(r)) + ' ausgesetzt';
 function drawAway() {
   setTimeout(refreshAffected);
   const today = isoDay(new Date());
@@ -701,6 +702,7 @@ function drawAway() {
   for (let n = startDay; n <= length; n++) {
     const iso = `${awayCal.month}-${String(n).padStart(2, '0')}`;
     const entries = absencesForDay(iso);
+    const exceptions = awayExceptions(iso);
     const dotFilter = p => (awayCal.who ? (p === awayCal.who ? ' match' : ' dim') : '');
     // each person keeps the same place in every day (the Guckplan's order), so a pattern reads like a column;
     // what a weekly rule gives is fainter than a one-off
@@ -708,19 +710,23 @@ function drawAway() {
       ...entries.flatMap(x =>
         (x.people || []).map(p => ({
           p,
-          html: `<i style="${personStyle(p)}" title="${esc(p)} ${awayLabel(x)}${x.reason ? ` (${esc(x.reason)})` : ''}${x.rule ? ' (wiederkehrend)' : ''}" class="${x.maybe ? 'maybe' : x.from || x.until ? 'part' : ''}${x.rule ? ' rec' : ''}${dotFilter(p)}"></i>`
+          html: `<i data-css="${personStyle(p)}" title="${esc(p)} ${awayLabel(x)}${x.reason ? ` (${esc(x.reason)})` : ''}${x.rule ? ' (wiederkehrend)' : ''}" class="${x.maybe ? 'maybe' : x.from || x.until ? 'part' : ''}${x.rule ? ' rec' : ''}${dotFilter(p)}"></i>`
         }))
       ),
+      ...exceptions.map(r => ({
+        p: r.person,
+        html: `<i data-css="${personStyle(r.person)}" title="${esc(r.person + ' · ' + exceptionText(r))}" class="exception${dotFilter(r.person)}"></i>`
+      })),
       ...[...new Set(showAbsencesFor(iso).map(x => x.person))].map(p => ({
         p,
-        html: `<i style="${personStyle(p)}" title="${esc(p)} nur bei einzelnen Folgen" class="part${dotFilter(p)}"></i>`
+        html: `<i data-css="${personStyle(p)}" title="${esc(p)} nur bei einzelnen Folgen" class="part${dotFilter(p)}"></i>`
       }))
     ]
       .sort((a, b) => placeOf(a.p) - placeOf(b.p) || a.p.localeCompare(b.p, 'de'))
       .map(d => d.html)
       .join('');
     cells.push(
-      `<button type="button" class="away-day${iso === today ? ' today' : ''}${sel.has(iso) ? ' sel' : ''}${entries.length || hasShows(iso) ? ' has-entries' : ''}" data-away-day="${iso}"${iso < today ? ' disabled' : ''}${iso === today ? ' aria-current="date"' : ''} aria-pressed="${sel.has(iso)}" aria-label="${esc(shortDate(iso))}${entries.length ? ': ' + esc(awayText(iso).join(', ')) : ''}"><b>${n}</b><span class="away-dots">${dots}</span></button>`
+      `<button type="button" class="away-day${iso === today ? ' today' : ''}${sel.has(iso) ? ' sel' : ''}${entries.length || hasShows(iso) ? ' has-entries' : ''}${exceptions.length ? ' has-exception' : ''}" data-away-day="${iso}"${iso < today ? ' disabled' : ''}${iso === today ? ' aria-current="date"' : ''} aria-pressed="${sel.has(iso)}" aria-label="${esc(shortDate(iso))}${entries.length ? ': ' + esc(awayText(iso).join(', ')) : ''}${exceptions.length ? ' · ' + esc(exceptions.map(r => r.person + ' ' + exceptionText(r)).join(', ')) : ''}"><b>${n}</b><span class="away-dots">${dots}</span></button>`
     );
   }
   $('awayGrid').innerHTML = cells.join('');
@@ -756,15 +762,20 @@ function drawAwayDayDetails(days) {
         ? `<button type="button" class="pill away-day-clear" data-away-edit="${esc(JSON.stringify(run))}" title="Ganzen Zeitraum ändern: ${esc(shortDate(run.from))} – ${esc(shortDate(run.to))}" aria-label="Ganzen Zeitraum ändern: ${esc(p)}">${pencil}</button>`
         : '';
       rows.push(
-        `<li><span class="away-who" style="${personStyle(p)}">${esc(p)}</span><span class="away-what">${esc(parts.join(' · '))}</span>${pen}<button type="button" class="pill away-day-clear" data-away-day-clear="${esc(JSON.stringify({ day: iso, person: p }))}" title="${tip}" aria-label="${esc(tip)}: ${esc(p)}">✕</button></li>`
+        `<li><span class="away-who" data-css="${personStyle(p)}">${esc(p)}</span><span class="away-what">${esc(parts.join(' · '))}</span>${pen}<button type="button" class="pill away-day-clear" data-away-day-clear="${esc(JSON.stringify({ day: iso, person: p }))}" title="${tip}" aria-label="${esc(tip)}: ${esc(p)}">✕</button></li>`
       );
     }
+  }
+  for (const r of awayExceptions(iso)) {
+    rows.push(
+      `<li class="away-exception-detail"><span class="away-who" data-css="${personStyle(r.person)}">${esc(r.person)}</span><span class="away-what">${esc(exceptionText(r))}</span></li>`
+    );
   }
   const showPeople = [...new Set(showAbsencesFor(iso).map(x => x.person))];
   for (const p of showPeople) {
     const tip = 'Für diesen Tag wieder bei allen Folgen dabei';
     rows.push(
-      `<li><span class="away-who" style="${personStyle(p)}">${esc(p)}</span><span class="away-what">${esc(showAwayLine(iso, p))}</span><button type="button" class="pill away-day-clear" data-away-shows-remove="${esc(JSON.stringify({ day: iso, person: p }))}" title="${tip}" aria-label="${esc(tip)}: ${esc(p)}">✕</button></li>`
+      `<li><span class="away-who" data-css="${personStyle(p)}">${esc(p)}</span><span class="away-what">${esc(showAwayLine(iso, p))}</span><button type="button" class="pill away-day-clear" data-away-shows-remove="${esc(JSON.stringify({ day: iso, person: p }))}" title="${tip}" aria-label="${esc(tip)}: ${esc(p)}">✕</button></li>`
     );
   }
   box.innerHTML = rows.join('');
@@ -804,7 +815,7 @@ function drawAwayEditor() {
     .map(p => {
       const on = awayCal.mode === 'day' ? days.filter(d => absentOn(d).includes(p)).length : 0;
       const state = on === days.length && on ? 'true' : on ? 'mixed' : p === awayCal.me ? 'true' : 'false';
-      return `<button type="button" class="pill" data-away="${esc(p)}" data-away-original="${on === days.length && on ? 'true' : 'false'}" aria-pressed="${state}" style="${personStyle(p)}">${esc(p)}</button>`;
+      return `<button type="button" class="pill" data-away="${esc(p)}" data-away-original="${on === days.length && on ? 'true' : 'false'}" aria-pressed="${state}" data-css="${personStyle(p)}">${esc(p)}</button>`;
     })
     .join('');
   drawAwayShows(days[0]);
@@ -884,7 +895,10 @@ function drawAwayShows(iso) {
   if (box.hidden) return;
   // only the shows the chosen people watch (all, while nobody is chosen); ticks survive a redraw
   const chosen = [...$('awayPeople').querySelectorAll('[data-away][aria-pressed="true"]')].map(b => b.dataset.away);
-  const shows = dayShows(iso).filter(s => !chosen.length || s.who.some(p => chosen.includes(p)));
+  // in the evening's order, with their time in front, like the episodes of "Früher weg"
+  const shows = dayShows(iso)
+    .filter(s => !chosen.length || s.who.some(p => chosen.includes(p)))
+    .sort((a, b) => (clockMinutes(a.time) ?? 9999) - (clockMinutes(b.time) ?? 9999));
   const ticked = new Set(
     [...box.querySelectorAll('[data-away-show][aria-pressed="true"]')].map(b => b.dataset.awayShow)
   );
@@ -903,10 +917,11 @@ function drawAwayShows(iso) {
   box.innerHTML =
     `<div class="segmented soft away-shows-kind" role="group" aria-label="Art"><button type="button" data-shows-kind="not" aria-pressed="${!only}">Nicht dabei bei</button><button type="button" data-shows-kind="only" aria-pressed="${only}">Nur dabei bei</button></div>` +
     (shows.length
-      ? shows
+      ? `<p>${only ? 'Bei welchen Folgen dabei?' : 'Bei welchen Folgen nicht dabei?'}</p>` +
+        shows
           .map(
             s =>
-              `<button type="button" class="pill" data-away-show="${esc(s.show)}" data-title="${esc(s.title)}" title="${esc(s.title)}" aria-pressed="${pressed.has(s.show)}">${esc(shortShow(s.title))}</button>`
+              `<button type="button" class="pill" data-away-show="${esc(s.show)}" data-title="${esc(s.title)}" title="${esc(s.title)}" aria-pressed="${pressed.has(s.show)}">${s.time ? `<b>${esc(s.time)}</b> ` : ''}${esc(shortShow(s.title))}</button>`
           )
           .join('')
       : `<span class="muted">${chosen.length ? 'An diesem Tag schauen sie keine Folge.' : 'Die Folgen eines Tages lassen sich wählen, wenn seine Woche im Zeitplan offen ist.'}</span>`);
@@ -914,7 +929,7 @@ function drawAwayShows(iso) {
 const pencil =
   '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 const awayRow = (who, label, edit, remove, action) =>
-  `<li><span class="away-whos">${who.map(p => `<span class="away-who" style="${personStyle(p)}">${esc(p)}</span>`).join('')}</span><span class="away-what">${esc(label)}</span><span class="away-entry-actions"><button type="button" class="pill" ${edit} aria-label="Bearbeiten: ${esc(who.join(', '))}, ${esc(label)}" title="Bearbeiten">${pencil}</button><button type="button" class="pill" ${remove} aria-label="${action}: ${esc(who.join(', '))}, ${esc(label)}" title="${action}">✕</button></span></li>`;
+  `<li><span class="away-whos">${who.map(p => `<span class="away-who" data-css="${personStyle(p)}">${esc(p)}</span>`).join('')}</span><span class="away-what">${esc(label)}</span><span class="away-entry-actions"><button type="button" class="pill" ${edit} aria-label="Bearbeiten: ${esc(who.join(', '))}, ${esc(label)}" title="Bearbeiten">${pencil}</button><button type="button" class="pill" ${remove} aria-label="${action}: ${esc(who.join(', '))}, ${esc(label)}" title="${action}">✕</button></span></li>`;
 const runRow = (r, label) => {
   const payload = esc(JSON.stringify(r));
   return awayRow(
@@ -980,7 +995,13 @@ const repeatLabel = days => (days.length === AWAY_WEEKDAYS.length ? 'täglich' :
 function ruleLabel(g) {
   const today = isoDay(new Date());
   const span = g.start > today ? `ab ${shortDate(g.start)}` : '';
-  const end = g.end ? `bis ${shortDate(g.end)}` : 'bis auf Weiteres';
+  // S14: an open-ended rule that has run for 8 weeks or more says since when, so a forgotten one stands out
+  const weeks = g.start <= today ? Math.floor((Date.parse(today) - Date.parse(g.start)) / (7 * 86400000)) : 0;
+  const end = g.end
+    ? `bis ${shortDate(g.end)}`
+    : weeks >= 8
+      ? `seit ${weeks} Wochen, bis auf Weiteres`
+      : 'bis auf Weiteres';
   return [repeatLabel(g.weekdays), g.cond, span, end].filter(Boolean).join(' · ');
 }
 function resetRepeat() {
@@ -1027,7 +1048,7 @@ function drawRepeat() {
   $('repPeople').innerHTML = [...new Set([...activePlanPeople(), ...awayRep.people])]
     .map(
       p =>
-        `<button type="button" class="pill" data-rep-person="${esc(p)}" aria-pressed="${awayRep.people.includes(p)}" style="${personStyle(p)}">${esc(p)}</button>`
+        `<button type="button" class="pill" data-rep-person="${esc(p)}" aria-pressed="${awayRep.people.includes(p)}" data-css="${personStyle(p)}">${esc(p)}</button>`
     )
     .join('');
   $('repWeekdays').innerHTML = AWAY_WEEKDAYS.map(
@@ -1056,7 +1077,6 @@ function drawRepeat() {
 // time; rules go along with the first part (only when they changed), and its answer must have them.
 async function saveAway(next, days) {
   next = { ...next, base: { days: absentDays, rules: absentRules.map(canonRule) } };
-  if (movesKey) return saveMoves(moves, d => d, null, next);
   if (!delaysUrl) throw new Error('Speichern für alle ist noch nicht eingerichtet');
   // single episodes: the helper keeps them from v22 on (older ones drop the list, which is said so here)
   if (next.shows) {
@@ -1142,19 +1162,214 @@ function cancelledShows(people, days, mode = 'day', time = '') {
 function drawAffected(box, list) {
   box.textContent = list.length ? 'Fällt aus: ' + list.join(' · ') : '';
 }
+// C1: the evening this absence leaves, before saving: the week on screen drawn again with it, for the chosen days
+// in that week. Cancelled shows say who is left, shows that move up their old time; the switch shows the evening
+// with "Zeiten beibehalten" (only a preview, the day's setting stays). Other weeks keep the short "Fällt aus" line.
+// the days whose "Zeiten beibehalten" the preview shows the other way round
+const awayPreviewKeep = new Set();
+function awayCandidate(days) {
+  const chips = [...$('awayPeople').querySelectorAll('[data-away]')];
+  const on = chips.filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.away);
+  if (awayCal.mode === 'shows') {
+    if (!on.length) return null;
+    const shows = dayShows(days[0]);
+    const changes = showAwayChanges(days[0], on, shows, tickedAwayShows());
+    return { days: absentDays, rules: absentRules, shows: changes.reduce(applyShowAbsences, absentShows) };
+  }
+  const time = awayCal.mode === 'maybe' ? true : awayCal.mode === 'day' ? null : clockOf($('awayClock').value);
+  if (awayCal.mode !== 'day' && !time) return null;
+  const off = chips
+    .filter(b => b.getAttribute('aria-pressed') === 'false' && b.dataset.awayOriginal === 'true')
+    .map(b => b.dataset.away);
+  const next = splitAway(withAway(days.flatMap(absencesForDay), days, on, awayCal.mode, time, off), days);
+  return { ...next, shows: absentShows };
+}
+// C5: other evenings of the same week for an episode the absence cancels, where everyone who watches it is there:
+// after the evening's last slot, once the episode is out, not later than 23:00. Off by default (usually whoever
+// is missing catches up), on by itself for a finale; a click opens the usual move dialog for this week.
+let awayAlt = null; // null: automatic
+const ALT_LATEST = 23 * 60;
+function awayAlternatives(r, iso, days) {
+  const key = norm(r.show?.romaji || r.show?.english || ''),
+    released = r.when ? +new Date(r.when) : 0,
+    today = isoDay(new Date()),
+    out = [];
+  for (const day of days) {
+    const d = isoDay(day.date);
+    const playing = day.rows.filter(x => !x.pause && x.watchAt != null);
+    if (d === iso || d < today || !playing.length) continue;
+    const at = Math.max(...playing.map(x => +x.watchAt)) + SLOT_MINUTES * 60000,
+      t = new Date(at),
+      minute = t.getHours() * 60 + t.getMinutes();
+    if (at < released || at < Date.now() || isoDay(t) !== d || minute > ALT_LATEST) continue;
+    if ((r.who || []).some(p => awayAt(d, p, minute, key))) continue;
+    out.push({ key, tag: DAY_TAGS[(t.getDay() + 6) % 7], time: clockHM.format(t) });
+    if (out.length === 2) break;
+  }
+  return out;
+}
+function drawAwayPreview() {
+  const box = $('awayPreview');
+  box.replaceChildren();
+  box.hidden = true;
+  if (!lastWeekRender || awayCal.mode === 'maybe') return false;
+  const weekDays = new Set(Array.from({ length: 7 }, (_, i) => addDay(isoDay(lastWeekRender[1]), i)));
+  const days = selectedDays();
+  const shown = days.filter(d => weekDays.has(d));
+  if (!shown.length || shown.length !== days.length) return false;
+  const next = awayCandidate(days);
+  if (!next) return false;
+  const saved = { absentDays, absentRules, absentShows, moves };
+  const keepToggled = shown.filter(d => awayPreviewKeep.has(d));
+  let before, after;
+  try {
+    before = render(...lastWeekRender, true);
+    absentDays = next.days;
+    absentRules = next.rules;
+    absentShows = next.shows;
+    moves = moves
+      .filter(m => !(m.show === PAUSES_KEPT && keepToggled.includes(m.day)))
+      .concat(
+        keepToggled
+          .filter(d => pauseShiftEnabled(d))
+          .map(day => ({ show: PAUSES_KEPT, week: isoDay(lastWeekRender[1]), day }))
+      );
+    after = render(...lastWeekRender, true);
+  } catch {
+    return false;
+  } finally {
+    ({ absentDays, absentRules, absentShows, moves } = saved);
+  }
+  const key = r => norm(r.show?.romaji || r.show?.english || '');
+  const hm = ms => clockHM.format(new Date(ms));
+  const title = r => {
+    const ep = r.episodes?.[0] ?? r.episode;
+    return cardTitle(r.show, r.m) + (ep != null ? ' · Folge ' + ep : '');
+  };
+  let anyGone = false,
+    anyFinale = false;
+  const altCells = [];
+  for (const iso of shown.slice(0, 3)) {
+    const was = before.find(d => isoDay(d.date) === iso),
+      now = after.find(d => isoDay(d.date) === iso);
+    if (!was || !now) continue;
+    const gone = now.rows.filter(
+      r => r.pause && r.awayDay === iso && !was.rows.some(x => x.pause && key(x) === key(r))
+    );
+    const keep = awayPreviewKeep.has(iso) === pauseShiftEnabled(iso);
+    const section = document.createElement('div');
+    section.className = 'away-preview';
+    section.innerHTML = `<div class="away-preview-head"><b>${esc(dayName(dayOf(iso)))} danach</b>${`<label class="away-weekly" title="Nur Vorschau: wie der Abend mit beibehaltenen Zeiten aussähe">Zeiten beibehalten <input type="checkbox" role="switch" data-preview-keep="${iso}"${keep ? ' checked' : ''}></label>`}</div>`;
+    const list = document.createElement('ol');
+    const playing = now.rows.filter(r => !r.pause && r.watchAt != null).sort((a, b) => a.watchAt - b.watchAt);
+    const lines = [];
+    for (const r of playing) {
+      const old = was.rows.find(x => !x.pause && key(x) === key(r));
+      const same = lines.at(-1);
+      const moved = old && old.watchAt !== r.watchAt ? old.watchAt : null;
+      // a parallel slot is one line, as in the Discord text
+      if (same && !same.gone && same.at === r.watchAt && same.moved === moved) same.names.push(title(r));
+      else lines.push({ at: r.watchAt, names: [title(r)], moved });
+    }
+    for (const r of gone) {
+      const left = (r.who || []).filter(p => !(r.missing || []).includes(p));
+      lines.push({
+        at: r.decidedAt ?? r.watchAt,
+        names: [title(r)],
+        gone: left.length ? `fällt aus · nur ${left.join(', ')} übrig` : 'fällt aus · keiner mehr da'
+      });
+    }
+    lines.sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
+    for (const r of gone) {
+      const old = was.rows.find(x => !x.pause && key(x) === key(r));
+      const finale = !!old?.m && isFinale(old.m, old.episodes || [r.episode]);
+      if (finale) anyFinale = true;
+      anyGone = true;
+      const line = lines.find(l => l.gone && l.names[0] === title(r));
+      if (line) line.alt = awayAlternatives(r, iso, after);
+    }
+    list.innerHTML = lines.length
+      ? lines
+          .map(
+            l =>
+              `<li class="${l.gone ? 'gone' : l.moved ? 'moved' : ''}"><time>${l.at == null ? '' : hm(l.at)}</time><span>${esc(l.names.join(' / '))}</span><small>${l.gone ? esc(l.gone) : l.moved ? 'statt ' + hm(l.moved) : ''}</small></li>` +
+              (l.alt ? '<li class="alt" data-alt-slot hidden></li>' : '')
+          )
+          .join('')
+      : '<li><span>Nichts geplant.</span></li>';
+    section.append(list);
+    list
+      .querySelectorAll('[data-alt-slot]')
+      .forEach((cell, i) => altCells.push([cell, lines.filter(l => l.alt)[i].alt]));
+    if (!gone.length && !lines.some(l => l.moved))
+      section.append(
+        Object.assign(document.createElement('small'), { textContent: 'An diesem Abend ändert sich nichts.' })
+      );
+    box.append(section);
+  }
+  if (shown.length > 3)
+    box.append(Object.assign(document.createElement('small'), { textContent: `+${shown.length - 3} weitere Tage` }));
+  if (anyGone) {
+    const on = awayAlt ?? anyFinale,
+      movable = canMove();
+    for (const [cell, alt] of altCells) {
+      cell.hidden = !on;
+      cell.innerHTML = `<time></time><span>${
+        alt.length
+          ? 'Ausweichen, alle da: ' +
+            alt
+              .map(a =>
+                movable
+                  ? `<button type="button" class="pill" data-away-alt="${esc(a.key)}" data-tag="${esc(a.tag)}" data-time="${esc(a.time)}">${esc(a.tag.slice(0, 2))} ${esc(a.time)}</button>`
+                  : `${esc(a.tag.slice(0, 2))} ${esc(a.time)}`
+              )
+              .join(movable ? '' : ' · ')
+          : 'Diese Woche kein anderer Abend, an dem alle da sind.'
+      }</span>`;
+    }
+    const toggle = document.createElement('label');
+    toggle.className = 'away-weekly away-alt-toggle';
+    toggle.title = 'Nur Vorschläge; wer fehlt, holt sonst wie gewohnt nach';
+    toggle.innerHTML = `Andere Abende vorschlagen <input type="checkbox" role="switch" data-away-alt-toggle${on ? ' checked' : ''}>`;
+    box.lastElementChild?.classList.contains('away-preview') ? box.lastElementChild.append(toggle) : box.append(toggle);
+  }
+  box.hidden = !box.children.length;
+  return !box.hidden;
+}
+$('awayPreview').addEventListener('click', e => {
+  const b = e.target.closest('[data-away-alt]');
+  if (!b) return;
+  const card = [...$('list').querySelectorAll('.move[data-move-title]')].find(
+    x => norm(x.dataset.moveTitle) === b.dataset.awayAlt
+  );
+  if (card) openMoveDialog(card, { tag: b.dataset.tag, time: b.dataset.time });
+});
+$('awayPreview').addEventListener('change', e => {
+  if (e.target.matches('[data-away-alt-toggle]')) {
+    awayAlt = e.target.checked;
+    drawAwayPreview();
+    return;
+  }
+  const day = e.target.closest('[data-preview-keep]')?.dataset.previewKeep;
+  if (!day) return;
+  if (!awayPreviewKeep.delete(day)) awayPreviewKeep.add(day);
+  drawAwayPreview();
+});
 function refreshAffected() {
   try {
     const on = [...$('awayPeople').querySelectorAll('[data-away][aria-pressed="true"]')].map(b => b.dataset.away);
     const clock = awayCal.mode === 'from' || awayCal.mode === 'until' ? $('awayClock').value : '';
-    drawAffected(
-      $('awayAffected'),
-      cancelledShows(
-        on,
-        selectedDays().map(d => ({ tag: DAY_TAGS[weekdayOf(d)], away: absentOn(d).filter(p => !on.includes(p)) })),
-        awayCal.mode,
-        clock
-      )
-    );
+    if (on.length && drawAwayPreview()) $('awayAffected').textContent = '';
+    else
+      drawAffected(
+        $('awayAffected'),
+        cancelledShows(
+          on,
+          selectedDays().map(d => ({ tag: DAY_TAGS[weekdayOf(d)], away: absentOn(d).filter(p => !on.includes(p)) })),
+          awayCal.mode,
+          clock
+        )
+      );
     const repClock = awayRep.mode === 'from' || awayRep.mode === 'until' ? $('repClock').value : '';
     drawAffected(
       $('repAffected'),
@@ -1167,6 +1382,7 @@ function refreshAffected() {
     );
   } catch {
     $('awayAffected').textContent = $('repAffected').textContent = '';
+    $('awayPreview').hidden = true;
   }
 }
 $('awayDlg').addEventListener('click', () => setTimeout(refreshAffected));
@@ -1219,6 +1435,11 @@ async function storeAway(next, days, done) {
   return true;
 }
 $('awayButton').onclick = () => openAway();
+// Q19: the installed app's "Abwesend" shortcut
+if (location.hash === '#abwesend') {
+  history.replaceState(null, '', location.pathname + location.search);
+  openAway();
+}
 // U39: the "Abwesend" tag on a set-out show opens why
 $('list').addEventListener('click', e => {
   const tag = e.target.closest('[data-away-why]');
@@ -1247,7 +1468,46 @@ $('awayWeekNext').onclick = () => {
   awayCal.weekOffset = (awayCal.weekOffset || 0) + 1;
   drawAwayWeek();
 };
+// Confirm just one's own tentative attendance, including a one-day exception to a recurring absence.
+let attendanceConfirming = false;
+function attendanceConfirmButton(day) {
+  const me = ownPerson();
+  return !guest &&
+    me &&
+    delaySignedIn() &&
+    delaysUrl &&
+    day >= isoDay(watchEvening()) &&
+    absencesForDay(day).some(x => x.maybe && x.people.includes(me))
+    ? `<button type="button" class="pill day-absent-button" data-confirm-attendance title="Eigene spontane Teilnahme für diesen Tag bestätigen"${attendanceConfirming ? ' disabled' : ''}>Bin da ✓</button>`
+    : '';
+}
+async function confirmAttendance(day) {
+  const me = ownPerson();
+  if (attendanceConfirming || !attendanceConfirmButton(day)) return;
+  const list = absencesForDay(day);
+  const next = list
+    .map(x => (x.maybe ? { ...x, people: x.people.filter(p => p !== me) } : x))
+    .filter(x => x.people.length);
+  attendanceConfirming = true;
+  for (const b of $('list').querySelectorAll('[data-confirm-attendance]')) b.disabled = true;
+  const button = $('list').querySelector(`[data-date="${day}"] [data-confirm-attendance]`);
+  if (button) button.textContent = 'Speichert…';
+  try {
+    await saveAway(splitAway(next, [day]), [day]);
+    notice(`${me}, ${shortDate(day)}: da.`);
+  } catch (e) {
+    notice(notSaved(e));
+  } finally {
+    attendanceConfirming = false;
+    if (lastWeekRender && view === 'week') render(...lastWeekRender, false, true);
+  }
+}
 $('list').addEventListener('click', e => {
+  const confirm = e.target.closest('[data-confirm-attendance]');
+  if (confirm) {
+    confirmAttendance(confirm.closest('.day').dataset.date);
+    return;
+  }
   const b = e.target.closest('[data-day-absent]');
   if (b) openAway(b.closest('.day').dataset.date);
 });
@@ -1463,6 +1723,21 @@ $('awayPeople').addEventListener('click', e => {
     if (awayCal.mode === 'shows') drawAwayShows(selectedDays()[0]);
   }
 });
+const tickedAwayShows = () =>
+  [...$('awayShows').querySelectorAll('[data-away-show][aria-pressed="true"]')].map(b => ({
+    show: b.dataset.awayShow,
+    title: b.dataset.title
+  }));
+// "Nur Folgen": per person the shows missed that day; with "Nur dabei bei" their other shows (as in the plan now)
+function showAwayChanges(day, who, shows, ticked) {
+  const only = awayCal.showsOnly === true;
+  const missed = person =>
+    [
+      ...shows.filter(s => s.who.includes(person) && ticked.some(t => t.show === s.show) !== only),
+      ...showAbsencesFor(day).filter(entry => entry.person === person && !shows.some(s => s.show === entry.show))
+    ].map(({ show, title }) => ({ show, title }));
+  return who.map(person => ({ day, person, shows: missed(person) }));
+}
 $('awaySave').onclick = () => {
   const days = selectedDays();
   if (!days.length) {
@@ -1481,17 +1756,7 @@ $('awaySave').onclick = () => {
         'Für diesen Tag sind keine Folgen geladen. Bitte zuerst seine Woche im Zeitplan öffnen.';
       return;
     }
-    const ticked = [...$('awayShows').querySelectorAll('[data-away-show][aria-pressed="true"]')].map(b => ({
-      show: b.dataset.awayShow,
-      title: b.dataset.title
-    }));
-    // "Nur dabei bei": each person misses their other shows that day (as they are in the plan now)
-    const only = awayCal.showsOnly === true;
-    const missed = person =>
-      [
-        ...shows.filter(s => s.who.includes(person) && ticked.some(t => t.show === s.show) !== only),
-        ...showAbsencesFor(days[0]).filter(entry => entry.person === person && !shows.some(s => s.show === entry.show))
-      ].map(({ show, title }) => ({ show, title }));
+    const ticked = tickedAwayShows();
     if (awayCal.showsOnly && !ticked.length) {
       $('awayMsg').textContent = 'Bei welchen Folgen sind sie dabei? Mindestens eine antippen.';
       return;
@@ -1505,7 +1770,7 @@ $('awaySave').onclick = () => {
       {
         days: absentDays,
         rules: absentRules.map(canonRule),
-        shows: who.map(person => ({ day: days[0], person, shows: missed(person) }))
+        shows: showAwayChanges(days[0], who, shows, ticked)
       },
       [],
       label

@@ -1,19 +1,8 @@
-const PLAN_DAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
-const PLAN_DAYS_SHORT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-const SHEET_DAYS = ['Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.', 'So.'];
-const SLOT_LENGTH = 30;
-const MAX_SLOTS = 24;
-const PLAN_COST = { hard: 10000000, gap: 250, gapSquared: 40, weekGap: 30, delay: 12, keep: 2, slot: 4, late: 10 };
-const MOVE_COST = { ok: 0, rarely: 100, never: PLAN_COST.hard };
-const BREAK_WEIGHT = { protect: 3, normal: 1, fine: 0.2 };
-const BREAK_LABEL = { protect: '★', normal: '', fine: '☕' };
-const LATE_FROM = 23 * 60;
-const MAX_SIDE_BY_SIDE = 3;
-const EVERYONE = '*';
 let planUnavailable = { Belly: [0] };
 let planStarts = { standard: '19:00', days: ['', '', '', '', '', '', ''] };
 let planBusy = null;
 let planMoves = 'rarely';
+let planMaxDelayDays = 3;
 let planFixed = [];
 let planBreaks = {};
 let planUntil = {};
@@ -24,6 +13,8 @@ planBusy = JSON.parse(localStorage.getItem('planBusy'));
 try {
   const savedMoves = localStorage.getItem('planMoves');
   if (MOVE_COST[savedMoves] !== undefined) planMoves = savedMoves;
+  const savedDelay = localStorage.getItem('planMaxDelayDays');
+  if (savedDelay !== null && /^[0-6]$/.test(savedDelay)) planMaxDelayDays = Number(savedDelay);
   planFixed = JSON.parse(localStorage.getItem('planFixed') || 'null') || [];
   planBreaks = JSON.parse(localStorage.getItem('planBreaks') || 'null') || {};
   planUntil = JSON.parse(localStorage.getItem('planUntil') || 'null') || {};
@@ -36,6 +27,7 @@ localStorage.setItem('planStarts', JSON.stringify(planStarts));
 localStorage.setItem('planBusy', JSON.stringify(planBusy || []));
 try {
   localStorage.setItem('planMoves', planMoves);
+  localStorage.setItem('planMaxDelayDays', String(planMaxDelayDays));
   localStorage.setItem('planFixed', JSON.stringify(planFixed));
   localStorage.setItem('planBreaks', JSON.stringify(planBreaks));
   localStorage.setItem('planUntil', JSON.stringify(planUntil));
@@ -168,7 +160,7 @@ function setButtonBusy(ids, busy) {
 async function seasonListTabs() {
 const { all } = await sheetTabs();
 return [...all]
-.map(([name, gid]) => ({ name: JSON.parse(`"${name.replace(/"/g, '\\"')}"`).trim(), gid }))
+.map(([name, gid]) => ({ name, gid }))
 .map(t => ({ ...t, season: t.name.match(/^(Winter|Frühling|Sommer|Herbst)\s+(\d{4})$/i) }))
 .filter(t => t.season)
 .map(({ name, gid, season }) => ({ name, gid, list: true, start: new Date(Number(season[2]), SEASON_MONTH[season[1].toLowerCase()], 1).getTime() }))
@@ -190,6 +182,12 @@ return hm ? (hm[0] < NIGHT_UNTIL ? hm[0] + 24 : hm[0]) * 60 + hm[1] : null;
 const clock = min => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 const dayIndex = tag => WEEKDAYS.indexOf(norm(tag).slice(0, 2));
 const bits = mask => { let n = 0; for (; mask; mask &= mask - 1) n++; return n; };
+// Use the actual assigned viewers, including votes pointing to a parallel show,
+// so the collapsed table, proposal and sheet export all have the same main row.
+function mainFirst(slot, shows) {
+ const yes = i => shows[i].people.filter(p => /^ja$/i.test((shows[i].row?.votes?.[p] || '').trim())).length;
+ return slot.slice().sort((a,b) => shows[b].people.length - shows[a].people.length || yes(b) - yes(a));
+}
 // Test mode: made-up votes per show and person, only in this browser ("planTestVotes:<tab>"); the Sheet
 // is never written and the export is locked, so everything can be tried before real voting.
 let planTest = false;
@@ -199,11 +197,35 @@ const testVotes = tab => { try { return JSON.parse(localStorage.getItem(testKey(
 const saveTestVotes = (tab, votes) => { try { localStorage.setItem(testKey(tab), JSON.stringify(votes)); } catch {} };
 const showKey = show => show.romaji || show.english;
 const sheetCache = new Map(), mediaCache = new Map();
-async function plannerData(tab) {
+// E4: before the season, votes in the season list ("Winter 2027") that changed since its Guckplan was made (the
+// Guckplan's columns still hold the votes of that day), e.g. during the Trailer Watch. Only standard answers count; a cell that names
+// a parallel show is the planner's own pointer, not a vote.
+const VOTE_WORDS = { ja: 'Ja', vielleicht: 'Vielleicht', nein: 'Nein', '': '', default: '' };
+function voteChanges(guck, list) {
+const word = v => VOTE_WORDS[String(v || '').trim().toLowerCase()];
+const byTitle = new Map(list.shows.flatMap(r => [r.romaji, r.english].filter(Boolean).map(t => [norm(t), r])));
+const people = guck.people.filter(p => list.people.includes(p)), out = [];
+for (const row of guck.shows) {
+ const other = byTitle.get(norm(row.romaji)) || byTitle.get(norm(row.english));
+ if (!other) continue;
+ for (const person of people) {
+  const from = word(row.votes?.[person]), to = word(other.votes?.[person]);
+  if (from !== undefined && to !== undefined && from !== to) out.push({ row, title: row.english || row.romaji, person, from, to });
+ }
+}
+return out;
+}
+let useListVotes = false; // E4: plan this Guckplan with the list's newer votes (only in this browser until saved)
+async function plannerData(tab, withList = false) {
 if (!sheetCache.has(tab.gid)) { const loaded = await loadPlan(tab); rememberColors([loaded]); sheetCache.set(tab.gid, loaded); }
 const real = sheetCache.get(tab.gid);
+// only until the season starts: after that votes change in the Guckplan itself and the Plan follows them at once
+const listTab = withList && !tab.list && tab.start && Date.now() < tab.start ? tabs.find(t => t.list && tabSeason(t) === tabSeason(tab)) : null;
+if (listTab && !sheetCache.has(listTab.gid)) sheetCache.set(listTab.gid, await loadPlan(listTab).catch(() => null));
+const listChanges = listTab && sheetCache.get(listTab.gid) ? voteChanges(real, sheetCache.get(listTab.gid)) : [];
 const override = planTest ? testVotes(tab) : {};
-const sheet = planTest ? { ...real, shows: real.shows.map(s => override[showKey(s)] ? { ...s, votes: { ...s.votes, ...override[showKey(s)] } } : s) } : real;
+if (!planTest && useListVotes) for (const c of listChanges) override[showKey(c.row)] = { ...override[showKey(c.row)], [c.person]: c.to };
+const sheet = planTest || (useListVotes && listChanges.length) ? { ...real, shows: real.shows.map(s => override[showKey(s)] ? { ...s, votes: { ...s.votes, ...override[showKey(s)] } } : s) } : real;
 const byShow = new Map();
 for (const person of sheet.people)
 for (const [show, slot] of picks(sheet, person)) {
@@ -212,7 +234,9 @@ entry.people.push(person);
 if (!entry.slot?.tag && slot.tag) entry.slot = slot;
 byShow.set(show, entry);
 }
-const entries = [...byShow.values()];
+// A show selected by just one person is a personal watch, not a group slot.
+const soloRows = new Set([...byShow.values()].filter(e => e.people.length === 1).map(e => e.show));
+const entries = [...byShow.values()].filter(e => e.people.length >= 2);
 const unknown = entries.map(e => e.show).filter(s => !mediaCache.has(showKey(s)));
 if (unknown.length) (await plannerMedia(unknown, await plannerAssets))
  .forEach((m, i) => { if (m) mediaCache.set(showKey(unknown[i]), m); });
@@ -220,7 +244,7 @@ const media = entries.map(e => mediaCache.get(showKey(e.show)));
 // everyone with a visible column, also those who haven't picked a show yet (their availability can be set ahead)
 const people = sheet.people.slice();
 const idle = new Set(people.filter(p => !entries.some(e => e.people.includes(p))));
-const shows = entries.map((e, i) => {
+const selected = entries.map((e, i) => {
 const m = media[i];
 let release = null;
 if (m?.releaseAt) {
@@ -228,6 +252,8 @@ const out = new Date(m.releaseAt * 1000);
 release = { day: (out.getDay() + 6) % 7, min: out.getHours() * 60 + out.getMinutes() };
 }
 const day = dayIndex(e.slot?.tag);
+const start = showStart(e.show, m);
+if (!release && m?.episodes === 1 && start) release = {day:(new Date(start).getDay()+6)%7,min:0,dateOnly:true};
 return {
 title: m?.title?.english || e.show.english || e.show.romaji || m?.title?.romaji,
 sheetTitle: e.show.romaji || e.show.english,
@@ -237,12 +263,17 @@ people: e.people,
 mask: e.people.reduce((mask, p) => mask | (1 << people.indexOf(p)), 0),
 release,
 releaseKnown: !!(release || m?.finished || m?.confirmed),
+episodes: Number.isInteger(m?.episodes) && m.episodes > 0 ? m.episodes : null,
+releaseAt: m?.releaseAt || null,
 short: m?.short || (!!m?.duration && m.duration <= 15),
 current: day >= 0 ? { day, min: minutesOf(e.slot.time), slot: Number(e.slot.slot) || null } : null,
-start: showStart(e.show, m),
+start,
 };
 });
-return { tab, people, idle, shows, sheet, real };
+// A confirmed single episode is a one-off event, not a weekly series.
+const specials = selected.filter(s => s.episodes === 1);
+const shows = selected.filter(s => s.episodes !== 1);
+return { tab, people, idle, shows, sheet, real, soloRows, specials, listTab, listChanges };
 }
 // When a show starts (ms): the list's Startdatum, else AniList's start date, else its first episode's airing
 function showStart(row, m) {
@@ -258,15 +289,49 @@ let planWeek = '';
 let planCalendarDate = '';
 const mondayOf = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; };
 const isoOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function specialWeek(s) {
+ const at = s.releaseAt ? s.releaseAt * 1000 : s.start;
+ if (!at) return '';
+ const date = new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(at));
+ return isoOf(mondayOf(new Date(date + 'T12:00:00')));
+}
 function startWeeks(data) {
 const thisWeek = mondayOf(Date.now()).getTime();
-const weeks = [...new Set(data.shows.filter(s => s.start && mondayOf(s.start).getTime() > thisWeek).map(s => isoOf(mondayOf(s.start))))].sort();
-return weeks.map(w => { const end = new Date(w + 'T00:00'); end.setDate(end.getDate() + 7); return { week: w, count: data.shows.filter(s => !s.start || s.start < end.getTime()).length }; });
+const regular = data.shows.filter(s => s.start && mondayOf(s.start).getTime() > thisWeek).map(s => isoOf(mondayOf(s.start)));
+const specials = data.specials || [];
+// Include release weeks even when no regular series premieres that week.
+const weeks = [...new Set([...regular,...specials.map(specialWeek).filter(Boolean)])].sort();
+return weeks.map(w => { const end = new Date(w + 'T00:00'); end.setDate(end.getDate() + 7);
+ return {week:w,count:data.shows.filter(s => !s.start || s.start < end.getTime()).length + specials.filter(s=>specialWeek(s)===w).length}; });
 }
 function forWeek(data) {
 if (!planWeek) return data;
 const end = new Date(planWeek + 'T00:00'); end.setDate(end.getDate() + 7);
-return { ...data, allShows: data.shows, shows: data.shows.filter(s => !s.start || s.start < end.getTime()) };
+const allSpecials = data.specials || [], specials = allSpecials.filter(s=>specialWeek(s)===planWeek);
+return { ...data, allShows: data.shows, allSpecials, specials: allSpecials.filter(s=>specialWeek(s)!==planWeek),
+ shows: [...data.shows.filter(s => !s.start || s.start < end.getTime()), ...specials] };
+}
+// Ü1: in a chosen week, last season's group shows that still have episodes then (a late finale, a regional delay)
+// join the suggestion and are placed freely like the others; they are never written to this season's Guckplan
+async function withCarryOver(data) {
+if (!planWeek || !streamsDe?.status) return data;
+const prev = tabs.filter(t => !t.list && t.start < data.tab.start).sort((a, b) => b.start - a.start)[0];
+if (!prev) return data;
+const from = new Date(planWeek + 'T00:00').getTime(), to = from + 7 * 86400000;
+const old = await plannerData(prev).catch(() => null);
+const season = tabSeason(prev).split(' ')[0];
+const titles = s => [s.row.romaji, s.row.english];
+const carry = (old?.shows || []).flatMap(s => {
+ if ((data.allShows || data.shows).some(n => titleMatches(titles(n), titles(s)))) return [];
+ const status = Object.values(streamsDe.status).find(st => titleMatches(titles(s), st.titles || []));
+ const at = [...new Set([...(status?.airings || []), ...(status?.next ? [status.next] : [])].map(a => a.at * 1000))].filter(t => t >= from);
+ if (!at.some(t => t < to)) return [];
+ const people = s.people.filter(p => data.people.includes(p));
+ if (people.length < 2) return [];
+ return [{ ...s, people, mask: people.reduce((mask, p) => mask | (1 << data.people.indexOf(p)), 0),
+  carry: { season, left: at.length, last: Math.max(...at), finale: !status.next || status.airingStatus?.status === 'FINISHED' } }];
+});
+return carry.length ? { ...data, shows: [...data.shows, ...carry], carry } : data;
 }
 function plannerPublishedMedia(show, seasonEntries) {
 const titles = [show.romaji, show.english];
@@ -286,6 +351,8 @@ const season = (livechartId && seasonEntries.find(entry => String(entry.livechar
  || exactSeason || (!match && uniquePartial(seasonEntries, seasonTitles));
 if (!match && !season) return null;
 const id = Number(match?.[0]) || null;
+const exactStatus = match && (titleScore(titles, statusTitles(match)) === 2 ||
+ (exactSeason?.livechartId && match[1].url?.endsWith('/anime/' + exactSeason.livechartId)));
 const entry = match?.[1];
 const now = Date.now() / 1000;
 const airingStatus = entry?.airingStatus?.status;
@@ -297,12 +364,14 @@ return {
  premiere: season?.precision >= 3 ? season.premiere : null, startDate: entry?.airingStatus?.startDate,
  title: { english: season?.english || show.english, romaji: season?.romaji || show.romaji },
  short: season?.short,
+ episodes: (exactStatus ? entry?.airingStatus?.episodes : null) ?? exactSeason?.episodes ?? null,
+ identityExact: !!(exactStatus || exactSeason),
 };
 }
 async function plannerMedia(shows, seasonEntries) {
-const fields = 'id idMal duration title { romaji english } nextAiringEpisode { airingAt episode } startDate { year month day }';
+const fields = 'id idMal episodes duration title { romaji english } nextAiringEpisode { airingAt episode } startDate { year month day }';
 const published = shows.map(show => plannerPublishedMedia(show, seasonEntries));
-const incomplete = published.flatMap((m, i) => m?.idMal && (m.releaseAt || m.finished) && m.short !== undefined ? [] : [i]);
+const incomplete = published.flatMap((m, i) => m?.idMal && (m.releaseAt || m.finished) && m.short !== undefined && Number.isInteger(m.episodes) && m.episodes > 0 ? [] : [i]);
 if (!incomplete.length) return published;
 const live = new Map();
 const jobs = [];
@@ -316,7 +385,17 @@ jobs.push(queryAniList(`query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $
   for (const i of incomplete) if (matches.has(published[i]?.id)) live.set(i, matches.get(published[i].id));
  }));
 }
-const missing = incomplete.filter(i => !published[i]?.id);
+// The seasonal catalog already knows the MAL ID for many upcoming shows.
+const malIds = [...new Set(incomplete.filter(i => !published[i]?.id).map(i => published[i]?.idMal).filter(Boolean))];
+for (let at = 0; at < malIds.length; at += 50) {
+ const batch = malIds.slice(at, at + 50);
+ jobs.push(queryAniList(`query ($ids: [Int]) { Page(perPage: 50) { media(idMal_in: $ids, type: ANIME) { ${fields} } } }`, {ids:batch})
+  .then(data => {
+   const matches = new Map((data?.Page?.media || []).map(media => [media.idMal, media]));
+   for (const i of incomplete) if (!published[i]?.id && matches.has(published[i]?.idMal)) live.set(i, matches.get(published[i].idMal));
+  }));
+}
+const missing = incomplete.filter(i => !published[i]?.id && !published[i]?.idMal);
 for (let at = 0; at < missing.length; at += 15) {
 const batch = missing.slice(at, at + 15);
 const query = `query (${batch.map(i => `$t${i}: String`).join(', ')}) {${batch.map(i =>
@@ -332,7 +411,9 @@ return published.map((saved, i) => {
  if (!media) return saved;
  const next = media.nextAiringEpisode;
  return {
-  ...saved, ...media, confirmed: true, idMal: media.idMal || saved?.idMal,
+  ...saved, ...media, confirmed: true, idMal: media.idMal || saved?.idMal, episodes: ((saved?.identityExact && (saved.id === media.id || (saved.idMal && saved.idMal === media.idMal))) ||
+   titleScore([shows[i].romaji, shows[i].english], [media.title?.romaji, media.title?.english]) === 2
+   ? media.episodes : null) ?? saved?.episodes ?? null,
   releaseAt: saved?.releaseAt || (!saved?.finished && next
    ? next.airingAt + (streamsDe?.release?.[media.id]?.offset || 0) : 0),
  };
@@ -375,321 +456,6 @@ else ranges.push({ c, who, d: e.d, from: e.time, to: e.time + SLOT_LENGTH, note:
 }
 return ranges.flatMap(r => r.who.map(person => ({ person, day: r.d, from: clock(r.from), to: clock(r.to), note: r.note })));
 }
-function planContext(data) {
-const everyone = data.people.reduce((mask, p, b) => mask | (1 << b), 0);
-const maskOf = person => person === EVERYONE ? everyone : data.people.includes(person) ? 1 << data.people.indexOf(person) : 0;
-const standard = minutesOf(planStarts.standard) ?? 19 * 60;
-const starts = PLAN_DAYS.map((day, d) => minutesOf(planStarts.days[d]) ?? standard);
-const manual = (planBusy || []).filter(e => !data.calendarBusy || e.note !== 'Abwesend (wiederkehrend)');
-const busy = [...manual, ...(data.calendarBusy || [])].map(e => ({ mask: maskOf(e.person), all: e.person === EVERYONE, day: Number(e.day), from: minutesOf(e.from), to: minutesOf(e.to) }))
-.filter(e => e.mask);
-const overlaps = (e, at) => e.from === null || e.to === null || (at < e.to && at + SLOT_LENGTH > e.from);
-const times = starts.map((start, d) => {
-const list = [];
-for (let at = start; list.length < MAX_SLOTS; at += SLOT_LENGTH)
-if (!busy.some(e => e.all && e.day === d && e.from !== null && e.to !== null && overlaps(e, at))) list.push(at);
-return list;
-});
-const busyMask = times.map((list, d) => list.map(at => {
-let mask = 0;
-for (const [person, days] of Object.entries(planUnavailable)) if (days.includes(d)) mask |= maskOf(person);
-for (const e of busy) if (e.day === d && overlaps(e, at)) mask |= e.mask;
-for (const [person, until] of Object.entries(planUntil))
-if (minutesOf(until) !== null && at + SLOT_LENGTH > minutesOf(until)) mask |= maskOf(person);
-return mask;
-}));
-const fixed = data.shows.map(s => {
-const f = planFixed.find(f => f.show === s.sheetTitle);
-if (!f) return s.current && s.current.min === null && !s.current.slot ? { day: s.current.day, slot: null, dayOnly: true } : null;
-const day = f.day === 'release' ? s.release?.day ?? s.current?.day ?? null : Number(f.day);
-const slot = Number(f.slot) > 0 ? Number(f.slot) - 1 : null;
-if (f.slot === 'none' && day !== null) return { day, slot: null, dayOnly: true };
-return day === null && slot === null ? null : { day, slot };
-});
-const active = data.shows.map((s, i) => i).filter(i => !fixed[i]?.dayOnly);
-const dayOnly = PLAN_DAYS.map((day, d) => data.shows.map((s, i) => i).filter(i => fixed[i]?.dayOnly && fixed[i].day === d));
-const breakWeight = data.people.map(p => BREAK_WEIGHT[planBreaks[p]] ?? 1);
-return { shows: data.shows, people: data.people, times, busy: busyMask, fixed, active, dayOnly, breakWeight, moveCost: MOVE_COST[planMoves], keepReleaseDay:planMoves==='never' };
-}
-function planCost(plan, ctx, details = false) {
-const { shows, times, people, busy, fixed, moveCost, breakWeight, keepReleaseDay } = ctx;
-let cost = 0, breakMinutes = 0, moved = 0;
-const weeklyWait = Array(people.length).fill(0);
-const lastStart = Array(people.length);
-const personBreaks = details ? people.map(() => []) : null;
-const problems = details ? [] : null;
-const conflicts = details ? [] : null;
-const conflict = (day, slot, show, reason, text = reason) => {
- problems.push(text);
- conflicts.push({day,slot,show,reason});
-};
-for (let d = 0; d < 7; d++) {
-const slots = plan[d];
-lastStart.fill(-Infinity);
-cost += PLAN_COST.slot * slots.length;
-if (slots.length > times[d].length) {
- cost += PLAN_COST.hard;
- if (details) conflict(d, times[d].length, null, 'Mehr Slots als im verfügbaren Planungszeitraum',
-  `${PLAN_DAYS_SHORT[d]}: mehr Slots als im verfügbaren Planungszeitraum`);
-}
-for (let k = 0; k < slots.length; k++) {
-const start = planSlotTime(times[d], k);
-if (start >= LATE_FROM) cost += PLAN_COST.late;
-let inSlot=0;
-// the optimizer keeps to MAX_SIDE_BY_SIDE; more side by side by hand is allowed, so it is no conflict to show
-if(slots[k].length>MAX_SIDE_BY_SIDE)cost+=PLAN_COST.hard;
-for (const i of slots[k]) {
-const s = shows[i];
-const overlap=inSlot&s.mask;
-if(overlap){
- cost+=PLAN_COST.hard;
- if(details){
-  const names=people.filter((p,b)=>overlap&(1<<b));
-  const reason=`${names.join(', ')} ${names.length===1?'schaut':'schauen'} in diesem Slot schon eine Serie`;
-  conflict(d,k,i,reason,`${s.title}: ${reason}`);
- }
-}
-inSlot|=s.mask;
-const clash = s.mask & busy[d][Math.min(k, MAX_SLOTS - 1)];
-if (clash) {
-cost += PLAN_COST.hard;
-if (details) {
- const names=people.filter((p,b)=>clash&(1<<b));
- const reason=`${names.join(', ')} ${names.length===1?'kann':'können'} ${clock(start)} nicht`;
- conflict(d,k,i,reason,`${s.title}: ${reason} (${PLAN_DAYS_SHORT[d]})`);
-}
-}
-if (s.release) {
-const delay = (d - s.release.day + 7) % 7;
-if (delay === 0 && start < s.release.min) {
-cost += PLAN_COST.hard;
-if (details) conflict(d,k,i,`Release erst um ${clock(s.release.min)}`,`${s.title}: erst ab ${clock(s.release.min)} draußen`);
-}
-if (delay) {
- cost += PLAN_COST.delay * delay + moveCost; moved++;
- if(details&&keepReleaseDay)conflict(d,k,i,`Release am ${PLAN_DAYS_SHORT[s.release.day]} · „Nie verschieben“`,
-  `${s.title}: ${PLAN_DAYS_SHORT[d]} vorgeschlagen, obwohl „Nie verschieben“ gewählt ist`);
-}
-}
-if (s.current && s.current.day !== d) cost += PLAN_COST.keep;
-const f = fixed[i];
-if (f && f.day !== null && f.day !== d) {
-cost += PLAN_COST.hard;
-if (details) conflict(d,k,i,`Auf ${PLAN_DAYS_SHORT[f.day]} festgelegt`,`${s.title}: auf ${PLAN_DAYS_SHORT[f.day]} festgelegt`);
-}
-if (f && f.slot !== null && f.slot !== k) {
-cost += PLAN_COST.hard;
-if (details) conflict(d,k,i,`Auf Slot ${f.slot + 1} festgelegt`,`${s.title}: auf Slot ${f.slot + 1} festgelegt`);
-}
-}
-for (let viewers = inSlot; viewers; viewers &= viewers - 1) {
- const p = 31 - Math.clz32(viewers & -viewers);
- const from = lastStart[p] + SLOT_LENGTH;
- lastStart[p] = start;
- if (!Number.isFinite(from) || from >= start) continue;
- const minutes = start - from;
- const gaps = minutes / SLOT_LENGTH;
- cost += (PLAN_COST.gap * gaps + PLAN_COST.gapSquared * gaps * gaps) * breakWeight[p];
- weeklyWait[p] += gaps;
- breakMinutes += minutes;
- if (details) personBreaks[p].push({ day: d, from, to: start, minutes });
-}
-}
-}
-// Concentrating the same amount of waiting on one person costs more.
-for (let p = 0; p < people.length; p++) cost += PLAN_COST.weekGap * weeklyWait[p] ** 2 * breakWeight[p];
-return details ? { cost, breakMinutes, moved, personBreaks, problems, conflicts } : cost;
-}
-function planSlotTime(dayTimes, slot) {
- const last = dayTimes.length - 1;
- return dayTimes[Math.min(slot, last)] + SLOT_LENGTH * Math.max(0, slot - last);
-}
-function startPlan(ctx, shuffle) {
-const plan = [[], [], [], [], [], [], []];
-const order = ctx.active.slice();
-if (shuffle) order.sort(() => Math.random() - 0.5);
-for (const i of order) {
-const s = ctx.shows[i];
-let d = s.release ? s.release.day : s.current ? s.current.day : Math.floor(Math.random() * 7);
-if (ctx.fixed[i]?.day != null) d = ctx.fixed[i].day;
-plan[d].push([i]);
-}
-for (const day of plan) day.sort((a, b) => (ctx.shows[a[0]].release?.min ?? 0) - (ctx.shows[b[0]].release?.min ?? 0));
-for(let d=0;d<plan.length;d++){
- const open=[], fixed=[];
- for(const [i] of plan[d]){
-  const k=ctx.fixed[i]?.slot;
-  if(k==null){open.push([i]);continue;}
-  while(fixed.length<=k)fixed.push([]);
-  if(fixed[k].length<MAX_SIDE_BY_SIDE&&!fixed[k].some(j=>ctx.shows[j].mask&ctx.shows[i].mask))fixed[k].push(i);
-  else open.push([i]);
- }
- for(const [i] of open){
-  const show=ctx.shows[i];
-  const k=ctx.times[d].findIndex((at,k)=>{
-   const slot=fixed[k]||[];
-   return (show.release?.day!==d||at>=show.release.min)&&!(ctx.busy[d][k]&show.mask)
-    &&slot.length<MAX_SIDE_BY_SIDE&&!slot.some(other=>ctx.shows[other].mask&show.mask);
-  });
-  if(k<0){fixed.push([i]);continue;}
-  while(fixed.length<=k)fixed.push([]);
-  fixed[k].push(i);
- }
- plan[d]=fixed;
-}
-return plan;
-}
-function changePlan(plan, ctx) {
-const { shows, active } = ctx;
-if (!active.length) return null;
-const next = plan.map(day => day.map(slot => slot.slice()));
-const pickShow = () => active[Math.floor(Math.random() * active.length)];
-const where = i => {
-for (let d = 0; d < 7; d++)
-for (let k = 0; k < next[d].length; k++)
-if (next[d][k].includes(i)) return [d, k];
-};
-const slotMask = slot => slot.reduce((mask, i) => mask | shows[i].mask, 0);
-const apart = slot => slot.reduce((sum, i) => sum + bits(shows[i].mask), 0) === bits(slotMask(slot));
-const fits = (slot, i) => slot.length < MAX_SIDE_BY_SIDE && !(slotMask(slot) & shows[i].mask);
-const r = Math.random();
-if (r < 0.6) {
-const i = pickShow();
-const [d, k] = where(i);
-next[d][k].splice(next[d][k].indexOf(i), 1);
-if (!next[d][k].length) next[d].splice(k, 1);
-const s = shows[i];
-const pick = Math.random();
-const to = ctx.fixed[i]?.day != null ? ctx.fixed[i].day
-: pick < 0.5 ? d : pick < 0.8 && s.release ? (s.release.day + Math.floor(Math.random() * 2)) % 7 : Math.floor(Math.random() * 7);
-const partners = next[to].flatMap((slot, j) => fits(slot, i) ? [j] : []);
-if (partners.length && Math.random() < 0.45) next[to][partners[Math.floor(Math.random() * partners.length)]].push(i);
-else next[to].splice(Math.floor(Math.random() * (next[to].length + 1)), 0, [i]);
-} else if (r < 0.8) {
-const d = Math.floor(Math.random() * 7);
-if (next[d].length < 2) return null;
-const a = Math.floor(Math.random() * next[d].length), b = Math.floor(Math.random() * next[d].length);
-if (a === b) return null;
-[next[d][a], next[d][b]] = [next[d][b], next[d][a]];
-} else {
-const a = pickShow(), b = pickShow();
-const [da, ka] = where(a), [db, kb] = where(b);
-if (da === db && ka === kb) return null;
-const sa = next[da][ka], sb = next[db][kb];
-sa[sa.indexOf(a)] = b;
-sb[sb.indexOf(b)] = a;
-if (!apart(sa) || !apart(sb)) return null;
-}
-return next;
-}
-// The last step: every show tried on every day, as its own slot or next to others, and every pair of slots of a
-// day swapped; each change that lowers the cost is kept, until none does. The search alone often stops one
-// move short of a better plan.
-async function polishPlan(plan, ctx, isCurrent = () => true) {
-const { shows, active } = ctx;
-const copy = p => p.map(day => day.map(slot => slot.slice()));
-const fits = (slot, i) => slot.length < MAX_SIDE_BY_SIDE && !slot.some(j => shows[j].mask & shows[i].mask);
-let best = copy(plan), bestCost = planCost(best, ctx), improved = true;
-for (let round = 0; improved && round < 20; round++) {
- improved = false;
- for (const i of active) {
-  await new Promise(resolve => setTimeout(resolve, 0));
-  if (!isCurrent()) return null;
-  const base = copy(best);
-  const d0 = base.findIndex(day => day.some(slot => slot.includes(i)));
-  if (d0 < 0) continue;
-  const k0 = base[d0].findIndex(slot => slot.includes(i));
-  base[d0][k0].splice(base[d0][k0].indexOf(i), 1);
-  if (!base[d0][k0].length) base[d0].splice(k0, 1);
-  const days = ctx.fixed[i]?.day != null ? [ctx.fixed[i].day] : [0, 1, 2, 3, 4, 5, 6];
-  for (const d of days) for (let k = 0; k <= base[d].length; k++) {
-   const own = copy(base); own[d].splice(k, 0, [i]);
-   const c = planCost(own, ctx);
-   if (c < bestCost) { best = own; bestCost = c; improved = true; }
-   if (k < base[d].length && fits(base[d][k], i)) {
-    const beside = copy(base); beside[d][k].push(i);
-    const c2 = planCost(beside, ctx);
-    if (c2 < bestCost) { best = beside; bestCost = c2; improved = true; }
-   }
-  }
- }
- for (let d = 0; d < 7; d++) for (let a = 0; a < best[d].length; a++) for (let b = a + 1; b < best[d].length; b++) {
-  const swapped = copy(best); [swapped[d][a], swapped[d][b]] = [swapped[d][b], swapped[d][a]];
-  const c = planCost(swapped, ctx);
-  if (c < bestCost) { best = swapped; bestCost = c; improved = true; }
- }
-}
-return best;
-}
-// the current Guckplan as a starting point (only when it places every show), so the proposal is never worse
-function seedFromNow(ctx) {
-const plan = currentPlan(ctx).plan.map(day => day.map(slot => slot.filter(i => ctx.active.includes(i))).filter(slot => slot.length));
-const placed = new Set(plan.flat(2));
-return ctx.active.every(i => placed.has(i)) ? plan : null;
-}
-async function findPlan(ctx, onProgress, isCurrent = () => true) {
-// six searches from different starts; each one's best plan is polished, the cheapest wins (then the current
-// Guckplan, polished, if that is cheaper still). The search is 85 % of the progress bar, the polishing the rest.
-const RUNS = 6, STEPS = 80000;
-let best = null, bestCost = Infinity;
-for (let run = 0; run < RUNS; run++) {
-let plan = startPlan(ctx, run > 0);
-let cost = planCost(plan, ctx);
-let runBest = plan, runCost = cost;
-let slice=performance.now();
-for (let step = 0; step < STEPS; step++) {
-if(step%256===0 && (step===0||performance.now()-slice>=14)){
- onProgress((run + .85 * step / STEPS) / RUNS);
- await new Promise(resolve=>setTimeout(resolve,0));
- if(!isCurrent())return null;
- slice=performance.now();
-}
-const temperature = 120 * Math.pow(0.2 / 120, step / STEPS);
-const next = changePlan(plan, ctx);
-if (!next) continue;
-const c = planCost(next, ctx);
-if (c <= cost || Math.random() < Math.exp((cost - c) / temperature)) {
-plan = next; cost = c;
-if (c < runCost) { runBest = next; runCost = c; }
-}
-}
-const polished = await polishPlan(runBest, ctx, isCurrent);
-if (polished === null) return null;
-const c = planCost(polished, ctx);
-if (c < bestCost) { best = polished; bestCost = c; }
-}
-best = best ?? startPlan(ctx, false);
-const fromNow = seedFromNow(ctx);
-if (fromNow) {
- const polished = await polishPlan(fromNow, ctx, isCurrent);
- if (polished === null) return null;
- if (planCost(polished, ctx) < bestCost) best = polished;
-}
-onProgress(1);
-return best;
-}
-function currentPlan(ctx) {
-const timeOf = s => !s.current ? null
-: s.current.min ?? (s.current.slot ? ctx.times[s.current.day][s.current.slot - 1] ?? null : null);
-const days = PLAN_DAYS.map((day, d) => {
-const today = ctx.shows.map((s, i) => ({ i, at: s.current?.day === d ? timeOf(s) : null })).filter(x => x.at !== null);
-const times = [...new Set(today.map(x => x.at))].sort((a, b) => a - b);
-return times.map(at => ({ at, shows: today.filter(x => x.at === at).map(x => x.i) }));
-});
-const dayOnly = PLAN_DAYS.map((day, d) => ctx.shows.map((s, i) => i).filter(i => ctx.shows[i].current?.day === d && timeOf(ctx.shows[i]) === null));
-const plan = days.map(evening => {
-const slots = [];
-if (!evening.length) return slots;
-for (const { at, shows } of evening) {
-const k = Math.round((at - evening[0].at) / SLOT_LENGTH);
-while (slots.length <= k) slots.push([]);
-slots[k].push(...shows);
-}
-return slots;
-});
-const unplaced = ctx.shows.map((s, i) => i).filter(i => !ctx.shows[i].current);
-return { days, plan, unplaced, dayOnly };
-}
 async function loadPlanner() {
 const version=++plannerLoadVersion;
 plannerRun=null;
@@ -707,7 +473,7 @@ const appointmentRows = !planBusy ? seasonplanRows().catch(() => []) : null;
 const absenceSnapshot = loadPlannerAbsences();
 let data;
 try {
-data = await plannerData(tab);
+data = await plannerData(tab, true);
 } catch (e) {
 if(active()){
  setPlanActivity(false);
@@ -726,7 +492,9 @@ saveSettings();
 }
 if (sharedPlan?.w !== undefined) planWeek = sharedPlan.w || '';
 if (planWeek && !startWeeks(data).some(w => w.week === planWeek)) planWeek = '';
-data = forWeek(data);
+data = await withCarryOver(forWeek(data));
+if(!active())return;
+data.busyFrom = planWeek ? new Date(planWeek + 'T00:00').getTime() : Math.max(Date.now(), data.tab.start || 0);
 if (sharedPlan) {
 // a shared suggestion: its start times for this visit (saved only if a setting is changed), its slots
 if (String(sharedPlan.tab) === tab.gid) {
@@ -740,7 +508,8 @@ sharedPlan = null;
 history.replaceState(null, '', location.pathname + location.search);
 }
 $('planSetup').innerHTML = plannerSetup(data);
-$('tabName').textContent = planTest ? 'Testmodus · ausgedachte Stimmen, am Sheet ändert sich nichts' : 'Nur ein Vorschlag · am Guckplan ändert sich nichts';
+// W2: the second half is left out on phones, so the line stays one line and the title isn't pushed out
+$('tabName').innerHTML = planTest ? 'Testmodus<span class="tab-more"> · ausgedachte Stimmen, am Sheet ändert sich nichts</span>' : 'Nur ein Vorschlag<span class="tab-more"> · am Guckplan ändert sich nichts</span>';
 document.body.classList.toggle('plan-testing', planTest);
 bindPlannerSetup(data);
 if (planOutcome?.tab === tab.gid) { setPlanActivity(false); showPlan(data, planOutcome.plan); }
@@ -750,11 +519,14 @@ let planOpen = { avail: true };
 try { planOpen = JSON.parse(localStorage.getItem('planOpen')) || planOpen; } catch {}
 const group = (id, title, count, body) => `<details class="plan-group" data-group="${id}"${planOpen[id] ? ' open' : ''}>
     <summary><span>${title}</span>${count ? `<span class="plan-count">${count}</span>` : ''}</summary><div class="plan-group-body">${body}</div></details>`;
+const carryText = c => c.left === 1 && c.finale ? `Finale ${germanDate(new Date(c.last))}`
+ : `${c.left === 1 ? 'noch 1 Folge' : `noch ${c.left} Folgen`}, ${c.finale ? 'Finale' : 'letzte bekannte'} ${germanDate(new Date(c.last))}`;
 function planWeekChoice(data) {
-const full = data.allShows || data.shows, weeks = startWeeks({ shows: full });
+const full = data.allShows || data.shows, weeks = startWeeks({ shows: full, specials: data.allSpecials || data.specials });
 if (!weeks.length) return '';
-const label = w => `Woche ab ${new Date(w.week + 'T00:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })} (${w.count} Serien)`;
-return `<label class="plan-week">Plan für <select id="planWeek" class="pill"><option value="">alle Serien (${full.length})</option>${weeks.map(w => `<option value="${w.week}"${w.week === planWeek ? ' selected' : ''}>${esc(label(w))}</option>`).join('')}</select></label>`;
+const label = w => `Woche ab ${germanDate(new Date(w.week + 'T00:00'))} (${w.count} Serien)`;
+const carry = data.carry?.length ? `<p class="ep plan-carry-note">Dazu aus ${esc(data.carry[0].carry.season)}: ${data.carry.map(s => `${esc(s.title)} (${carryText(s.carry)})`).join(', ')}</p>` : '';
+return `<label class="plan-week">Plan für <select id="planWeek" class="pill"><option value="">alle Serien (${full.length})</option>${weeks.map(w => `<option value="${w.week}"${w.week === planWeek ? ' selected' : ''}>${esc(label(w))}</option>`).join('')}</select></label>${carry}`;
 }
 function plannerSetup(data) {
 const tabOptions = (tabs.length ? tabs : [FALLBACK_TAB]).map(t =>
@@ -764,13 +536,13 @@ const starts = `<span class="avail-name everyone" title="Startzeit pro Tag (leer
 `<input class="avail-start" data-day="${d}" value="${esc(planStarts.days[d] || '')}" placeholder="${esc(planStarts.standard)}"
       inputmode="numeric" maxlength="5" aria-label="Start am ${day}" title="Start am ${day} (leer = Standard)">`).join('')}<span></span>`;
 const grid = [EVERYONE, ...data.people].map(p => `
-    <span class="avail-name${p === EVERYONE ? ' everyone' : ''}${data.idle?.has(p) ? ' idle' : ''}" style="${p === EVERYONE ? '' : personStyle(p)}"${data.idle?.has(p) ? ' title="Hat in diesem Tab noch keine Serie gewählt"' : ''}>${p === EVERYONE ? 'Alle' : esc(p)}</span>${PLAN_DAYS_SHORT.map((day, d) =>
+    <span class="avail-name${p === EVERYONE ? ' everyone' : ''}${data.idle?.has(p) ? ' idle' : ''}" data-css="${p === EVERYONE ? '' : personStyle(p)}"${data.idle?.has(p) ? ' title="Hat in diesem Tab noch keine Serie gewählt"' : ''}>${p === EVERYONE ? 'Alle' : esc(p)}</span>${PLAN_DAYS_SHORT.map((day, d) =>
 `<button class="avail-day" data-person="${esc(p)}" data-day="${d}" aria-pressed="${(planUnavailable[p] || []).includes(d)}"
         title="${p === EVERYONE ? 'Niemand guckt' : esc(p) + ' kann nicht'} am ${PLAN_DAYS[d]}">${day}</button>`).join('')}
       <input class="avail-start avail-until" data-person="${esc(p)}" value="${esc(planUntil[p] || '')}" placeholder="–" inputmode="numeric" maxlength="5"
         aria-label="${p === EVERYONE ? 'Alle' : esc(p)}: letzte Folge vorbei bis" title="${p === EVERYONE ? 'Alle' : esc(p)}: letzte Folge vorbei bis (leer = egal)">`).join('');
 const offDays = Object.values(planUnavailable).reduce((n, days) => n + days.length, 0);
-const ruleCount = (planMoves !== 'rarely' ? 1 : 0) + Object.keys(planBreaks).length;
+const ruleCount = (planMoves !== 'rarely' ? 1 : 0) + (planMaxDelayDays !== 3 ? 1 : 0) + Object.keys(planBreaks).length;
 return `<div class="plan-setup-head">
       <label for="planTab">Guckplan</label>
       <select id="planTab" class="pill" aria-label="Guckplan">${tabOptions}</select>
@@ -791,7 +563,7 @@ return `<div class="plan-setup-head">
       <div id="busyList" class="busy-list">${busyRows(data)}</div>
       <div class="plan-actions busy-actions">
         <button id="busyAdd" class="pill">+ Termin</button>
-        <button id="busyReload" class="pill" title="Termine aus dem Tab „Seasonpläne“ übernehmen (ersetzt die Liste)"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Aus Seasonpläne</button>
+        <button id="busyReload" class="pill" title="Termine aus dem Tab „Seasonpläne“ übernehmen (ersetzt die Liste)"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><use href="icons.svg#refresh"/></svg> Aus Seasonpläne</button>
       </div>`)}
     ${group('fixed', 'Serien festlegen', planFixed.length || '', `
       <p class="plan-hint">Eine Serie auf einen Tag, einen Slot oder nur einen Tag ohne Uhrzeit (z. B. spät nachts) legen.</p>
@@ -801,6 +573,9 @@ return `<div class="plan-setup-head">
       <div class="plan-rule"><span>Serien auf einen anderen Tag als den Release legen</span>
       <div class="segmented plan-moves" role="group" aria-label="Andere Tage">${[['ok', 'Wenn es hilft'], ['rarely', 'Selten'], ['never', 'Nie']].map(([v, label]) =>
 `<button data-moves="${v}" aria-pressed="${planMoves === v}">${label}</button>`).join('')}</div></div>
+      <label class="plan-rule"><span>Maximale Verschiebung nach Release</span>
+      <select id="planMaxDelayDays" class="pill" aria-label="Maximale Verschiebung nach Release"${planMoves === 'never' ? ' disabled' : ''}>
+      ${Array.from({length:7},(_,d)=>`<option value="${d}"${d === (planMoves === 'never' ? 0 : planMaxDelayDays) ? ' selected' : ''}>${d} ${d === 1 ? 'Tag' : 'Tage'}</option>`).join('')}</select></label>
       <div class="plan-rule"><span>Pausen: Name antippen. ★ = möglichst keine Pausen, ☕ = Pausen gehen zuerst an sie</span>
       <div class="plan-break-prefs">${data.people.map(p => breakChip(p)).join('')}</div></div>`)}
     <div class="plan-test-toggle"><button id="planTestToggle" class="pill" aria-pressed="${planTest}" title="Mit ausgedachten Stimmen planen: nichts geht ins Sheet">Testmodus</button>${planTest ? '<span>Ausgedachte Stimmen</span>' : ''}</div>
@@ -808,11 +583,11 @@ return `<div class="plan-setup-head">
 }
 const breakChip = p => {
 const pref = planBreaks[p] || 'normal';
-return `<button class="break-pref ${pref}" data-break-person="${esc(p)}" style="${personStyle(p)}"
+return `<button class="break-pref ${pref}" data-break-person="${esc(p)}" data-css="${personStyle(p)}"
     title="Pausen für ${esc(p)}: ${pref === 'protect' ? 'möglichst vermeiden' : pref === 'fine' ? 'gehen zuerst an sie' : 'normal'}">${BREAK_LABEL[pref] ? `${BREAK_LABEL[pref]} ` : ''}${esc(p)}</button>`;
 };
 const selectOptions = (list, value) => list.map(([v, label]) => `<option value="${esc(v)}"${String(v) === String(value) ? ' selected' : ''}>${esc(label)}</option>`).join('');
-const removeButton = '<button class="round busy-remove" aria-label="Entfernen" title="Entfernen"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
+const removeButton = '<button class="round busy-remove" aria-label="Entfernen" title="Entfernen"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><use href="icons.svg#close"/></svg></button>';
 function fixedRows(data) {
 if (!planFixed.length) return '<div class="ep busy-empty">Keine.</div>';
 const shows = data.shows.map(s => [s.sheetTitle, s.title]).sort((a, b) => a[1].localeCompare(b[1]));
@@ -858,10 +633,11 @@ return planBusy.flatMap((e, i) => e.note === 'Abwesend (wiederkehrend)' ? [] : [
       <input class="pill busy-time" data-field="to" value="${esc(e.to || '')}" placeholder="bis" inputmode="numeric" maxlength="5" aria-label="Bis">
       ${removeButton}
       <input class="pill busy-note" data-field="note" value="${esc(e.note || '')}" placeholder="Notiz" aria-label="Notiz">
+      ${data.busyFrom && endedBusy(e.note, data.busyFrom) ? `<small class="ep busy-ended">Serie lief bis ${germanDate(new Date(endedBusy(e.note, data.busyFrom)))} · zählt nicht mehr</small>` : ''}
     </div>`]).join('');
 }
 function bindPlannerSetup(data) {
-$('planTab').onchange = () => { planTabGid = $('planTab').value; planOutcome = null; planWeek = ''; planCalendarDate = ''; loadPlanner(); };
+$('planTab').onchange = () => { planTabGid = $('planTab').value; planOutcome = null; useListVotes = false; planWeek = ''; planCalendarDate = ''; loadPlanner(); };
 if ($('planWeek')) $('planWeek').onchange = () => { planWeek = $('planWeek').value; planOutcome = null; planHistory = []; loadPlanner(); };
 for (const d of document.querySelectorAll('.plan-group'))
 d.ontoggle = () => { planOpen[d.dataset.group] = d.open; try { localStorage.setItem('planOpen', JSON.stringify(planOpen)); } catch {} };
@@ -875,7 +651,7 @@ const offDays = Object.values(planUnavailable).reduce((n, days) => n + days.leng
 count('avail', offDays ? `${offDays}× nicht da` : '');
 count('busy', planBusy.filter(e => e.note !== 'Abwesend (wiederkehrend)').length);
 count('fixed', planFixed.length);
-count('rules', (planMoves !== 'rarely' ? 1 : 0) + Object.keys(planBreaks).length);
+count('rules', (planMoves !== 'rarely' ? 1 : 0) + (planMaxDelayDays !== 3 ? 1 : 0) + Object.keys(planBreaks).length);
 };
 const changed = () => { saveSettings(); recount(); };
 $('planStandard').onchange = () => {
@@ -931,8 +707,15 @@ notice('Termine aus Seasonpläne übernommen');
 for (const b of document.querySelectorAll('[data-moves]'))
 b.onclick = () => {
 planMoves = b.dataset.moves;
+$('planMaxDelayDays').disabled = planMoves === 'never';
+$('planMaxDelayDays').value = String(planMoves === 'never' ? 0 : planMaxDelayDays);
 for (const o of document.querySelectorAll('[data-moves]')) o.setAttribute('aria-pressed', o === b);
 changed();
+};
+$('planMaxDelayDays').onchange = e => {
+ const value = Number(e.target.value);
+ if (Number.isInteger(value) && value >= 0 && value <= 6) planMaxDelayDays = value;
+ changed();
 };
 const NEXT_PREF = { normal: 'protect', protect: 'fine', fine: 'normal' };
 for (const b of document.querySelectorAll('[data-break-person]'))
@@ -1029,7 +812,7 @@ try { open = localStorage.getItem('planTestOpen') !== 'false'; } catch {}
 return `<details class="plan-test" id="planTestPanel"${open ? ' open' : ''}><summary><h2>Test-Stimmen <span class="plan-count" id="planTestCount">${changed ? `${changed} geändert` : 'wie im Sheet'}</span></h2></summary>
     <p class="plan-hint">Zelle antippen: ✓ Ja → ? Vielleicht → ✕ Nein → · Default. Danach „Neu erstellen“.</p>
     <div class="plan-actions plan-test-actions"><button type="button" class="pill" data-test-fill="random">Zufällig füllen</button><button type="button" class="pill" data-test-fill="no">Alle auf Nein</button><button type="button" class="pill" data-test-fill="sheet">Wie im Sheet</button></div>
-    <div class="plan-test-scroll"><table class="plan-test-table"><thead><tr><th></th>${real.people.map(p => `<th><span style="${personStyle(p)}">${esc(p)}</span></th>`).join('')}</tr></thead>
+    <div class="plan-test-scroll"><table class="plan-test-table"><thead><tr><th></th>${real.people.map(p => `<th><span data-css="${personStyle(p)}">${esc(p)}</span></th>`).join('')}</tr></thead>
     <tbody>${shows.map((s, i) => `<tr><th title="${esc(s.english || s.romaji)}">${esc(s.english || s.romaji)}</th>${real.people.map(p => {
       const value = override[showKey(s)]?.[p] ?? s.votes[p] ?? '';
       const [mark, cls] = testCell(value);
@@ -1109,7 +892,7 @@ if (!data.shows.length) {
  return;
 }
 const job={version:plannerLoadVersion,settings:plannerSettingsVersion,cancelled:false};
-const previous=planOutcome?.tab===data.tab.gid ? planOutcome.plan : null;
+const previous=planOutcome?.tab===data.tab.gid ? planOutcome.plan : null, previousTitles=planOutcome?.titles;
 const active=()=>plannerRun===job&&job.version===plannerLoadVersion;
 plannerRun=job;
 $('planSetup').inert=true;
@@ -1127,7 +910,19 @@ try {
   return;
  }
  const preview={...data,...calendar};
- const plan=await findPlan(planContext(preview),f=>{
+ const ctx=planContext(preview);
+ if(previous){
+  // the last suggestion, by title (the show list may have changed since), as a seed and as what to keep (V5)
+  const titleOf=i=>(previousTitles||data.shows.map(s=>s.sheetTitle))[i];
+  ctx.previous=new Map();
+  ctx.previousPlan=previous.map((day,d)=>day.map((slot,k)=>slot.flatMap(i=>{
+   const j=data.shows.findIndex(s=>s.sheetTitle===titleOf(i));
+   if(j<0||!ctx.active.includes(j)||ctx.previous.has(j))return [];
+   ctx.previous.set(j,{d,k});
+   return [j];
+  })));
+ }
+ const plan=await findPlan(ctx,f=>{
   if(!active())return;
   const pct=Math.round(f*100);
   if($('planProgress'))$('planProgress').value=pct;
@@ -1145,7 +940,7 @@ try {
  $('planRun').textContent='Neu erstellen';
  $('planRun').classList.remove('stale');
  $('planStale').hidden=true;
- planOutcome={tab:data.tab.gid,plan};
+ planOutcome={tab:data.tab.gid,plan,titles:data.shows.map(s=>s.sheetTitle)};
  Object.assign(data,calendar);
  planHistory=[];
  showPlan(data,plan);
@@ -1153,7 +948,7 @@ try {
 }catch(error){
  if(active()){
   if(previous)showPlan(data,previous);
-  else out.innerHTML='<div class="status">Der Vorschlag konnte nicht berechnet werden. Bitte erneut versuchen.</div>';
+  else out.innerHTML='<div class="status">Der Vorschlag konnte nicht berechnet werden. Bitte nochmal versuchen.</div>';
   notice('Der Vorschlag konnte nicht berechnet werden.');
  }
 }finally{
@@ -1165,6 +960,7 @@ const anchorId = keepDay === null ? null : 'planDay' + keepDay;
 const anchorTop = anchorId && $(anchorId)?.getBoundingClientRect().top;
 const ctx = planContext(data);
 const { shows, times } = ctx;
+plan = plan.map(day => day.map(slot => mainFirst(slot, shows)));
 const result = planCost(plan, ctx, true);
 const variants = loadVariants()[data.tab.gid] || [];
 const base = variants.find(v => v.id === compareWith) || null;
@@ -1175,6 +971,8 @@ const nowResult = planCost(now.days.map(day => day.map(slot => slot.shows)),
 // a vote list (Abstimmung) has no plan yet: its "now" is only the release times
 const baseName = base ? base.name : data.tab.list ? 'Release' : 'Aktuell', baseShort = base ? 'Variante' : data.tab.list ? 'Release' : 'jetzt';
 const endOf = days => Math.max(0, ...days.filter(Boolean));
+// V4: empty slots before a day's first show are no pauses: the evening simply starts later
+const lead = d => Math.max(0, plan[d].findIndex(slot => slot.length));
 const ends = plan.map((slots, d) => slots.length ? planSlotTime(times[d], slots.length - 1) + SLOT_LENGTH : 0);
 const nowEnds = now.days.map(evening => evening.length ? evening[evening.length - 1].at + SLOT_LENGTH : 0);
 const sideBySide = p => p.flat().filter(slot => slot.length > 1).length;
@@ -1233,26 +1031,33 @@ const slotWarnings = (d,k) => {
    ${title && ctx.active.includes(show) ? `<button type="button" class="pill" data-plan-fix="${show}" aria-label="Passende Zeiten für ${esc(title)}">Passende Zeiten</button>` : ''}</li>`;
  }).join('')}</ul>`;
 };
-const calendarInfo = data.calendarError ? '<p class="warning">Abwesenheiten konnten nicht aktualisiert werden. Mit „Neu erstellen“ erneut versuchen.</p>'
+const calendarInfo = data.calendarError ? '<p class="warning">Abwesenheiten konnten nicht aktualisiert werden. Mit „Neu erstellen“ nochmal versuchen.</p>'
  : data.calendarBusy?.length ? `<details class="plan-changes"><summary><span>Abwesenheiten <span class="plan-count">${data.calendarBusy.length}</span></span></summary>
  <p class="ep">Woche ab ${esc(data.calendarWeek.split('-').reverse().join('.'))}</p>
  <div class="plan-calendar-items">${data.calendarBusy.map(e => `<div>${PLAN_DAYS_SHORT[e.day]} · ${esc(e.person)} · ${e.note.includes('wiederkehrend') ? 'wöchentlich' : 'einmalig'}${e.from && e.to==='05:59' ? ' · ab '+esc(e.from) : e.to ? ' · bis '+esc(e.to) : ' · ganztägig'}</div>`).join('')}</div></details>` : '';
-const chips = people => `<span class="who">${people.map(p => `<span style="${personStyle(p)}">${esc(p)}</span>`).join('')}</span>`;
+const listInfo = data.listChanges?.length ? `<details class="plan-changes plan-list-votes" open><summary><span>Stimmen seit dem Guckplan geändert <span class="plan-count">${data.listChanges.length}</span></span></summary>
+ <p class="ep">In der Liste „${esc(data.listTab.name)}“, z. B. beim Trailer Watch. ${useListVotes ? `Der Vorschlag nutzt schon die neuen Stimmen. Übernehmen: Mehr › „Neuen Guckplan-Tab aus Vorschlag erstellen“ legt „Guckplan ${esc(tabSeason(data.tab))} Vorschlag“ an, der bestehende Guckplan bleibt unverändert.` : 'Der Vorschlag nutzt noch die Stimmen aus dem Guckplan.'}</p>
+ <ul>${data.listChanges.map(c => `<li><b>${esc(c.title)}</b><span>${esc(c.person)}: ${esc(c.from || 'leer')} → ${esc(c.to || 'leer')}</span></li>`).join('')}</ul>
+ <button type="button" class="pill" id="planListVotes">${useListVotes ? 'Wieder mit den Guckplan-Stimmen planen' : 'Vorschlag mit den neuen Stimmen'}</button></details>` : '';
+const chips = people => `<span class="who">${people.map(p => `<span data-css="${personStyle(p)}">${esc(p)}</span>`).join('')}</span>`;
 const changesOpen = (() => { try { return localStorage.getItem('planChangesOpen') === 'true'; } catch { return false; } })();
 const changeList = `<details class="plan-changes" id="planChanges"${changesOpen ? ' open' : ''}><summary><span>Auswertung <span class="plan-count">${changes.length} ${changes.length === 1 ? 'Änderung' : 'Änderungen'}</span></span></summary><div class="plan-review">${stats}<h3>${base ? `Unterschied zu ${esc(base.name)}` : 'Was sich ändert'}</h3>${changes.length
 ? `<ul>${changes.map(([i, w]) => { const o = was.get(i), otherDay = !o || o.d !== w.d;
 return `<li class="${otherDay ? 'other-day' : ''}"><b>${esc(shows[i].title)}</b><span class="plan-from">${when(o)}</span><span class="plan-arrow" aria-label="wird zu">→</span><span class="plan-to">${when(w)}</span></li>`; }).join('')}</ul>`
 : (base ? `<p class="ep">Der Vorschlag entspricht ${esc(base.name)}.</p>` : '<p class="ep">Der Vorschlag entspricht dem aktuellen Guckplan.</p>')}`;
-const showInfo = (i, d, mark) => {
+const showInfo = (i, d, mark, k = null) => {
 const s = shows[i];
-const notes = [];
+const missing = k === null ? [] : ctx.people.filter((p, b) => s.mask & (ctx.away?.[d]?.[k] || 0) & (1 << b));
+const notes = s.carry ? [`<span class="plan-carry">${esc(s.carry.season)}-Rest</span> ${carryText(s.carry)}`] : [];
 if (s.release) {
-notes.push(`Release ${PLAN_DAYS_SHORT[s.release.day]} ${clock(s.release.min)}`);
+notes.push(`Release ${PLAN_DAYS_SHORT[s.release.day]}${s.release.dateOnly ? '' : ' ' + clock(s.release.min)}`);
 const delay = d < 0 ? 0 : (d - s.release.day + 7) % 7;
 if (delay) notes.push(`<span class="plan-moved">+${delay} ${delay === 1 ? 'Tag' : 'Tage'}</span>`);
 } else notes.push(s.releaseKnown ? 'kein wöchentlicher Release' : 'Release-Zeit offen');
 if (s.short) notes.push('kurz');
-if (s.start && s.start > Date.now()) notes.push(`startet ${new Date(s.start).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}`);
+if (s.episodes) notes.push(s.episodes === 1 ? 'Special · 1 Folge' : s.episodes + ' Folgen');
+if (s.start && s.start > Date.now()) notes.push(`startet ${germanDate(new Date(s.start))}`);
+if (missing.length) notes.push(`<span class="plan-moved">${esc(missing.join(', '))} ${missing.length === 1 ? 'ist' : 'sind'} weg, ${missing.length === 1 ? 'holt' : 'holen'} nach</span>`);
 if (ctx.fixed[i]?.dayOnly) notes.push('nur Tag');
 else if (ctx.fixed[i]) notes.push('festgelegt');
 if (mark && changedSet.has(i)) notes.push(`<span class="plan-was">vorher ${when(was.get(i))}</span>`);
@@ -1262,7 +1067,7 @@ return `<div class="info"${drag}><div class="title">${esc(s.title)}</div><div cl
 const row = (at, label, slot, d, mark, k, extra = '') => `
     <div class="row plan-row${mark && slot.some(i => changedSet.has(i)) ? ' changed' : ''}"${mark ? ` data-day="${d}" data-slot="${k}"` : ''}>
       <div class="time">${clock(at)}${label ? `<small>${label}</small>` : ''}</div>
-      <div class="plan-slot${slot.length > 1 ? ' pair' : ''}">${slot.map(i => showInfo(i, d, mark)).join('<div class="plan-or">‖</div>')}</div>${extra}
+      <div class="plan-slot${slot.length > 1 ? ' pair' : ''}">${slot.map(i => showInfo(i, d, mark, mark ? k : null)).join(shortPair(slot, shows) ? '<div class="plan-or" title="Nacheinander, je eine Viertelstunde">+</div>' : '<div class="plan-or">‖</div>')}</div>${extra}
     </div>`;
 const dayOnlyRows = (list, d, mark) => list.map(i => `
     <div class="row plan-row${mark && changedSet.has(i) ? ' changed' : ''}">
@@ -1282,7 +1087,7 @@ const suggestionDay = d => {
   return onlyChanges ? '' : `<div class="plan-drop empty" data-day="${d}" data-at="0">Keine Serien geplant</div>`;
  const rows = plan[d].map((slot, k) => {
   const at=planSlotTime(times[d],k);
-  if (onlyChanges && !changedSlots[d].has(at)) return '';
+  if (k < lead(d) || (onlyChanges && !changedSlots[d].has(at))) return '';
   return gap(d,k)+(slot.length ? row(at,`Slot ${k + 1}`,slot,d,true,k,addPause(d,k)) : pauseRow(d,k))+slotWarnings(d,k);
  });
  return rows.join('') + (onlyChanges ? '' : gap(d,plan[d].length)) + untimed;
@@ -1293,7 +1098,7 @@ const span = (from, to) => from === null ? '' : `<span class="plan-span">${clock
 const days = PLAN_DAYS.map((day, d) => {
 if (!visibleDays[d]) return '';
 const shift = `<span class="plan-shift" role="group" aria-label="Start am ${day}"><button type="button" class="round" data-shift-day="${d}" data-shift="-30" title="${day}: 30 Minuten früher anfangen" aria-label="Früher anfangen">−</button><button type="button" class="round" data-shift-day="${d}" data-shift="30" title="${day}: 30 Minuten später anfangen" aria-label="Später anfangen">+</button></span>`;
-const mine = (plan[d].length ? span(times[d][0], ends[d]) : '') + (plan[d].length ? shift : '');
+const mine = (plan[d].length ? span(planSlotTime(times[d], lead(d)), ends[d]) : '') + (plan[d].length ? shift : '');
 const theirs = now.days[d].length ? span(now.days[d][0].at, nowEnds[d]) : '';
 const hasTheirs = now.days[d].length || now.dayOnly[d].length;
 const section = `<section class="day" id="planDay${d}" tabindex="-1" aria-label="${day}">`;
@@ -1353,17 +1158,24 @@ const actions = `<div class="plan-actions plan-toolbar">
         <button id="planXlsx"><b>Als .xlsx herunterladen</b><small>Im Sheet: Datei → Importieren → „Neue Tabellenblätter einfügen“</small></button>
         <button id="planLink"><b>Als Link kopieren</b><small>Wer ihn öffnet, sieht genau diesen Vorschlag (auch die Startzeiten)</small></button>
         <button id="planCopy"><b>Als Tabelle kopieren</b><small>Titel, Tag, Uhrzeit, Slot: zum Einfügen irgendwo</small></button>
+        <button id="planDiscord"><b>Als Discord-Text kopieren</b><small>Pro Tag eine Zeile mit Uhrzeit und Titeln, zum Einfügen in Discord</small></button>
       </div></div></div></div>`;
 $('planOut').classList.toggle('dense', planDense);
 const dayLinks = PLAN_DAYS.map((day,d) => !visibleDays[d] ? ''
  : `<button type="button" class="pill" data-plan-jump="${d}" aria-label="${day}">${PLAN_DAYS_SHORT[d]}</button>`).join('');
 const dayNavigation = dayLinks ? `<nav class="plan-day-nav" aria-label="Zu einem Wochentag springen">${dayLinks}</nav>` : '';
 const count = planView === 'now' ? was.size + now.unplaced.length : will.size;
-const overview = `<div class="plan-overview"><h2 id="planResultTitle" tabindex="-1">Wochenplan</h2><span>${count} ${count === 1 ? 'Serie' : 'Serien'}</span></div>`;
+const overview = `<div class="plan-overview"><h2 id="planResultTitle" tabindex="-1">Wochenplan</h2><span>${count} ${count === 1 ? 'Serie' : 'Serien'}${data.soloRows?.size ? ' · ' + data.soloRows.size + ' einzeln' : ''}</span></div>`;
+const specials = data.specials?.length ? `<details class="plan-changes plan-specials" open><summary><span>Specials · nur in der Release-Woche <span class="plan-count">${data.specials.length}</span></span></summary><ul>${data.specials.map(s => {
+ const date = s.releaseAt ? new Date(s.releaseAt * 1000).toLocaleString('de-DE', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'})
+  : s.start ? new Date(s.start).toLocaleDateString('de-DE', {timeZone:'Europe/Berlin'}) : 'Termin offen';
+ return `<li><b>${esc(s.title)}</b> <span class="ep">1 Folge · ${esc(date)}</span> ${chips(s.people)}</li>`;
+ }).join('')}</ul></details>` : '';
 const tableMode = planView === 'table', tableScroll = document.querySelector('.plan-table-wrap')?.scrollTop;
 document.querySelector('main.planner')?.classList.toggle('plan-table-mode', tableMode);
-$('planOut').innerHTML = (planTest ? testPanel(data) : '') + '<div class="plan-command">' + overview + actions + (tableMode ? '' : dayNavigation) + '</div>' + backupNote(data) + problems +
- (tableMode ? planTableShell(data) : breaks + calendarInfo + changeList + '</div></details>' + days + unplaced);
+$('planOut').innerHTML = (planTest ? testPanel(data) : '') + '<div class="plan-command">' + overview + actions + (tableMode ? '' : dayNavigation) + '</div>' + backupNote(data) + specials + problems +
+ listInfo + (tableMode ? planTableShell(data) : breaks + calendarInfo + changeList + '</div></details>' + days + unplaced);
+if ($('planListVotes')) $('planListVotes').onclick = () => { useListVotes = !useListVotes; planOutcome = null; planHistory = []; loadPlanner(); };
 if (tableMode) { drawPlanTable(data, plan, ctx, { was, changedSet, when }); if (tableScroll) document.querySelector('.plan-table-wrap').scrollTop = tableScroll; }
 if (onlyChanges && !days && !unplaced)
  $('planOut').insertAdjacentHTML('beforeend','<p class="status">Die beiden Pläne haben dieselben Slots.</p>');
@@ -1415,7 +1227,7 @@ showPlan(data, plan);
 };
 $('planLink').onclick = async () => {
 const url = location.origin + location.pathname + '#vorschlag=' + toLink({ v: 1, tab: data.tab.gid, w: planWeek, s: planStarts, d: encodePlan(data, plan) });
-try { await navigator.clipboard.writeText(url); notice('Link kopiert'); }
+try { if ((await shareOrCopy(url)) === 'copied') notice('Link kopiert'); }
 catch { notice('Kopieren ging nicht (der Browser hat es nicht erlaubt)'); }
 };
 if (planTest) bindTestPanel(data);
@@ -1467,15 +1279,20 @@ if ($('planUndo')) $('planUndo').onclick = () => {
 };
 planDrag = { data, plan };
 tapped = null; document.body.classList.remove('plan-dragging', 'plan-tapping');
-$('planSuggestSlots').onclick = () => openPlanSlotSuggestions(data, plan, ctx, result);
+const suggestWithCurrentRules = (index = null, opener = $('planSuggestSlots')) => {
+ const latest=planContext(data);
+ openPlanSlotSuggestions(data,plan,latest,planCost(plan,latest,true),index,opener);
+};
+$('planSuggestSlots').onclick = () => suggestWithCurrentRules();
 for (const button of $('planOut').querySelectorAll('[data-plan-fix]'))
- button.onclick = () => openPlanSlotSuggestions(data, plan, ctx, result, Number(button.dataset.planFix), button);
+ button.onclick = () => suggestWithCurrentRules(Number(button.dataset.planFix),button);
 const menu = $('planExportMenu'), toggle = open => { menu.hidden = !open; $('planExport').setAttribute('aria-expanded', open); };
 $('planExport').onclick = () => toggle(menu.hidden);
 menu.onclick = () => toggle(false);
 $('planCreateFromPlan').onclick = () => createSheetTab(data, 'plan', plan, times);
 $('planCreateFromCopy').onclick = () => createSheetTab(data, 'copy');
 $('planCopy').onclick = () => copyPlan(data, plan, times);
+$('planDiscord').onclick = () => copyPlanDiscord(data, plan, times);
 $('planXlsx').onclick = () => downloadXlsx(data, plan, times);
 $('planSheet').onclick = () => copyForSheet(data, plan, times);
 for (const b of document.querySelectorAll('[data-plan-view]'))
@@ -1567,7 +1384,7 @@ function drawPlanTable(data, plan, ctx, changes = null) {
   const other = r.i !== null && !/^ja/i.test(own) && r.slot.find(j => j !== r.i && shows[j].people.includes(p));
   const v = other !== undefined && other !== false ? shortTitle(shows[other]) : own;
   const { kind, who } = other !== undefined && other !== false ? { kind: 'other' } : voteKind(v, people);
-  return `<td class="pt-v pt-${kind}" data-p="${esc(p)}"${who ? ` style="${personStyle(who)}"` : ''} title="${esc(p + ': ' + (v || 'leer'))}">${kind === 'none' ? '' : esc(v)}</td>`;
+  return `<td class="pt-v pt-${kind}" data-p="${esc(p)}"${who ? ` data-css="${personStyle(who)}"` : ''} title="${esc(p + ': ' + (v || 'leer'))}">${kind === 'none' ? '' : esc(v)}</td>`;
  };
  const head = [['', ''], ['slot', 'Slot'], ['title', 'Anime Titel'], ['eng', 'Eng Anime Titel'], ['start', 'Startdatum'], ['wo', 'Wo'], ['day', 'Tag'], ['time', 'Uhrzeit']];
  const th = (key, label, extra = '') => key ? `<th${extra} aria-sort="${planTable.sort === key ? planTable.dir > 0 ? 'ascending' : 'descending' : 'none'}"><button type="button" class="pt-sort" data-pt-sort="${esc(key)}">${label}</button></th>` : '<th></th>';
@@ -1599,7 +1416,7 @@ function drawPlanTable(data, plan, ctx, changes = null) {
    <td>${esc(r.row.start)}</td><td>${esc(r.row.wo)}</td><td>${r.d === null ? '' : SHEET_DAYS[r.d]}</td>${moved(r)}
    ${people.map(p => cell(r, p)).join('')}<td class="pt-count">${yesCount(r)}</td></tr>`;
  }
- $('planTable').innerHTML = `<thead><tr>${head.map(([k, l]) => th(k, l)).join('')}${people.map(p => `<th class="pt-person" style="${personStyle(p)}" aria-sort="${planTable.sort === p ? planTable.dir > 0 ? 'ascending' : 'descending' : 'none'}"><button type="button" class="pt-sort" data-pt-sort="${esc(p)}">${esc(p)}</button>${empty(p) ? `<button type="button" class="pt-empty-count" data-pt-empty="${esc(p)}" title="Serien ohne Antwort von ${esc(p)} zeigen">${empty(p)} leer</button>` : ''}</th>`).join('')}${th('count', 'Ja')}</tr></thead>
+ $('planTable').innerHTML = `<thead><tr>${head.map(([k, l]) => th(k, l)).join('')}${people.map(p => `<th class="pt-person" data-css="${personStyle(p)}" aria-sort="${planTable.sort === p ? planTable.dir > 0 ? 'ascending' : 'descending' : 'none'}"><button type="button" class="pt-sort" data-pt-sort="${esc(p)}">${esc(p)}</button>${empty(p) ? `<button type="button" class="pt-empty-count" data-pt-empty="${esc(p)}" title="Serien ohne Antwort von ${esc(p)} zeigen">${empty(p)} leer</button>` : ''}</th>`).join('')}${th('count', 'Ja')}</tr></thead>
   <tbody>${body || `<tr><td colspan="${cols}" class="pt-empty">Keine Serie passt zu den Filtern.</td></tr>`}</tbody>`;
  const redraw = () => { savePlanTable(); drawPlanTable(data, plan, ctx, changes); };
  $('planTableQ').oninput = e => { planTable.q = e.target.value; redraw(); };
@@ -1628,17 +1445,30 @@ function drawPlanTable(data, plan, ctx, changes = null) {
  };
 }
 // without dragging: pick a day, then a gap (own slot) or a show (side by side); clashes can't be picked
+function allowedPlannerMove(data,i,day) {
+ const ctx=planContext(data);
+ if(releaseDayAllowed(data.shows[i],day,ctx))return true;
+ notice(data.shows[i].episodes===1 && day<data.shows[i].release.day ? 'Special erst ab Release-Tag verfügbar.' : `Nicht möglich: maximal ${maxReleaseDelay(ctx)} Tage nach dem Release.`);
+ return false;
+}
 function openTableMove(data, plan, ctx, i, opener) {
  const dialog = $('planTableMove'), daySel = $('planTableMoveDay'), options = $('planTableMoveOptions');
  const from = plannerPositions(plan, ctx.times).get(i);
  $('planTableMoveTitle').textContent = `„${data.shows[i].title}“ verschieben`;
- daySel.replaceChildren(...PLAN_DAYS.map((d, n) => new Option(d, String(n))));
+ daySel.replaceChildren(...PLAN_DAYS.map((d,n)=>{
+  const option=new Option(d,String(n));
+  option.disabled=!releaseDayAllowed(data.shows[i],n,planContext(data));
+  return option;
+ }));
+
  daySel.value = String(from?.d ?? 0);
+ if(daySel.selectedOptions[0]?.disabled)daySel.value=Array.from(daySel.options).find(o=>!o.disabled)?.value??'';
  let moved = false;
  dialog.onclose = () => { if (!moved) opener?.focus({ preventScroll: true }); };
  const draw = () => {
   const d = Number(daySel.value), slots = plan[d];
   const apply = run => {
+   if(!allowedPlannerMove(data,i,d))return;
    const next = run();
    if (!next || next.error) { if (next?.error) notice(next.error); return; }
    moved = true; dialog.close();
@@ -1749,7 +1579,16 @@ function plannerSlotSuggestions(plan, ctx, index, baseline = planCost(plan,ctx,t
  if(!ctx.active.includes(index))return [];
  const show=ctx.shows[index], before=plannerPositions(plan,ctx.times), current=before.get(index);
  const candidates=[], seen=new Set([JSON.stringify(plan)]);
+ // C6: every slot left out, with why (the first reason per day and time)
+ const rejected=new Map(), reject=(d,at,why)=>{const key=d*1440+(at??-1);if(!rejected.has(key))rejected.set(key,{d,at,why});};
  for(let day=0;day<7;day++){
+  if(!releaseDayAllowed(show,day,ctx)){
+   const delay=(day-show.release.day+7)%7;
+   reject(day,null,show.episodes===1&&day<show.release.day?'Special erst am '+PLAN_DAYS_SHORT[show.release.day]+' verfügbar'
+    :ctx.keepReleaseDay?'nur am Release-Tag ('+PLAN_DAYS_SHORT[show.release.day]+') · „Nie verschieben“'
+    :delay+' Tage nach Release · maximal '+maxReleaseDelay(ctx)+' erlaubt');
+   continue;
+  }
   const slots=plan[day];
   const targets=slots.filter(slot=>slot.length<MAX_SIDE_BY_SIDE).map(slot=>slot.find(other=>other!==index)).filter(other=>other!==undefined);
   const available=Math.min(ctx.times[day].length+1,slots.length+5);
@@ -1766,22 +1605,23 @@ function plannerSlotSuggestions(plan, ctx, index, baseline = planCost(plan,ctx,t
     const oldGroup=plan[current.d][current.k],newGroup=next[slot.d][slot.k];
     if(oldGroup.length===newGroup.length&&oldGroup.every(entry=>newGroup.includes(entry)))continue;
    }
-   const breaksPin=ctx.fixed.some((pin,i)=>{
+   const pinned=ctx.fixed.findIndex((pin,i)=>{
     if(!pin||pin.dayOnly)return false;
     const fits=position=>position&&(pin.day===null||position.d===pin.day)&&(pin.slot===null||position.k===pin.slot);
     return (i===index||fits(before.get(i)))&&!fits(after.get(i));
    });
-   if(breaksPin)continue;
+   if(pinned>=0){
+    reject(day,slot.at,pinned===index?'passt nicht zur festen Vorgabe dieser Serie':'würde '+ctx.shows[pinned].title+' aus dem festen Slot schieben');
+    continue;
+   }
    const releaseDay=show.release?.day;
    const wait=releaseDay==null ? day*1440+slot.at : (day-releaseDay+7)%7*1440+slot.at-show.release.min;
-   if(wait<0)continue;
+   if(wait<0 || (show.episodes===1 && show.release && day<show.release.day)){
+    reject(day,slot.at,'vor dem Release ('+PLAN_DAYS_SHORT[releaseDay]+' '+clock(show.release.min)+')');
+    continue;
+   }
    const result=planCost(next,ctx,true);
-   const prior=baseline.problems.slice();
-   const warnings=result.problems.filter(problem=>{
-    const match=prior.indexOf(problem);
-    if(match<0)return true;
-    prior.splice(match,1);return false;
-   });
+   const warnings=result.problems;
    const span=ctx.times[day][next[day].length-1]+SLOT_LENGTH-ctx.times[day][0];
    candidates.push({plan:next,slot,after,result,warnings,wait,span,parallel:next[day][slot.k].length>1});
   }
@@ -1797,7 +1637,30 @@ function plannerSlotSuggestions(plan, ctx, index, baseline = planCost(plan,ctx,t
   const best=available.sort((a,b)=>byConflict(a,b)||compare(a,b)||a.result.cost-b.result.cost)[0];
   if(best)chosen.push({...best,label});
  }
+ // offered slots aren't "left out"; one with conflicts names the first that is new against the plan as it is
+ const offered=new Set(chosen.map(c=>c.slot.d*1440+c.slot.at));
+ const known=new Set(baseline.problems||[]);
+ for(const c of candidates){
+  if(!c.warnings.length||offered.has(c.slot.d*1440+c.slot.at))continue;
+  const own=c.result.conflicts.find(x=>x.show===index);
+  reject(c.slot.d,c.slot.at,own?own.reason:c.warnings.find(w=>!known.has(w))||c.warnings[0]);
+ }
+ for(const key of offered)rejected.delete(key);
+ chosen.rejected=[...rejected.values()].sort((a,b)=>a.d-b.d||(a.at??-1)-(b.at??-1));
  return chosen;
+}
+// C8: how many of a plan's conflicts concern each person. A clash names its people ("Belly kann 20:00 nicht",
+// "MaRyo, Rei schauen …"); any other conflict of a show (release, fixed slot, delay) counts for all who watch it.
+function conflictsByPerson(result,ctx){
+ const counts=ctx.people.map(()=>0);
+ for(const c of result.conflicts||[]){
+  const named=/^(.+?) (?:kann|können|schaut|schauen) /.exec(c.reason||'');
+  const names=named?named[1].split(', '):null;
+  ctx.people.forEach((p,b)=>{
+   if(names?names.includes(p):c.show!=null&&ctx.shows[c.show].mask&(1<<b))counts[b]++;
+  });
+ }
+ return ctx.people.map((p,b)=>({person:p,count:counts[b]}));
 }
 
 function openPlanSlotSuggestions(data, plan, ctx, baseline, selected = null, opener = $('planSuggestSlots')) {
@@ -1805,35 +1668,83 @@ function openPlanSlotSuggestions(data, plan, ctx, baseline, selected = null, ope
  const review=$('planSlotReview'), apply=$('planSlotApply');
  const before=plannerPositions(plan,ctx.times);
  let applied = false;
- dialog.onclose = () => { if (!applied) opener?.focus({preventScroll:true}); };
+ dialog.onclose = () => { ++searchVersion; if (!applied) opener?.focus({preventScroll:true}); };
  const label=slot=>slot ? PLAN_DAYS_SHORT[slot.d]+' '+clock(slot.at) : 'ohne Slot';
+ let searchVersion=0;
  const draw=()=>{
+  const version=++searchVersion;
   options.replaceChildren();review.replaceChildren();apply.disabled=true;apply.onclick=null;
   const index=Number(picker.value), suggestions=plannerSlotSuggestions(plan,ctx,index,baseline);
-  if(!suggestions.length){review.textContent='Keine andere passende Zeit für diese Serie gefunden.';return;}
-  for(const suggestion of suggestions){
+  const appendSuggestion=suggestion=>{
    const button=document.createElement('button');button.type='button';button.className='pill';
    button.setAttribute('aria-pressed','false');
    const time=document.createElement('b'), hint=document.createElement('small');
    time.textContent=label(suggestion.slot)+(suggestion.parallel?' · parallel':'');
-   hint.textContent=suggestion.label+(suggestion.warnings.length?' · '+suggestion.warnings.length+' Konflikte':'');
-   button.append(time,hint);options.append(button);
+   const count=suggestion.warnings.length;
+   hint.textContent=suggestion.label+(count?' · '+count+(count===1?' Konflikt':' Konflikte'):' · Konfliktfrei');
+   button.append(time,hint);
+   if(ctx.people.length>1){
+    const who=document.createElement('span');who.className='plan-slot-who';
+    for(const {person,count:n} of conflictsByPerson(suggestion.result,ctx)){
+     const chip=document.createElement('span');chip.textContent=person+' '+n;if(n)chip.className='bad';who.append(chip);
+    }
+    who.setAttribute('aria-label','Konflikte je Person: '+[...who.children].map(c=>c.textContent).join(', '));
+    button.append(who);
+   }
+   options.append(button);
    button.onclick=()=>{
-    for(const choice of options.children)choice.setAttribute('aria-pressed',String(choice===button));
+    for(const choice of options.querySelectorAll('button[aria-pressed]'))choice.setAttribute('aria-pressed',String(choice===button));
     const changes=[index,...[...suggestion.after.keys()].filter(key=>key!==index&&label(before.get(key))!==label(suggestion.after.get(key)))];
     review.innerHTML='<ul>'+changes.map(key=>'<li><b>'+esc(ctx.shows[key].title)+'</b> · '+esc(label(before.get(key))+' → '+label(suggestion.after.get(key)))+'</li>').join('')+'</ul>'+
-     (suggestion.warnings.length?'<ul class="warning">'+suggestion.warnings.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul>':'');
+     (count?'<ul class="warning">'+suggestion.warnings.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul>':'');
     apply.disabled=false;
     apply.onclick=()=>{
      if(planDrag?.plan!==plan||!dialog.open)return;
      applied = true;
+     ++searchVersion;
      dialog.close();
      if(planView==='now')planView='suggestion';
      commitPlannerEdit(data,plan,suggestion.plan);
      (document.querySelector(`#planOut [data-show="${index}"]`) || $('planSuggestSlots'))?.focus();
     };
    };
-  }
+  };
+  const why=$('planSlotWhy'),left=suggestions.rejected||[];
+  why.hidden=!left.length;
+  why.querySelector('summary').textContent='Warum nicht andere Zeiten? ('+left.length+')';
+  why.querySelector('ul').replaceChildren(...left.map(r=>{
+   const li=document.createElement('li'),when=document.createElement('b'),what=document.createElement('span');
+   when.textContent=PLAN_DAYS_SHORT[r.d]+(r.at==null?'':' '+clock(r.at));what.textContent=r.why;li.append(when,what);return li;
+  }));
+  if(!suggestions.length)review.textContent='Keine andere Zeit durch Verschieben einer einzelnen Serie gefunden.';
+  for(const suggestion of suggestions)appendSuggestion(suggestion);
+  if(suggestions.some(s=>!s.warnings.length))return;
+  // A single move might not be enough. Reuse the full optimizer with all existing rules.
+  const search=document.createElement('button');search.type='button';search.className='pill';
+  search.textContent='Konfliktfreien Gesamtplan suchen';
+  options.append(search);
+  search.onclick=async()=>{
+   search.disabled=true;
+   const active=()=>dialog.open&&searchVersion===version;
+   try {
+    const next=await findPlan(ctx,f=>{if(active())search.textContent='Gesamtplan wird gesucht · '+Math.round(f*100)+' %';},active);
+    if(!active()||!next)return;
+    const result=planCost(next,ctx,true),after=plannerPositions(next,ctx.times),slot=after.get(index);
+    if(slot && !result.problems.length && !ctx.fixed.some((pin,i)=>pin&&!pin.dayOnly&&after.get(i)&&(pin.day!==null&&after.get(i).d!==pin.day||pin.slot!==null&&after.get(i).k!==pin.slot))){
+     search.remove();
+     appendSuggestion({plan:next,slot,after,result,warnings:[],parallel:next[slot.d][slot.k].length>1,label:'Gesamtplan neu angeordnet'});
+     options.prepend(options.lastElementChild);
+    }else{
+     search.textContent='Erneut nach konfliktfreiem Plan suchen';
+     search.disabled=false;
+     if(!options.querySelector('[aria-pressed=true]'))review.textContent='Kein vollständig konfliktfreier Plan gefunden. Prüfe feste Slots, Release-Tage und Verfügbarkeiten.';
+    }
+   }catch{
+    if(!active())return;
+    search.textContent='Gesamtplan erneut suchen';search.disabled=false;
+    if(!options.querySelector('[aria-pressed=true]'))review.textContent='Die Suche konnte nicht abgeschlossen werden.';
+   }
+  };
  };
  picker.replaceChildren(...ctx.active.slice().sort((a,b)=>ctx.shows[a].title.localeCompare(ctx.shows[b].title,'de')).map(i=>new Option(ctx.shows[i].title,String(i))));
  if (selected !== null && ctx.active.includes(selected)) picker.value = String(selected);
@@ -1880,6 +1791,7 @@ function applyMove(i, target) {
 const { data, plan } = planDrag;
 const pair = target.dataset.show !== undefined;
 const d = Number(pair ? target.closest('.plan-row').dataset.day : target.dataset.day);
+if(!allowedPlannerMove(data,i,d))return;
 const next = movedPlan(plan, data.shows, i, d, Number(target.dataset.at), pair ? Number(target.dataset.show) : undefined);
 if (!next) return;
 if (next.error) { notice(next.error); return; }
@@ -1895,6 +1807,7 @@ if (e.target.closest?.('#planTable')) {
  dragged = null;
  if (t.both?.length) { notice(`${t.both.join(', ')} ${t.both.length === 1 ? 'guckt' : 'gucken'} beide: nicht parallel möglich`); return; }
  const { data, plan } = planDrag;
+ if(!allowedPlannerMove(data,i,t.d))return;
  const next = movedPlan(plan, data.shows, i, t.d, t.at ?? 0, t.pairWith);
  if (!next || next.error) { if (next?.error) notice(next.error); return; }
  commitPlannerEdit(data, plan, next, null);
@@ -1942,13 +1855,30 @@ addEventListener('keydown', e => {
   }
  }
 });
+// S9: the suggestion as Discord text, one line per day: "**Mo.** 20:00 Titel · 20:30 Titel + Titel"
+function planDiscordText(data, plan, times) {
+const { dayOnly } = planContext(data);
+return plan.map((slots, d) => {
+const parts = slots.map((slot, k) => slot.length ? clock(planSlotTime(times[d], k)) + ' ' + slot.map(i => data.shows[i].sheetTitle).join(' + ') : '').filter(Boolean);
+for (const i of dayOnly[d]) parts.push(data.shows[i].sheetTitle);
+return parts.length ? `**${SHEET_DAYS[d]}** ${parts.join(' · ')}` : '';
+}).filter(Boolean).join('\n');
+}
+async function copyPlanDiscord(data, plan, times) {
+try {
+if ((await shareOrCopy(planDiscordText(data, plan, times))) === 'copied') notice('Plan als Discord-Text kopiert');
+} catch {
+notice('Kopieren ging nicht (der Browser hat es nicht erlaubt)');
+}
+}
 async function copyPlan(data, plan, times) {
 const lines = [['Anime Titel', 'Tag', 'Uhrzeit', 'Slot', 'Parallel mit'].join('\t')];
 const { dayOnly } = planContext(data);
 plan.forEach((slots, d) => {
-slots.forEach((slot, k) => slot.forEach(i => {
-lines.push([data.shows[i].sheetTitle, SHEET_DAYS[d], clock(planSlotTime(times[d], k)), k + 1,
-slot.filter(j => j !== i).map(j => data.shows[j].sheetTitle).join(', ')].join('\t'));
+slots.forEach((slot, k) => slot.forEach((i, n) => {
+const pair = shortPair(slot, data.shows);
+lines.push([data.shows[i].sheetTitle, SHEET_DAYS[d], clock(planSlotTime(times[d], k) + (pair ? n * SLOT_LENGTH / 2 : 0)), k + 1,
+pair ? '' : slot.filter(j => j !== i).map(j => data.shows[j].sheetTitle).join(', ')].join('\t'));
 }));
 for (const i of dayOnly[d]) lines.push([data.shows[i].sheetTitle, SHEET_DAYS[d], '', '', ''].join('\t'));
 });
@@ -1973,14 +1903,20 @@ const rows = [];
 const placed = new Set();
 const { dayOnly } = planContext(data);
 plan.forEach((slots, d) => {
-slots.forEach((slot, k) => {
+slots.forEach((all, k) => {
+const slot = all.filter(i => !shows[i].carry);
 if (!slot.length) return;
-const [main, ...others] = slot.map(i => shows[i]).sort((a, b) => b.people.length - a.people.length);
 const when = { tag: SHEET_DAYS[d], time: clock(planSlotTime(times[d], k)), slot: k + 1 };
+// V2: two short shows one after the other: two visible rows, the second a quarter of an hour later
+if (shortPair(slot, shows)) {
+ slot.forEach((i, n) => { rows.push({ s: shows[i], ...when, time: clock(planSlotTime(times[d], k) + n * SLOT_LENGTH / 2), votes: ownVotes(shows[i]), hidden: false }); placed.add(shows[i].row); });
+ return;
+}
+const [main, ...others] = mainFirst(slot, shows).map(i => shows[i]);
 const votes = ownVotes(main);
 for (const o of others) for (const p of o.people) votes[p] = o.row.english || o.row.romaji;
 rows.push({ s: main, ...when, votes, hidden: false });
-for (const o of others) rows.push({ s: o, ...when, votes: ownVotes(o), hidden: true });
+for (const o of others) rows.push({ s: o, ...when, votes: ownVotes(o), hidden: !!o.row.hiddenInSheet });
 for (const i of slot) placed.add(shows[i].row);
 });
 for (const i of dayOnly[d]) {
@@ -1989,7 +1925,11 @@ placed.add(shows[i].row);
 }
 });
 for (const r of sheet.shows)
-if (!placed.has(r)) rows.push({ s: { row: r, mal: '' }, tag: r.tag, time: r.time, slot: '', votes: { ...r.votes }, hidden: r.hidden });
+if (!placed.has(r)) {
+  // rows are only ever hidden by hand: a mark in "Slot" keeps these off the weekly plan instead
+  const mark = data.soloRows?.has(r) ? 'Solo' : data.specials?.some(s => s.row === r) ? 'Special' : OFF_PLAN.test(r.slot) ? r.slot : '';
+  rows.push({ s: { row: r, mal: '' }, tag: mark ? '' : r.tag, time: mark ? '' : r.time, slot: mark, votes: { ...r.votes }, hidden: !!r.hiddenInSheet });
+ }
 const title = data.tab.list ? `Guckplan ${data.tab.name}` : data.tab.name;
 return { title, columns, people, rows };
 }
@@ -2070,7 +2010,7 @@ async function createSheetTab(data, mode, plan = null, times = null) {
  const question = mode === 'plan'
   ? `Neuen Tab „Guckplan ${season}“ aus diesem Vorschlag direkt im Google Sheet erstellen?`
   : `Neuen Tab „Guckplan ${season}“ als 1:1-Kopie der Liste „${season}“ direkt im Google Sheet erstellen?`;
- if (!confirm(question)) return;
+ if (!(await askConfirm(question, 'Erstellen'))) return;
  const payload = { mode, season, sourceGid: data.tab.gid, asProposal: false };
  if (mode === 'plan') {
   const built = guckplanRows(data, plan, times);

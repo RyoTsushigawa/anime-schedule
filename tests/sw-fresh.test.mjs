@@ -29,3 +29,11 @@ test('an empty answer is never saved (a broken Pages deploy once served empty CS
   assert.equal(await empty(new Response('', { status: 404 })), false);
   assert.match(src, /if \(await empty\(response\)\) throw/);
 });
+test('a tool page opened offline with no saved copy gets the short note, not the browser error', async () => {
+  const offlinePage = new Function('return ' + src.match(/const offlinePage = (\(\) => new Response\([\s\S]*?\} \}\));/)[1])();
+  const html = await offlinePage().text();
+  assert.match(html, /Gerade offline/);
+  assert.match(html, /href="">Nochmal versuchen/);
+  assert.match(html, /href="\.\/">Zum Plan/);
+  assert.match(src, /request\.mode === 'navigate' \? offlinePage\(\) : Response\.error\(\)/);
+});

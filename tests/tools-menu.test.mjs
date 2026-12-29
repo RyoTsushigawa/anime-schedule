@@ -22,7 +22,7 @@ test('More keeps all planning, recap and extra links; Games only as the phone en
  assert.deepEqual(headings,['Season','Taler &amp; Profil','Sonstiges']);
  const hrefs=[...menu.matchAll(/<a href="([^"]+)"/g)].map(m=>m[1]);
  assert.deepEqual(hrefs,[
-  'games.html','planner.html','season-preview.html','season-club.html','awards.html','tierlist.html','wrapped.html','boerse.html','shop.html','profil.html','troddl.html','museum.html','advent.html','scout.html','https://mcdelivery.de/'
+  'games.html','planner.html','season-preview.html','season-club.html','awards.html','tierlist.html','wrapped.html','boerse.html','shop.html','profil.html','troddl.html','museum.html','strichliste.html','advent.html','scout.html','https://mcdelivery.de/'
  ]);
  // Games sits in More only for phones (its header icon is hidden there); on desktop the entry is hidden
  assert.match(menu,/<div class="misc-grid misc-phone-only"><a href="games.html"/);

@@ -1,4 +1,4 @@
-// Tier-Liste: sort a season's shows from the Guckplan into S–D. Personal and kept in this browser
+// Tier-Liste: sort the shows of a season, or of a whole year, from the Guckplan into S–D. Personal and kept in this browser
 // (localStorage "tierlist:<tab>:<person>"); "Für Discord kopieren" shares it as a picture.
 'use strict';
 const DEFAULT_TIERS = ['S','A','B','C','D'].map(id => ({ id, name:id }));
@@ -6,18 +6,20 @@ const TIER_COLORS = ['#e5484d','#f0883e','#e2b93b','#46a758','#3e8ed0','#9566d9'
 const MAX_TIERS = 12;
 let tiers = DEFAULT_TIERS.map(t => ({...t}));
 const POOL = 'pool';
-let tabs = [], sheet = null, covers = new Map(), state = null, picked = null, dragged = null;
+let tabs = [], seasonRequest = 0, sheet = null, covers = new Map(), state = null, picked = null, dragged = null;
 let streams = null;
 let aniExtraShows = [], aniOwnKeys = new Set(), aniRequest = 0;
 let profileMappings = null;
 const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
 let noticeTimer = null;
-function notice(text) {
+function notice(text, onSave) {
   $('noticeText').textContent = text;
+  $('noticeSave').hidden = !onSave;
+  $('noticeSave').onclick = onSave || null;
   $('notice').hidden = false;
   clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(() => { $('notice').hidden = true; }, 3000);
+  noticeTimer = setTimeout(() => { $('notice').hidden = true; }, onSave ? 20000 : 3000);
 }
 const keyOf = show => show.rankKey || show.romaji || show.english;
 const titleOf = show => show.english || show.romaji;
@@ -68,6 +70,7 @@ function seasonInfo(tab) {
   return {season:labels[match[1].toLowerCase()],year:Number(match[2])};
 }
 function seasonalAniMedia(entries, tab) {
+  if(tab?.yearTabs)return tab.yearTabs.flatMap(part=>seasonalAniMedia(entries,part));
   const info=seasonInfo(tab);
   if(!info)return [];
   const ids=new Set();
@@ -202,11 +205,13 @@ async function start() {
     guckplanTabs().catch(() => []),
   ]);
   if (streamData) streams = streamData;
-  tabs = tabList.length ? tabList : [FALLBACK_TAB];
+  const seasons = tabList.length ? tabList : [FALLBACK_TAB];
   const now = Date.now();
   const season = new URLSearchParams(location.search).get('season');
-  const current = tabs.find(tab=>tabSeason(tab)===season) || tabFor(tabs, now);
-  $('tierSeason').innerHTML = tabs.map(t => `<option value="${esc(t.gid)}"${t === current ? ' selected' : ''}>${esc(tabSeason(t))}</option>`).join('');
+  tabs = withYears(seasons, season);
+  const current = tabs.find(tab=>tabSeason(tab)===season) || tabFor(seasons, now);
+  const group = (label, list) => list.length ? `<optgroup label="${label}">${list.map(t => `<option value="${esc(t.gid)}"${t === current ? ' selected' : ''}>${esc(tabSeason(t))}</option>`).join('')}</optgroup>` : '';
+  $('tierSeason').innerHTML = group('Season', tabs.filter(t => !t.yearTabs)) + group('Ganzes Jahr', tabs.filter(t => t.yearTabs));
   pickSeason($('tierSeason'));
   $('tierSeason').onchange = loadSeason;
   $('tierPerson').onchange = () => { try { localStorage.setItem('tierPerson', $('tierPerson').value); } catch {} picked=null;loadTiers();loadPersonAni(); };
@@ -215,47 +220,139 @@ async function start() {
 }
 async function loadSeason() {
   const tab = tabs.find(t => t.gid === $('tierSeason').value) || tabs[0];
+  const request = ++seasonRequest;
   ++aniRequest;
-  aniExtraShows=[];aniOwnKeys=new Set();
+  sheet=state=null;aniExtraShows=[];aniOwnKeys=new Set();
   $('tierAniStatus').textContent='';
+  $('tierPlanStatus').textContent='';
   $('tiers').innerHTML = `<div class="status">Lese ${esc(tab.name)}…</div>`;
-  try { sheet = await loadPlan(tab, false, { skipCatalog: true }); }
-  catch (e) { $('tiers').innerHTML = `<div class="status">Der Guckplan konnte nicht gelesen werden (${esc(e.message)}).</div>`; return; }
-  rememberColors([sheet]);
+  // oldest season first; one that can't be read is named, the others stay usable
+  const parts = (tab.yearTabs ? [...tab.yearTabs].sort((a, b) => a.start - b.start) : [tab]).map(t => ({ tab: t }));
+  let plan;
+  try {
+    const results = await Promise.allSettled(parts.map(p => loadPlan(p.tab, false, { skipCatalog: true, skipColors: !!tab.yearTabs })));
+    if (request !== seasonRequest) return;
+    if (results.every(r => r.status === 'rejected')) throw results[0].reason;
+    results.forEach((r, i) => { parts[i].plan = r.value; });
+    plan = tab.yearTabs ? yearPlan(parts.filter(p => p.plan).map(p => p.plan)) : parts[0].plan;
+  } catch (e) { $('tiers').innerHTML = `<div class="status">Der Guckplan konnte nicht gelesen werden (${esc(e.message)}).</div>`; return; }
+  sheet = plan;
+  if (!tab.yearTabs) rememberColors([sheet]);
+  const status = [], unread = parts.filter(p => !p.plan).map(p => tabSeason(p.tab));
+  const showStatus = () => { $('tierPlanStatus').textContent = status.map(s => ' · ' + s).join(''); };
+  if (unread.length) { status.push('Nicht geladen: ' + unread.join(', ')); showStatus(); }
   const wanted = $('tierPerson').value || (() => { try { return localStorage.getItem('tierPerson') || localStorage.getItem('soloPerson'); } catch { return ''; } })() || DEFAULT_PERSON;
   $('tierPerson').innerHTML = sheet.people.map(p => `<option${p === wanted ? ' selected' : ''}>${esc(p)}</option>`).join('');
   picked=null;
   loadTiers();
   draw();
-  loadCovers(sheet.shows.filter(watchedShow)).then(draw, () => {});
+  const read = parts.filter(p => p.plan);
+  loadCovers(read.map((p, i) => ({ tab: p.tab, shows: (sheet.parts?.[i] || sheet).shows.filter(watchedShow) }))).catch(() => {
+    if (request !== seasonRequest || !shownShows().some(s => !covers.get(keyOf(s)))) return;
+    status.push('Einige Cover fehlen, weil AniList gerade nicht antwortet'); showStatus();
+  });
   loadPersonAni();
 }
-// covers from AniList: known IDs from streams-de.json first, the rest by title search
-async function loadCovers(shows) {
-  const idOf = show => Object.entries(streams?.status || {}).find(([, s]) => titleMatches([show.romaji, show.english], s.titles))?.[0];
-  const want = shows.filter(s => !covers.has(keyOf(s)));
-  const ids = want.map(idOf).map(Number);
-  const known = [...new Set(ids.filter(Boolean))];
-  // AniList answers at most 50 per page: more known shows (a full season has ~60) go in several requests
-  for (let at = 0; at < known.length; at += 50) {
-    const data = await anilist('query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) { id coverImage { medium } } } }', { ids: known.slice(at, at + 50) });
-    for (const m of data.Page.media) want.forEach((s, i) => { if (ids[i] === m.id) covers.set(keyOf(s), m.coverImage?.medium || ''); });
+// Covers. First what the site already has (seasons.json from the weekly job, and what this browser found before), so
+// they show without AniList; AniList is only asked for the rest: by ID from streams-de.json, then the season's public
+// list, then by title. What it finds is kept for a month.
+const COVERS_KEEP_MS = 30 * 86400000;
+let catalog = null;
+const catalogKey = tab => { const i = seasonInfo(tab); return i ? `${i.season.toLowerCase()}-${i.year}` : ''; };
+const showNames = s => [s.romaji, s.english].filter(Boolean);
+// a title that only starts the same can be another season of the show: that is enough only within the show's own season
+const bestMatch = (show, all, own, titlesOf) => all.find(e => titleScore(showNames(show), titlesOf(e)) === 2) ||
+  own.find(e => titleScore(showNames(show), titlesOf(e)) === 1);
+async function siteCovers(parts) {
+  catalog ||= await fetch('seasons.json').then(r => r.ok ? r.json() : null).catch(() => null);
+  const saved = load('tierCovers', null);
+  const kept = saved && Date.now() - saved.time < COVERS_KEEP_MS ? saved.covers || {} : {};
+  const listed = [catalog?.seasons, catalog?.extras].map(x => x || {});
+  const withCover = list => list.filter(e => /^https:\/\//.test(e?.cover || ''));
+  const all = withCover(listed.flatMap(x => Object.values(x).flat()));
+  for (const { tab, shows } of parts) {
+    const own = withCover(listed.flatMap(x => x[catalogKey(tab)] || []));
+    for (const s of shows) {
+      if (covers.get(keyOf(s))) continue;
+      const url = bestMatch(s, all, own, e => [e.romaji, e.english])?.cover || kept[keyOf(s)];
+      if (url) covers.set(keyOf(s), url);
+    }
   }
-  const missing = want.filter((s, i) => !ids[i]);
-  for (let at = 0; at < missing.length; at += 15) {
-    const batch = missing.slice(at, at + 15);
-    const query = `query (${batch.map((_, i) => `$t${i}: String`).join(', ')}) {${batch.map((_, i) =>
-      ` s${i}: Page(perPage: 1) { media(search: $t${i}, type: ANIME, sort: SEARCH_MATCH) { coverImage { medium } } }`).join('')} }`;
-    const data = await anilist(query, Object.fromEntries(batch.map((s, i) => [`t${i}`, s.romaji || s.english])));
-    batch.forEach((s, i) => covers.set(keyOf(s), data[`s${i}`]?.media?.[0]?.coverImage?.medium || ''));
+}
+async function loadCovers(parts) {
+  const redraw = () => { if (!dragged) draw(); }; // redrawing would break off a drag
+  await siteCovers(parts);
+  redraw();
+  const found = {};
+  const open = shows => shows.filter(s => !covers.has(keyOf(s)));
+  const put = (show, url) => { covers.set(keyOf(show), url || ''); if (url) found[keyOf(show)] = url; };
+  try {
+    for (const { tab, shows } of parts) {
+      const status = Object.entries(streams?.status || {}), own = (streams?.planTabGids || []).includes(tab.gid) ? status : [];
+      const want = open(shows).map(s => [s, Number(bestMatch(s, status, own, ([, e]) => e.titles || [])?.[0])]).filter(([, id]) => id);
+      const known = [...new Set(want.map(([, id]) => id))];
+      // AniList answers at most 50 per page: more known shows (a full season has ~60) go in several requests
+      for (let at = 0; at < known.length; at += 50) {
+        const data = await anilist('query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) { id coverImage { medium } } } }', { ids: known.slice(at, at + 50) }, undefined, { retries: 1 });
+        for (const m of data.Page.media) for (const [s, id] of want) if (id === m.id) put(s, m.coverImage?.medium);
+        redraw();
+      }
+    }
+    // a past season has dozens of shows without an ID here: its public list needs a few requests instead of one per title
+    for (const { tab, shows } of parts) {
+      const info = seasonInfo(tab);
+      for (let page = 1; info && page <= 4 && open(shows).length > 5; page++) {
+        const data = await anilist(`query ($season: MediaSeason, $year: Int, $page: Int) { Page(page: $page, perPage: 50) { pageInfo { hasNextPage }
+          media(season: $season, seasonYear: $year, type: ANIME, isAdult: false, sort: POPULARITY_DESC) { synonyms title { romaji english } coverImage { medium } } } }`,
+          { ...info, page }, undefined, { retries: 1 });
+        for (const s of open(shows)) { const m = data.Page.media.find(m => titleScore(showNames(s), mediaTitles(m)) === 2); if (m) put(s, m.coverImage?.medium); }
+        redraw();
+        if (!data.Page.pageInfo?.hasNextPage) break;
+      }
+    }
+    const missing = [...new Map(open(parts.flatMap(p => p.shows)).map(s => [keyOf(s), s])).values()];
+    for (let at = 0; at < missing.length; at += 15) {
+      const batch = missing.slice(at, at + 15);
+      const query = `query (${batch.map((_, i) => `$t${i}: String`).join(', ')}) {${batch.map((_, i) =>
+        ` s${i}: Page(perPage: 1) { media(search: $t${i}, type: ANIME, sort: SEARCH_MATCH) { coverImage { medium } } }`).join('')} }`;
+      const data = await anilist(query, Object.fromEntries(batch.map((s, i) => [`t${i}`, s.romaji || s.english])), undefined, { retries: 1 });
+      batch.forEach((s, i) => put(s, data[`s${i}`]?.media?.[0]?.coverImage?.medium));
+      redraw();
+    }
+  } finally {
+    if (Object.keys(found).length) {
+      const saved = load('tierCovers', null), fresh = saved && Date.now() - saved.time < COVERS_KEEP_MS;
+      save('tierCovers', { time: fresh ? saved.time : Date.now(), covers: { ...(fresh && saved.covers), ...found } });
+    }
   }
+}
+// A whole year as one plan: every show once, under the key of its first season. The seasons stay in `parts`,
+// because someone's picks belong to the season's own table.
+function yearPlan(plans) {
+  const first = new Map(), shows = [];
+  const parts = plans.map(plan => ({ ...plan, shows: plan.shows.map(show => {
+    const names = showNames(show).map(norm).filter(Boolean);
+    const twin = names.map(n => first.get(n)).find(Boolean);
+    const copy = { ...show, rankKey: keyOf(twin || show) };
+    if (!twin && watchedShow(copy)) { shows.push(copy); for (const n of names) if (!first.has(n)) first.set(n, copy); }
+    return copy;
+  }) }));
+  return { people: [...new Set([...plans].reverse().flatMap(p => p.people))], shows, parts };
+}
+function ownKeys(person) {
+  const keys = new Set(aniOwnKeys);
+  for (const plan of sheet.parts || [sheet]) {
+    for (const show of picks(plan, person).keys()) keys.add(keyOf(show));
+    // picks() is the group plan; your own Allein shows and hidden rows you watch belong on your list too
+    for (const show of plan.shows) if (/^(ja|allein|vielleicht)$/i.test(String(show.votes?.[person] || '').trim())) keys.add(keyOf(show));
+  }
+  return keys;
 }
 function shownShows() {
   const visible = allTierShows();
   if (!$('tierOwn').checked) return visible;
-  const person = $('tierPerson').value, own = picks(sheet, person);
-  // picks() is the group plan; your own Allein shows and hidden rows you watch belong on your list too
-  return visible.filter(s => own.has(s) || /^(ja|allein|vielleicht)$/i.test(String(s.votes?.[person] || '').trim()) || aniOwnKeys.has(keyOf(s)));
+  const own = ownKeys($('tierPerson').value);
+  return visible.filter(s => own.has(keyOf(s)));
 }
 function draw() {
   if (!sheet) return;
@@ -266,14 +363,14 @@ function draw() {
   const tile = key => {
     const s = byKey.get(key), cover = covers.get(key);
     return `<button type="button" class="tier-item${picked === key ? ' picked' : ''}" draggable="true" data-key="${esc(key)}" title="${esc(titleOf(s))}">
-      ${cover ? `<img src="${esc(cover)}" alt="" loading="lazy" draggable="false">` : `<span class="tier-noimg">${esc(titleOf(s).slice(0, 2))}</span>`}
+      ${cover ? `<img src="${esc(cover)}" alt="" loading="lazy" draggable="false">` : `<img src="cover-fallback.svg" alt="" draggable="false">`}
       <span class="tier-title">${esc(titleOf(s))}</span></button>`;
   };
-  const row = (id,label,color) => `<section class="tier-row${id===POOL?' tier-pool':''}" data-tier="${esc(id)}" style="--tier:${color}">
+  const row = (id,label,color) => `<section class="tier-row${id===POOL?' tier-pool':''}" data-tier="${esc(id)}" data-css="--tier:${color}">
     <div class="tier-label" title="${esc(label)}">${esc(label)}</div>
     <div class="tier-items" data-tier="${esc(id)}">${state[id].filter(key=>byKey.has(key)).map(tile).join('') || (id===POOL?'<span class="tier-empty">Alles eingeordnet.</span>':'')}</div></section>`;
   $('tiers').innerHTML = shows.length ? tiers.map((t,i)=>row(t.id,t.name,TIER_COLORS[i])).join('')+row(POOL,'Noch offen','var(--muted)')
-    : `<div class="status">${esc($('tierPerson').value)} hat in dieser Season noch keine Serie gewählt.</div>`;
+    : `<div class="status">${esc($('tierPerson').value)} hat in ${sheet.parts ? 'diesem Jahr' : 'dieser Season'} noch keine Serie gewählt.</div>`;
 }
 function place(key, tier, beforeKey) {
   for (const t of Object.keys(state)) state[t] = state[t].filter(k => k !== key);
@@ -342,10 +439,13 @@ $('tiers').addEventListener('drop', e => {
   place(dragged, row.dataset.tier, before && before.dataset.key !== dragged ? before.dataset.key : undefined);
 });
 $('tiers').addEventListener('dragend', () => { dragged = null; document.querySelectorAll('.tier-row.over, .tier-item.dragging').forEach(el => el.classList.remove('over', 'dragging')); });
+// a cover whose address no longer works shows the placeholder (error events don't bubble)
+$('tiers').addEventListener('error', e => { if (e.target.tagName === 'IMG' && !e.target.src.endsWith('/cover-fallback.svg')) e.target.src = 'cover-fallback.svg'; }, true);
 addEventListener('keydown', e => { if (e.key === 'Escape' && picked) { picked = null; draw(); } });
 
 // "Für Discord kopieren": the ranked rows as a picture (covers, tier colours) on the clipboard, ready to paste;
-// where the browser can't put images there, the picture is downloaded instead
+// phones open the share sheet instead, as shareOrCopy does for text. The copied picture can also be
+// downloaded, and is downloaded by itself where the browser can't copy images
 const tierCover = src => new Promise(done => {
   if (!src) return done(null);
   const img = new Image(); img.crossOrigin = 'anonymous';
@@ -397,16 +497,19 @@ $('tierCopy').onclick = async () => {
   if (!rows.length) { notice('Noch nichts eingeordnet.'); return; }
   const heading = `Tier-Liste ${season} · ${$('tierPerson').value}`;
   notice('Bild wird erstellt …');
-  // the promise goes into the ClipboardItem right away: Safari only allows the write within the tap
   const picture = tierPicture(rows, heading);
+  if (navigator.canShare && matchMedia('(pointer: coarse)').matches) try {
+    const files = [new File([await picture], pictureFile(heading), { type: 'image/png' })];
+    if (navigator.canShare({ files })) { await navigator.share({ files }); $('notice').hidden = true; return; }
+  } catch (e) { if (e?.name === 'AbortError') { $('notice').hidden = true; return; } }
   try {
-    await navigator.clipboard.write([new ClipboardItem({ 'image/png': picture })]);
-    notice('Bild kopiert. Einfach in Discord einfügen (Strg+V).');
-  } catch {
+    if (await copyPicture(picture, heading) === 'shown') { $('notice').hidden = true; return; }
     const blob = await picture;
+    notice('Bild kopiert, in Discord mit Strg+V einfügen. Kommt dort nichts an: herunterladen und hochladen.', () => savePicture(blob, heading));
+  } catch {
+    const blob = await picture.catch(() => null);
     if (!blob) { notice('Das Bild ließ sich nicht erstellen.'); return; }
-    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: heading.replace(/[^\w\s.-]+/g, '').trim().replace(/\s+/g, '-') + '.png' });
-    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    savePicture(blob, heading);
     notice('Kopieren als Bild ging hier nicht: das Bild wurde heruntergeladen, in Discord einfach hochladen.');
   }
 };

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 // U74: the Watch-Planer takes recurring absences over as busy times
-const source = readFileSync(new URL('../planner.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../planner-core.js', import.meta.url), 'utf8') + readFileSync(new URL('../planner.js', import.meta.url), 'utf8');
 const start = source.indexOf('function absenceBusy('), end = source.indexOf('function busyRows(', start);
 assert.ok(start > 0 && end > start);
 const norm = s => String(s || '').toLowerCase().trim();

@@ -1,17 +1,18 @@
+import { gameRead, gameWrite } from './game-account.mjs';
 // Titel-Rätsel: English words from Guckplan titles, or public group AniLists
 // in Hard mode. Daily puzzles are independent of endlessly replayable rounds.
 import {englishTitleWords,titleEntries,approvedDailyEntries,scoreGuess,hardHintError,hashWord,pickEntry,pickFreshEntry,pickEndlessEntry,ANIME_WORDS} from './games-logic.mjs';
 import { rewardStatus, showGameReward } from './game-rewards.mjs';
 import { nextGame, showNextGame } from './next-game.mjs';
+import { showVerdict } from './result-verdicts.mjs';
 
-const $ = id => document.getElementById(id);
 const TRIES = 6;
 const ROWS = ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'];
 const SHEET_ID = '1cbkuLjyLfHpYDor5A1LvIskEOUB9Ij2Nm2TYch62-hQ';
 const berlinDay = () => new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin'}).format(new Date());
 const dayNumber = (day,start) => Math.round((Date.parse(day+'T12:00:00Z')-Date.parse(start+'T12:00:00Z'))/86400000);
-const load = (key,fallback) => {try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}};
-const save = (key,value) => {try{localStorage.setItem(key,JSON.stringify(value));}catch{}};
+const load = gameRead;
+const save = gameWrite;
 async function json(url,options) {
   const res=await fetch(url,options);
   if(!res.ok) throw new Error('HTTP '+res.status);
@@ -169,7 +170,7 @@ function playerSeed(){
   return seed;
 }
 
-// Spiele-Übersicht (idea 139): today's state of the three daily games, from what each keeps in this browser
+// Spiele-Übersicht (idea 139): daily progress for the selected player
 function drawToday() {
   const today = berlinDay();
   const daily = level => load('titleGame:v2:' + level + ':daily:' + level + ':daily:' + today, null);
@@ -179,7 +180,7 @@ function drawToday() {
   const duelRight = duelPicks ? duel.pairs.filter((p, i) => Math.max(p[0].score, p[1].score) === p.find(x => x.id === duel.picks[i])?.score).length : 0;
   const wordle = levels.map(([level,label]) => {
     const title = daily(level);
-    const status = !title ? 'Offen' : !title.done ? `${title.guesses.length}/${TRIES} Versuche`
+    const status = !title ? 'Noch offen' : !title.done ? `${title.guesses.length}/${TRIES} Versuche`
       : title.won ? `Gelöst · ${title.guesses.length}/${TRIES}` : 'Nicht gelöst';
     const reward = rewardStatus('wordle',{day:today,mode:'daily',level,won:title?.won});
     return `<a class="pill" href="?daily=${level}#board"><b>${label}</b><span>${status}</span>${reward ? `<small>${reward}</small>` : ''}</a>`;
@@ -199,14 +200,14 @@ function drawToday() {
   const continueAction = next
     ? `<a class="games-continue pill primary" href="${next.href}">${next.resume ? 'Weiter' : 'Jetzt spielen'}: ${next.label}${next.detail ? ` · ${next.detail}` : ''} →</a>`
     : '<span class="games-done" role="status">Alle fünf Tagesrunden gespielt ✓</span>';
-  const coverReward = cover?.day===today && cover.answers?.length===5 ? rewardStatus('cover',{day:today,score:cover.score/100}) : '';
+  const coverReward = cover?.day===today && cover.answers?.length===5 ? rewardStatus('cover',{day:today,score:cover.right??cover.score/100}) : '';
   const synReward = syn?.day===today && syn.done && syn.solved ? rewardStatus('synopsis',{day:today,solved:true,tries:syn.tries?.length}) : '';
   const quizReward = quiz?.day===today && quiz.done ? rewardStatus('quiz',{day:today,score:quiz.score}) : '';
   const duelReward = duelDone ? rewardStatus('duel',{day:today,score:duelRight}) : '';
   // each card says in a few words what the game is, then today's state
   const card = (href, name, about, [state, text], extra = '') => `<a class="games-card ${state}" href="${href}"><b>${name}</b><em>${about}</em><span>${text}</span>${extra}</a>`;
   $('gamesToday').innerHTML = `<div class="games-today-head"><b>Heute</b><span>${played} von 5 gespielt</span>${continueAction}</div><div class="games-cards">`
-    + `<div class="games-card${wordleDone ? ' won' : ''}"><b>Daily Wordle</b><div class="wordle-today">${wordle}</div></div>`
+    + `<div class="games-card${wordleDone ? ' won' : ''}"><b>Titel-Rätsel</b><div class="wordle-today">${wordle}</div></div>`
     + card('cover-game.html', 'Cover-Rätsel', 'Den Anime am Cover erkennen', c, coverReward ? `<small>${coverReward}</small>` : '') + card('synopsis.html', 'Inhalts-Rätsel', 'Den Anime an der Handlung erkennen', y, synReward ? `<small>${synReward}</small>` : '')
     + card('trivia.html', 'Anime-Quiz', 'Fünf Fragen zu eurem Guckplan', q, quizReward ? `<small>${quizReward}</small>` : '')
     + card('score-duel.html', 'Score-Duell', 'Welcher Anime ist besser bewertet?', d, duelReward ? `<small>${duelReward}</small>` : '') + '</div>';
@@ -260,7 +261,7 @@ async function start() {
     // started puzzle, otherwise its saved guesses may become impossible.
     if(saved?.id===id && typeof saved.word==='string'){
       const old=source.find(e=>e.word===saved.word);
-      if(old)entry=old;
+      if(old || saved.title)entry={...old, word:saved.word, title:saved.title || old.title};
     }
     if(turn!==generation)return;
     allowed=sourceWordSet(source);
@@ -272,10 +273,11 @@ async function start() {
       mode,level};
     state=saved?.id===id && saved?.word===entry.word ? saved
       :{id,word:entry.word,guesses:[],done:false,won:false};
+    if(mode==='daily') state.title=entry.title;
     state.hints = Math.max(0,Math.min(maxHints(level),Number(state.hints)||0));
     $('gameNumber').textContent=(level==='hard'?'Schwer · ':level==='extreme'?'Extrem · ':'')+
       (mode==='daily'?'Titel-Rätsel #':'Endlos #')+puzzle.number;
-    $('gameHint').textContent=puzzle.word.length+' Buchstaben · '+allowed.size+' gültige Wörter';
+    $('gameHint').textContent=puzzle.word.length+' Buchstaben';
     draw();
     refreshHardHints();
     drawTitlePick();
@@ -325,9 +327,10 @@ $('gameHintButton').onclick=()=>{
   save(currentKey()+':'+puzzle.id,state);
   refreshHardHints();
 };
-$('gameSolve').onclick=()=>{
+$('gameSolve').onclick=async()=>{
   if(!puzzle||!state||state.done||puzzle.level!=='extreme')return;
-  if(!confirm('Auflösen? Du siehst Wort und Anime, die Runde zählt als nicht gelöst.'))return;
+  if(!(await askConfirm('Auflösen? Du siehst Wort und Anime, die Runde zählt als nicht gelöst.','Auflösen')))return;
+  if(state.done)return;
   state.gaveUp=true;state.done=true;state.won=false;typing='';
   save(currentKey()+':'+puzzle.id,state);draw();refreshHardHints();drawTitlePick();
   if(puzzle.mode==='endless')rememberAnswer(puzzle.word);
@@ -427,13 +430,14 @@ function finish(fresh){
   const bold=document.createElement('b');bold.textContent=puzzle.word;answer.append(bold);
   answer.append(document.createTextNode(' aus '));
   const title=document.createElement('i');title.textContent=puzzle.title;answer.append(title,document.createTextNode('.'));
+  showVerdict(answer,state.won?[1,.9,.8,.6,.5,.3][state.guesses.length-1]:0,puzzle.id);
   $('gameStats').innerHTML=[['Gespielt',stats.played],
     ['Gewonnen',stats.played?Math.round(stats.won/stats.played*100)+' %':'–'],
     ['Serie',stats.streak],['Beste',stats.best]]
     .map(([label,value])=>'<span><b>'+value+'</b>'+label+'</span>').join('');
   $('gameNext').textContent=puzzle.mode==='daily'?'Morgen gibt es ein neues Wort.':'Noch eine Runde?';
   $('gameNextRound').hidden=puzzle.mode!=='endless';
-  if(puzzle.mode==='daily')showNextGame($('gameNextGame'));else $('gameNextGame').hidden=true;
+  if(puzzle.mode==='daily')showNextGame($('gameNextGame'),shareText(),'wordle-'+puzzle.level);else $('gameNextGame').hidden=true;
   showGameReward($('wordleReward'), 'wordle', {day:puzzle.day, mode:puzzle.mode, level:puzzle.level, won:state.won});
   drawToday();
 }
@@ -442,8 +446,7 @@ $('gameNextRound').onclick=()=>{
   save(currentKey()+':index',roundNumber()+1);
   start();
 };
-$('gameShare').onclick=async()=>{
-  if(!puzzle||!state)return;
+function shareText(){
   const grid=state.guesses.map(g=>scoreGuess(g,puzzle.word).map(mark=>({
     hit:'🟩',near:'🟨',miss:'⬛'
   })[mark]).join('')).join('\n');
@@ -451,7 +454,12 @@ $('gameShare').onclick=async()=>{
   const text='Titel-Rätsel '+label+' '+(puzzle.mode==='endless'?'Endlos ':'#')+
     puzzle.number+' · '+(state.won||state.wordFound?state.guesses.length:'X')+'/'+TRIES+
     (puzzle.level==='extreme'?' · Anime '+(state.won?'✓':state.wordFound?'✗':'–'):'')+'\n'+grid;
-  try{await navigator.clipboard.writeText(text);message('Kopiert. Einfach in Discord einfügen.');}
+  return text;
+}
+$('gameShare').onclick=async()=>{
+  if(!puzzle||!state)return;
+  const text=shareText();
+  try{if(await shareOrCopy(text)==='copied'){flashCopied($('gameShare'));message('Kopiert. Einfach in Discord einfügen.');}}
   catch{message(text);}
 };
 $('keyboard').addEventListener('click',event=>{

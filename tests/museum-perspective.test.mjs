@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const source=readFileSync(new URL('../museum.js',import.meta.url),'utf8');
 const start=source.indexOf('function perspectiveShows('),end=source.indexOf('function museumStats()',start);
-const {perspectiveShows,perspectiveLabels,getShows}=new Function('const norm=s=>s.toLowerCase(); let perspective="";'+source.slice(start,end)+'return {perspectiveShows,perspectiveLabels,getShows};')();
+const {perspectiveShows,perspectiveLabels,getShows,setPartner}=new Function('const norm=s=>s.toLowerCase(); let perspective="",partner="";'+source.slice(start,end)+'return {perspectiveShows,perspectiveLabels,getShows,setPartner:p=>{partner=p;}};')();
 const tab={shows:[{title:'Together',people:['MaRyo']},{title:'Together',people:['Ryo']},{title:'Separate',people:['Marvin']},{title:'Unknown',people:[]},{title:'Other',people:['Ja: 9']}]};
 test('personal perspective retains exact original shared and historical labels',()=>{
  assert.deepEqual(perspectiveShows(tab,'MaRyo'),[tab.shows[0]]);
@@ -71,4 +71,85 @@ test('Zeitmaschine: the same weekday 52 weeks back, from that season, shows with
  assert.equal(day.date.toISOString().slice(0,10),'2025-12-17');
  assert.deepEqual(day.shows.map(s=>s.title),['Early','Late']);
  assert.equal(timeMachineDay(2,new Date(2026,11,16)),null);
+});
+test('F2: with a second person only the shows both had in the plan stay',()=>{
+ const two={shows:[{title:'Both',people:['Belly','Rei']},{title:'Belly only',people:['Belly']},{title:'Rei only',people:['Rei']}]};
+ setPartner('Rei');
+ try{assert.deepEqual(perspectiveShows(two,'Belly'),[two.shows[0]]);}finally{setPartner('');}
+ assert.equal(perspectiveShows(two,'Belly').length,2);
+});
+test('F1: any archived date; older plans write the start as "4.10" (in January: the next year)',()=>{
+ const zs=source.indexOf('const DAY_KEYS='),ze=source.indexOf('function renderTimeMachine',zs);
+ const tab={start:Date.UTC(2023,9,1),shows:[
+  {title:'Old style',weekday:'mi',time:'20:00',start:'4.10',people:['A']},
+  {title:'Not yet',weekday:'mi',time:'21:00',start:'20.11',people:['A']},
+  {title:'January',weekday:'mi',time:'22:00',start:'10.1.',people:['A']}]};
+ const {timeMachineAt,startIso}=new Function('archive','const norm=s=>s.toLowerCase(); let perspective="",partner="";'+source.slice(source.indexOf('function perspectiveShows('),source.indexOf('function museumStats()'))+source.slice(zs,ze)+'return {timeMachineAt,startIso};')([tab]);
+ assert.equal(startIso('10.1.',tab),'2024-01-10');
+ assert.deepEqual(timeMachineAt(new Date('2023-11-15T00:00:00Z')).shows.map(s=>s.title),['Old style']);
+ assert.equal(timeMachineAt(new Date('2023-11-16T00:00:00Z')),null);
+});
+
+// N3: Reihen by title, English and Japanese titles linked
+{
+ const s=source.indexOf('// N3: one Reihe'),e=source.indexOf('const yearSpan=',s);
+ const run=archive=>new Function('archive','const norm=t=>String(t||"").toLocaleLowerCase("de").normalize("NFKD").replace(/[^a-z0-9]+/g,"");const label=x=>x.english||x.title;const getShows=t=>t.shows;'+source.slice(s,e)+'return {seriesKey,franchises};')(archive);
+ const tab=(y,m,shows)=>({title:'Guckplan '+y+'.'+m,start:Date.UTC(y,m,1),shows});
+ test('Reihen: seasons of one series over the years, not one show across New Year',()=>{
+  const {seriesKey,franchises}=run([
+   tab(2023,9,[{title:"Sousou no Frieren",english:"Frieren: Beyond Journey's End"},{title:'Gnosia'}]),
+   tab(2024,0,[{title:'Gnosia'}]),
+   tab(2026,0,[{title:'Sousou no Frieren 2nd Season',english:'Frieren S2'}]),
+  ]);
+  assert.equal(seriesKey('My Hero Academia Season 7'),seriesKey('My Hero Academia FINAL SEASON'));
+  assert.equal(seriesKey('Mission: Yozakura Family Season 2'),seriesKey('Mission: Yozakura Family'));
+  const all=franchises();
+  assert.equal(all.length,1);
+  assert.equal(all[0].seasons.length,2);
+  assert.deepEqual([...all[0].years],[2023,2026]);
+ });
+}
+
+// S8/V7 and V2/V3: what became of a season, and today's members through the seasons
+const {outcomes,groupTimeline,graves,fill}=new Function("const document={};const stripSeason=s=>s;const norm=t=>String(t||'').toLowerCase();"+
+ source.slice(source.indexOf("const FORMER="),source.indexOf('function currentPeople('))+
+ 'const label=show=>show.english||show.title;let archive=[],regulars=[],perspective="",partner="";'+
+ source.slice(source.indexOf('function perspectiveShows('),source.indexOf('function perspectiveLabels('))+
+ source.slice(source.indexOf('function getShows('),source.indexOf('// N3: one Reihe'))+
+ source.slice(source.indexOf('function startIso('),source.indexOf('// F1: any day'))+
+ source.slice(source.indexOf('const make='),source.indexOf('function renderOutcomes('))+
+ source.slice(source.indexOf('const GRAVE_YES='),source.indexOf('let graveSeason='))+
+ 'return {outcomes,groupTimeline,graves,fill:(a,r)=>{archive=a;regulars=r;}};')();
+test('season outcome: planned and dropped per season from Herbst 2024 on, few against many Zusagen',()=>{
+ const s=(title,people,extra={})=>({title,people,start:'',...extra});
+ fill([
+  {title:'Sommer 2024',start:Date.UTC(2024,6,1),source:'plan',shows:[s('Old',['A'],{dropped:true})]},
+  {title:'Herbst 2024',start:Date.UTC(2024,9,1),source:'plan',shows:[s('X',['A'],{dropped:true}),s('Y',['A','B','C']),s('Z',['A','B'])]},
+ ],[]);
+ const {seasons,few,many}=outcomes();
+ assert.deepEqual(seasons.map(x=>[x.tab.title,x.planned,x.dropped]),[['Herbst 2024',3,1]]);
+ assert.deepEqual([few,many],[{planned:2,dropped:1},{planned:1,dropped:0}]);
+});
+test('group timeline: MaRyo joins the old columns, the first show is the earliest premiere, no leftovers or past names',()=>{
+ const s=(title,people,start)=>({title,people,start});
+ fill([
+  {title:'Herbst 2021',start:Date.UTC(2021,9,1),source:'plan',shows:[s('Late',['Ryo'],'9.10'),s('First',['Marvin'],'2.10'),s('Leftover',['Ryo'],'2021-07-01'),s('Theirs',['Past'],'1.10')]},
+  {title:'Winter 2022',start:Date.UTC(2022,0,1),source:'plan',shows:[s('One',['MaRyo','B'],'2022-01-05'),s('Two',['B'],'2022-01-05')]},
+ ],['MaRyo','Marvin','Ryo','B']);
+ const {people}=groupTimeline();
+ assert.deepEqual(people.map(p=>[p.person,p.since.title,p.first,p.cells.map(c=>c.count)]),[['MaRyo','Herbst 2021',['First'],[3,1]],['B','Winter 2022',['One','Two'],[0,2]]]);
+});
+test('graveyard: finished plans from Herbst 2024 on, two Zusagen or more, and a resurrection when a later plan has it again',()=>{
+ const s=(title,people,extra={})=>({title,people,start:'',...extra}),gone={dropped:true};
+ const plan=(title,y,m,shows,source='plan')=>({title,key:title,start:Date.UTC(y,m,1),source,shows});
+ fill([
+  plan('Sommer 2024',2024,6,[s('Unmarked',['A','B'],gone)]),
+  plan('Herbst 2024',2024,9,[s('Back',['A','B'],gone),s('Solo',['A'],gone),s('Kept',['A','B'])]),
+  plan('Winter 2025',2025,0,[s('Back',['A']),s('Twice',['A','B'],gone)]),
+  plan('Frühling 2025',2025,3,[s('Twice',['A','B'],gone)]),
+ ],[]);
+ const all=graves();
+ assert.deepEqual(all.map(g=>[g.tab.title,g.stones.map(x=>[x.show.title,x.back?.title])]),
+  [['Frühling 2025',[['Twice',undefined]]],['Winter 2025',[['Twice',undefined]]],['Herbst 2024',[['Back','Winter 2025']]]]);
+ assert.ok(all.every(g=>g.stones.every(x=>x.text)));
 });

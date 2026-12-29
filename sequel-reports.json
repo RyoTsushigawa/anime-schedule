@@ -1,0 +1,35 @@
+{
+  "about": "Source-linked, unconfirmed continuation reports for the Plan. AniList relations take priority.",
+  "reports": {
+    "187402": {
+      "source": "Sugoi LITE",
+      "reportedAt": "2026-12-14",
+      "url": "https://x.com/SugoiLITE/status/2132520786275840123",
+      "title": "Cour 2 · 2027 laut Sugoi LITE (noch nicht offiziell bestätigt)"
+    },
+    "205909": {
+      "source": "IntoxiAnime",
+      "reportedAt": "2026-12-26",
+      "url": "https://www.intoxianime.com/2026/12/firefly-wedding-anime-tem-anuncio-de-2o-temporada/",
+      "title": "Staffel 2 laut IntoxiAnime (noch nicht offiziell bestätigt)"
+    },
+    "209499": {
+      "source": "IntoxiAnime",
+      "reportedAt": "2026-12-21",
+      "url": "https://www.intoxianime.com/2026/12/tank-chair-anime-sobre-assassino-de-cadeira-de-rodas-tem-anuncio-de-2o-temporada/",
+      "title": "Staffel 2 laut IntoxiAnime (noch nicht offiziell bestätigt)"
+    },
+    "159042": {
+      "source": "IntoxiAnime",
+      "reportedAt": "2026-12-24",
+      "url": "https://www.intoxianime.com/2026/12/reincarnated-as-a-sword-anime-tem-anuncio-de-3o-temporada/",
+      "title": "Staffel 3 laut IntoxiAnime (noch nicht offiziell bestätigt)"
+    },
+    "189123": {
+      "source": "IntoxiAnime",
+      "reportedAt": "2026-12-27",
+      "url": "https://www.intoxianime.com/2026/12/blue-box-anime-tem-anuncio-de-3o-temporada/",
+      "title": "Staffel 3 laut IntoxiAnime (noch nicht offiziell bestätigt)"
+    }
+  }
+}

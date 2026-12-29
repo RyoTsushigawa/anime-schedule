@@ -12,7 +12,13 @@ const { guilds, open } = store.data;
 
 const ephemeral = content => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 // "support-<username>", in the form Discord uses for channel names (lowercase, no spaces).
-const channelName = username => `support-${username.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'user'}`.slice(0, 100);
+const channelName = username =>
+	`support-${
+		username
+			.toLowerCase()
+			.replace(/[^a-z0-9_-]+/g, '-')
+			.replace(/^-+|-+$/g, '') || 'user'
+	}`.slice(0, 100);
 const settingsFor = guildId => (guilds[guildId] ??= {});
 
 const isStaff = (member, settings) =>
@@ -27,14 +33,17 @@ function describeSettings(guild, s) {
 	].join('\n');
 }
 
-const ticketButtons = ticket => [{
-	type: 1, components: [
-		ticket.claimedBy
-			? { type: 2, style: 2, custom_id: 'tk:claim', label: 'Claimed', disabled: true, emoji: { name: '🙋' } }
-			: { type: 2, style: 1, custom_id: 'tk:claim', label: 'Claim', emoji: { name: '🙋' } },
-		{ type: 2, style: 4, custom_id: 'tk:close', label: 'Close', emoji: { name: '🔒' } }
-	]
-}];
+const ticketButtons = ticket => [
+	{
+		type: 1,
+		components: [
+			ticket.claimedBy
+				? { type: 2, style: 2, custom_id: 'tk:claim', label: 'Claimed', disabled: true, emoji: { name: '🙋' } }
+				: { type: 2, style: 1, custom_id: 'tk:claim', label: 'Claim', emoji: { name: '🙋' } },
+			{ type: 2, style: 4, custom_id: 'tk:close', label: 'Close', emoji: { name: '🔒' } }
+		]
+	}
+];
 
 // People whose ticket channel is being created right now, so a double click can't open two.
 const opening = new Set();
@@ -58,15 +67,21 @@ async function openTicket(interaction, reason, context) {
 async function ticketCategory(guild, settings, client) {
 	if (settings.categoryId && guild.channels.cache.has(settings.categoryId)) return settings.categoryId;
 	let category = guild.channels.cache.find(c => c.type === ChannelType.GuildCategory && c.name.toLowerCase() === 'support');
-	if (!category) category = await guild.channels.create({
-		name: 'Support',
-		type: ChannelType.GuildCategory,
-		permissionOverwrites: [
-			{ id: guild.id, deny: [Perm.ViewChannel] },
-			...(settings.staffRoleId ? [{ id: settings.staffRoleId, allow: [Perm.ViewChannel] }] : []),
-			{ id: client.user.id, allow: [Perm.ViewChannel, Perm.ManageChannels] }
-		]
-	}).catch(e => { console.error('Could not create the Support category:', e.message); return null; });
+	if (!category)
+		category = await guild.channels
+			.create({
+				name: 'Support',
+				type: ChannelType.GuildCategory,
+				permissionOverwrites: [
+					{ id: guild.id, deny: [Perm.ViewChannel] },
+					...(settings.staffRoleId ? [{ id: settings.staffRoleId, allow: [Perm.ViewChannel] }] : []),
+					{ id: client.user.id, allow: [Perm.ViewChannel, Perm.ManageChannels] }
+				]
+			})
+			.catch(e => {
+				console.error('Could not create the Support category:', e.message);
+				return null;
+			});
 	if (!category) return undefined;
 	settings.categoryId = category.id;
 	store.save();
@@ -99,13 +114,16 @@ async function createTicket(interaction, reason, { client }) {
 	store.save();
 	const welcome = await channel.send({
 		content: `${interaction.user}` + (settings.staffRoleId ? ` <@&${settings.staffRoleId}>` : ''),
-		embeds: [{
-			title: `Support for ${interaction.member.displayName}`,
-			description: 'Thanks for reaching out! The team will be with you shortly.' +
-				(reason ? `\n\n**What it's about:**\n${reason}` : '\n\nPlease describe what you need help with.'),
-			color: 0xdbad11,
-			footer: { text: 'Close the ticket with the button below or /ticket close' }
-		}],
+		embeds: [
+			{
+				title: `Support for ${interaction.member.displayName}`,
+				description:
+					'Thanks for reaching out! The team will be with you shortly.' +
+					(reason ? `\n\n**What it's about:**\n${reason}` : '\n\nPlease describe what you need help with.'),
+				color: 0xdbad11,
+				footer: { text: 'Close the ticket with the button below or /ticket close' }
+			}
+		],
 		components: ticketButtons(ticket),
 		allowedMentions: { users: [interaction.user.id], roles: settings.staffRoleId ? [settings.staffRoleId] : [] }
 	});
@@ -134,8 +152,12 @@ async function buildTranscript(channel, ticket, closedBy, closeReason, hasMessag
 		`Reason: ${ticket.reason || '-'}`,
 		`Claimed by: ${ticket.claimedBy ? await nameOf(channel.client, ticket.claimedBy) : '-'}`,
 		`Closed by: ${closedBy.username} on ${time(Date.now())}${closeReason ? ` (${closeReason})` : ''}`,
-		...(hasMessageContent ? [] : ['', 'Note: the bot could not read message text (Message Content Intent is off), so some messages are empty.']),
-		'', '-'.repeat(60), ''
+		...(hasMessageContent
+			? []
+			: ['', 'Note: the bot could not read message text (Message Content Intent is off), so some messages are empty.']),
+		'',
+		'-'.repeat(60),
+		''
 	];
 	for (const m of messages) {
 		lines.push(`[${time(m.createdTimestamp)}] ${m.author.username}${m.author.bot ? ' (bot)' : ''}: ${m.content}`);
@@ -145,7 +167,11 @@ async function buildTranscript(channel, ticket, closedBy, closeReason, hasMessag
 	return { text: lines.join('\n'), count: messages.length };
 }
 
-const nameOf = (client, userId) => client.users.fetch(userId).then(u => `${u.username} (${u.id})`).catch(() => userId);
+const nameOf = (client, userId) =>
+	client.users
+		.fetch(userId)
+		.then(u => `${u.username} (${u.id})`)
+		.catch(() => userId);
 
 async function closeTicket(interaction, closeReason, { hasMessageContent }) {
 	const channel = interaction.channel;
@@ -158,29 +184,34 @@ async function closeTicket(interaction, closeReason, { hasMessageContent }) {
 	closing.add(channel.id);
 	let scheduled = false;
 	try {
-		await interaction.reply({ content: settings.logChannelId ? '🔒 Closing ticket, saving the transcript...' : '🔒 Closing ticket. No log channel is configured, so no transcript will be saved.', allowedMentions: { parse: [] } });
+		await interaction.reply({
+			content: settings.logChannelId
+				? '🔒 Closing ticket, saving the transcript...'
+				: '🔒 Closing ticket. No log channel is configured, so no transcript will be saved.',
+			allowedMentions: { parse: [] }
+		});
 		if (settings.logChannelId) {
-		const transcript = await buildTranscript(channel, ticket, interaction.user, closeReason, hasMessageContent);
-		const { text, count } = transcript;
-		// Date and time in the file name keep transcripts of the same person apart.
-		const stamp = new Date().toISOString().slice(0, 16).replace('T', '_').replace(':', '-');
-		const file = new AttachmentBuilder(Buffer.from(text, 'utf8'), { name: `${channel.name}_${stamp}.txt` });
-		const summary = {
-			title: `Support ticket closed: #${channel.name}`,
-			color: 0xdbad11,
-			fields: [
-				{ name: 'Opened by', value: `<@${ticket.ownerId}>`, inline: true },
-				{ name: 'Closed by', value: `${interaction.user}`, inline: true },
-				{ name: 'Claimed by', value: ticket.claimedBy ? `<@${ticket.claimedBy}>` : '-', inline: true },
-				{ name: 'Reason', value: (ticket.reason || '-').slice(0, 1024) },
-				...(closeReason ? [{ name: 'Close reason', value: closeReason.slice(0, 1024) }] : []),
-				{ name: 'Messages', value: `${count}`, inline: true },
-				{ name: 'Opened', value: `<t:${Math.floor(ticket.openedAt / 1000)}:f>`, inline: true }
-			]
-		};
+			const transcript = await buildTranscript(channel, ticket, interaction.user, closeReason, hasMessageContent);
+			const { text, count } = transcript;
+			// Date and time in the file name keep transcripts of the same person apart.
+			const stamp = new Date().toISOString().slice(0, 16).replace('T', '_').replace(':', '-');
+			const file = new AttachmentBuilder(Buffer.from(text, 'utf8'), { name: `${channel.name}_${stamp}.txt` });
+			const summary = {
+				title: `Support ticket closed: #${channel.name}`,
+				color: 0xdbad11,
+				fields: [
+					{ name: 'Opened by', value: `<@${ticket.ownerId}>`, inline: true },
+					{ name: 'Closed by', value: `${interaction.user}`, inline: true },
+					{ name: 'Claimed by', value: ticket.claimedBy ? `<@${ticket.claimedBy}>` : '-', inline: true },
+					{ name: 'Reason', value: (ticket.reason || '-').slice(0, 1024) },
+					...(closeReason ? [{ name: 'Close reason', value: closeReason.slice(0, 1024) }] : []),
+					{ name: 'Messages', value: `${count}`, inline: true },
+					{ name: 'Opened', value: `<t:${Math.floor(ticket.openedAt / 1000)}:f>`, inline: true }
+				]
+			};
 
-		// Without a log channel, tickets close without a transcript (as /tickets settings says).
-		// A log channel that is set but can't be reached keeps the ticket open, so nothing is lost.
+			// Without a log channel, tickets close without a transcript (as /tickets settings says).
+			// A log channel that is set but can't be reached keeps the ticket open, so nothing is lost.
 			const logChannel = await interaction.guild.channels.fetch(settings.logChannelId).catch(() => null);
 			if (!logChannel) throw new Error('the log channel is gone; choose another one with /tickets settings');
 			await logChannel.send({ embeds: [summary], files: [file], allowedMentions: { parse: [] } });
@@ -193,8 +224,17 @@ async function closeTicket(interaction, closeReason, { hasMessageContent }) {
 				store.save();
 			} catch (e) {
 				console.error('Ticket deletion failed:', e.message);
-				await interaction.followUp(ephemeral((settings.logChannelId ? 'The transcript was saved, but ' : '') + 'I could not delete the ticket channel. Check Manage Channels and try again.')).catch(() => {});
-			} finally { closing.delete(channel.id); }
+				await interaction
+					.followUp(
+						ephemeral(
+							(settings.logChannelId ? 'The transcript was saved, but ' : '') +
+								'I could not delete the ticket channel. Check Manage Channels and try again.'
+						)
+					)
+					.catch(() => {});
+			} finally {
+				closing.delete(channel.id);
+			}
 		}, 5000);
 		scheduled = true;
 	} catch (e) {
@@ -216,17 +256,57 @@ const panelModal = channelId => ({
 	custom_id: `tkpanel:${channelId}`,
 	title: 'Ticket panel',
 	components: [
-		{ type: 1, components: [{ type: 4, custom_id: 'title', label: 'Title', style: 1, max_length: 256, required: false, value: 'Support' }] },
-		{ type: 1, components: [{ type: 4, custom_id: 'text', label: 'Text', style: 2, max_length: 4000, required: false, value: 'Need help? Click the button below to open a private ticket with the team.' }] },
-		{ type: 1, components: [{ type: 4, custom_id: 'label', label: 'Button text (optional)', style: 1, max_length: 80, required: false, value: 'Open ticket' }] },
-		{ type: 1, components: [{ type: 4, custom_id: 'emoji', label: 'Button emoji (optional)', style: 1, max_length: 100, required: false, value: '🎫', placeholder: 'e.g. 📩 or :envelope_with_arrow:' }] }
+		{
+			type: 1,
+			components: [{ type: 4, custom_id: 'title', label: 'Title', style: 1, max_length: 256, required: false, value: 'Support' }]
+		},
+		{
+			type: 1,
+			components: [
+				{
+					type: 4,
+					custom_id: 'text',
+					label: 'Text',
+					style: 2,
+					max_length: 4000,
+					required: false,
+					value: 'Need help? Click the button below to open a private ticket with the team.'
+				}
+			]
+		},
+		{
+			type: 1,
+			components: [
+				{ type: 4, custom_id: 'label', label: 'Button text (optional)', style: 1, max_length: 80, required: false, value: 'Open ticket' }
+			]
+		},
+		{
+			type: 1,
+			components: [
+				{
+					type: 4,
+					custom_id: 'emoji',
+					label: 'Button emoji (optional)',
+					style: 1,
+					max_length: 100,
+					required: false,
+					value: '🎫',
+					placeholder: 'e.g. 📩 or :envelope_with_arrow:'
+				}
+			]
+		}
 	]
 });
 
 const reasonModal = {
 	custom_id: 'tkreason',
 	title: 'Open a ticket',
-	components: [{ type: 1, components: [{ type: 4, custom_id: 'reason', label: 'What do you need help with?', style: 2, max_length: 1000, required: true }] }]
+	components: [
+		{
+			type: 1,
+			components: [{ type: 4, custom_id: 'reason', label: 'What do you need help with?', style: 2, max_length: 1000, required: true }]
+		}
+	]
 };
 
 const settingOptions = [
@@ -252,12 +332,22 @@ function applySettings(interaction, settings) {
 export default [
 	{
 		data: {
-			name: 'tickets', description: 'Tickets',
+			name: 'tickets',
+			description: 'Tickets',
 			default_member_permissions: String(Perm.ManageGuild),
 			options: [
 				{
-					name: 'setup', description: 'Post panel', type: Opt.Subcommand, options: [
-						{ name: 'channel', description: 'Channel', type: Opt.Channel, required: true, channel_types: [ChannelType.GuildText, ChannelType.GuildAnnouncement] },
+					name: 'setup',
+					description: 'Post panel',
+					type: Opt.Subcommand,
+					options: [
+						{
+							name: 'channel',
+							description: 'Channel',
+							type: Opt.Channel,
+							required: true,
+							channel_types: [ChannelType.GuildText, ChannelType.GuildAnnouncement]
+						},
 						...settingOptions
 					]
 				},
@@ -273,7 +363,9 @@ export default [
 			const warning = hasMessageContent ? '' : '\n⚠️ Message Content Intent is off, so transcripts will be missing message text.';
 			// A clean "saved" removes itself; just looking at the settings (or a warning) stays.
 			if (changed && !warning) return replyBriefly(interaction, `Settings saved.\n${describeSettings(interaction.guild, settings)}`);
-			await interaction.reply(ephemeral(`${changed ? 'Settings saved.' : 'Current ticket settings:'}\n${describeSettings(interaction.guild, settings)}` + warning));
+			await interaction.reply(
+				ephemeral(`${changed ? 'Settings saved.' : 'Current ticket settings:'}\n${describeSettings(interaction.guild, settings)}` + warning)
+			);
 		},
 		modalPrefix: 'tkpanel:',
 		async modal(interaction, { hasMessageContent, checkEmojis }) {
@@ -285,7 +377,8 @@ export default [
 			let emoji;
 			if (emojiInput) {
 				const result = checkEmojis(emojiInput, interaction.guild);
-				if (result.error || result.emojis.length !== 1) return interaction.reply(ephemeral(result.error || 'Please give exactly one emoji for the button.'));
+				if (result.error || result.emojis.length !== 1)
+					return interaction.reply(ephemeral(result.error || 'Please give exactly one emoji for the button.'));
 				emoji = parseEmojiComponent(result.emojis[0]);
 			}
 			if (!label && !emoji) return interaction.reply(ephemeral('The button needs a text, an emoji, or both.'));
@@ -296,7 +389,8 @@ export default [
 				embeds: [{ title: title || undefined, description: text || undefined, color: 0xdbad11 }],
 				components: [{ type: 1, components: [{ type: 2, style: 1, custom_id: 'tk:open', label: label || undefined, emoji }] }]
 			});
-			const done = `Ticket panel posted in ${channel}.\n${describeSettings(interaction.guild, settingsFor(interaction.guild.id))}` +
+			const done =
+				`Ticket panel posted in ${channel}.\n${describeSettings(interaction.guild, settingsFor(interaction.guild.id))}` +
 				'\nChange these any time with `/tickets settings`.';
 			if (hasMessageContent) return replyBriefly(interaction, done);
 			await replyLong(interaction, done + '\n⚠️ Message Content Intent is off, so transcripts will be missing message text.');
@@ -304,11 +398,27 @@ export default [
 	},
 	{
 		data: {
-			name: 'ticket', description: 'Ticket actions',
+			name: 'ticket',
+			description: 'Ticket actions',
 			options: [
-				{ name: 'close', description: 'Close', type: Opt.Subcommand, options: [{ name: 'reason', description: 'Reason', type: Opt.String, max_length: 500 }] },
-				{ name: 'add', description: 'Add member', type: Opt.Subcommand, options: [{ name: 'user', description: 'Member', type: Opt.User, required: true }] },
-				{ name: 'remove', description: 'Remove member', type: Opt.Subcommand, options: [{ name: 'user', description: 'Member', type: Opt.User, required: true }] }
+				{
+					name: 'close',
+					description: 'Close',
+					type: Opt.Subcommand,
+					options: [{ name: 'reason', description: 'Reason', type: Opt.String, max_length: 500 }]
+				},
+				{
+					name: 'add',
+					description: 'Add member',
+					type: Opt.Subcommand,
+					options: [{ name: 'user', description: 'Member', type: Opt.User, required: true }]
+				},
+				{
+					name: 'remove',
+					description: 'Remove member',
+					type: Opt.Subcommand,
+					options: [{ name: 'user', description: 'Member', type: Opt.User, required: true }]
+				}
 			]
 		},
 		async execute(interaction, context) {
@@ -322,13 +432,26 @@ export default [
 
 			if (sub === 'add') {
 				await interaction.deferReply();
-				await interaction.channel.permissionOverwrites.edit(user.id, { ViewChannel: true, SendMessages: true, ReadMessageHistory: true, AttachFiles: true, EmbedLinks: true });
-				return interaction.editReply({ content: `${user} was added to the ticket by ${interaction.user}.`, allowedMentions: { users: [user.id] } });
+				await interaction.channel.permissionOverwrites.edit(user.id, {
+					ViewChannel: true,
+					SendMessages: true,
+					ReadMessageHistory: true,
+					AttachFiles: true,
+					EmbedLinks: true
+				});
+				return interaction.editReply({
+					content: `${user} was added to the ticket by ${interaction.user}.`,
+					allowedMentions: { users: [user.id] }
+				});
 			}
-			if (user.id === ticket.ownerId) return interaction.reply(ephemeral("You can't remove the person who opened the ticket. Close it instead."));
+			if (user.id === ticket.ownerId)
+				return interaction.reply(ephemeral("You can't remove the person who opened the ticket. Close it instead."));
 			await interaction.deferReply();
 			await interaction.channel.permissionOverwrites.delete(user.id);
-			await interaction.editReply({ content: `${user} was removed from the ticket by ${interaction.user}.`, allowedMentions: { parse: [] } });
+			await interaction.editReply({
+				content: `${user} was removed from the ticket by ${interaction.user}.`,
+				allowedMentions: { parse: [] }
+			});
 		},
 		modalPrefix: 'tkreason',
 		async modal(interaction, context) {
@@ -367,7 +490,10 @@ export default [
 				ticket.claimedBy = interaction.user.id;
 				store.save();
 				await interaction.update({ components: ticketButtons(ticket) });
-				return interaction.followUp({ content: `🙋 ${interaction.user} has claimed this ticket and will help you.`, allowedMentions: { parse: [] } });
+				return interaction.followUp({
+					content: `🙋 ${interaction.user} has claimed this ticket and will help you.`,
+					allowedMentions: { parse: [] }
+				});
 			}
 
 			if (action === 'close') {

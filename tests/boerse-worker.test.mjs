@@ -65,7 +65,7 @@ test('short sales up to 1000 Taler; circuit breaker halts a show for the day; ba
  assert.match(r.body.error,/Circuit Breaker/);
  // halted: your own shares can still be sold (not short), and that doesn't push the next close
  const store=kv(),h=env(url,'2027-01-04T15:00:00Z',store);
- store.data.set('stock:'+season+':Rei',JSON.stringify({person:'Rei',cash:500,holdings:{Dandadan:3},trades:[],payouts:[]}));
+ store.data.set('market:'+season+':Rei',JSON.stringify({person:'Rei',cash:500,holdings:{Dandadan:3},trades:[],payouts:[]}));
  r=await call(h,'/stocks/trade',{season,person:'Rei',title:'Dandadan',qty:-2});
  assert.equal(r.status,200);
  assert.deepEqual(r.body.account.holdings,{Dandadan:1});
@@ -83,7 +83,7 @@ test('a flow statistics failure does not report a committed trade as failed',asy
  const trade=await call(e,'/stocks/trade',{season,person:'Rei',title:'Frieren',qty:1});
  assert.equal(trade.status,200);
  assert.equal(trade.body.account.holdings.Frieren,1);
- assert.equal(JSON.parse(e.AWARDS.data.get('stock:'+season+':Rei')).holdings.Frieren,1);
+ assert.equal(JSON.parse(e.AWARDS.data.get('market:'+season+':Rei')).holdings.Frieren,1);
 });
 
 test('opening hours: orders from 8 to 24 German time only',async()=>{
@@ -185,7 +185,7 @@ import {bindLedger} from './wallet-ledger-stub.mjs';
 
 test('simultaneous trades both persist and inherit the existing balance',async()=>{
  const {url}=site({Frieren:{closes:[100]},Dandadan:{closes:[120]}});
- const e=env(url),wallet='stock:'+season+':Rei';
+ const e=env(url),wallet='market:'+season+':Rei';
  const trade=title=>call(e,'/stocks/trade',{season,person:'Rei',title,qty:1});
  const ledger=bindLedger(e);
  assert.equal((await trade('Frieren')).status,200);
@@ -210,6 +210,124 @@ test('a season reset clears old and new wallets and requires the reset key',asyn
  assert.equal((await reset('reset-fixture')).status,200);
  for(const person of ['Mia','Rei'])assert.equal((await get(e,person)).body.account.cash,1000);
  assert.equal((await trade('Mia')).body.account.cash,899);
+});
+
+// After the migrations an old stock: record is never read or changed by market operations.
+test('daily reward credits, stock purchases and settled sale proceeds stay in the market wallet',async()=>{
+ const {url}=site({Frieren:{closes:[100]}});
+ const e=env(url),ledger=bindLedger(e),person='Rei';
+ const legacyKey='stock:'+season+':'+person,marketKey='market:'+season+':'+person;
+ const legacy=JSON.stringify({person,cash:5000,holdings:{},pending:[],trades:[]});
+ ledger.records.set('market-migration:v1','1');
+ ledger.records.set('market-migration:bets-v2','1');
+ ledger.records.set(legacyKey,legacy);
+ ledger.records.set(marketKey,JSON.stringify({person,cash:80,pending:[],holdings:{},trades:[],carriedFrom:null}));
+ const claim=await call(e,'/stocks/earn/quiz',{person,day:'2027-01-04',score:5});
+ assert.equal(claim.status,200);
+ assert.equal(claim.body.earned,25);
+ assert.equal((await get(e,person)).body.account.cash,105);
+ const trade=qty=>call(e,'/stocks/trade',{person,season,title:'Frieren',qty});
+ assert.equal((await trade(2)).status,400,'only the market balance may fund a stock purchase');
+ const buy=await trade(1);
+ assert.equal(buy.status,200);
+ assert.equal(buy.body.account.cash,4);
+ assert.equal((await trade(-1)).status,200);
+ e.TEST_NOW=at('2027-01-05T15:00:00Z');
+ const next=await get(e,person);
+ assert.equal(next.body.account.cash,103,'sale proceeds settle into the market balance');
+ assert.equal(ledger.records.get(legacyKey),legacy,'other balances are unchanged by every market operation');
+});
+
+test('season rollover only imports stock-market assets and cash',async()=>{
+ const {url}=site({Frieren:{closes:[100]}});
+ const e=env(url,'2027-01-10T15:00:00Z'),ledger=bindLedger(e),person='Rei';
+ const prior='Herbst 2026',legacyKey='stock:'+prior+':'+person;
+ const legacy=JSON.stringify({person,cash:9000,holdings:{Frieren:100},pending:[],trades:[]});
+ ledger.records.set('market-migration:v1','1');
+ ledger.records.set('market-migration:bets-v2','1');
+ ledger.records.set(legacyKey,legacy);
+ ledger.records.set('market:'+prior+':'+person,JSON.stringify({person,cash:200,holdings:{},pending:[],trades:[],
+  closed:{day:'2027-01-08',buyback:[],collectibles:[],moved:{},movedValue:0}}));
+ const account=(await get(e,person)).body.account;
+ assert.equal(account.cash,1200);
+ assert.deepEqual(account.holdings,{});
+ const claim=await call(e,'/stocks/earn/quiz',{person,day:'2027-01-10',score:5});
+ assert.equal(claim.status,200);
+ assert.equal((await get(e,person)).body.account.cash,1225);
+ assert.equal(ledger.records.get(legacyKey),legacy);
+ assert.equal(ledger.records.has('stock:'+season+':'+person),false);
+});
+
+
+test('the ranking goes by trading profit: Taler from games, votes and the Club do not count',async()=>{
+ const {url}=site({Frieren:{closes:[100,120]}});
+ const store=kv(),e=env(url,'2027-01-04T15:00:00Z',store);
+ // Mia traded well; Rei only collected game Taler (one payout from before the counter, one with it)
+ store.data.set('market:'+season+':Mia',JSON.stringify({person:'Mia',cash:880,holdings:{Frieren:1},trades:[],payouts:[]}));
+ store.data.set('market:'+season+':Rei',JSON.stringify({person:'Rei',cash:1150,holdings:{},trades:[],payouts:[{day:'2027-01-02',kind:'wordle',amount:100},{day:'2027-01-03',kind:'dividend',amount:50}]}));
+ const board=(await get(e)).body.ranking;
+ assert.deepEqual(board.map(r=>[r.person,r.value,r.earned,r.profit]),[['Rei',1150,100,50],['Mia',1000,0,0]]);
+ assert.deepEqual(board.map(r=>[r.person,r.stocks,r.cash]),[['Rei',0,1150],['Mia',120,880]],'shares at the close and the rest');
+ assert.equal(board.some(r=>r.holdings),false,'what someone holds stays hidden');
+ assert.equal(board.some(r=>'bets' in r),false,'no open bets, no count');
+});
+
+test('multi-season: +1000 a season, a 2-cour moves along, Sammlerstücke stay, the rest bought back at −10 %, up to 1000 carried, Tresor',async()=>{
+ const {url,file}=site({Frieren:{closes:[100]},Witch:{closes:[120]}});
+ file.seasons['Herbst 2026']={days:['2026-12-31'],shows:{Witch:{closes:[120]},Zombie:{closes:[100]},Ramparts:{closes:[90]},Blue:{closes:[50]}}};
+ const store=kv();
+ // end of Herbst 2026: 600 cash; Witch goes on in Winter (a 2-cour), Ramparts is a Sammlerstück, Blue is not,
+ // and 2 Zombie were sold short
+ store.data.set('market:Herbst 2026:Rei',JSON.stringify({person:'Rei',cash:600,holdings:{Witch:5,Zombie:-2,Ramparts:3,Blue:4},collect:['Ramparts'],trades:[],payouts:[]}));
+ store.data.set('market:Herbst 2026:Mia',JSON.stringify({person:'Mia',cash:1000,holdings:{},trades:[],payouts:[]}));
+ // the finished season, valued as switched for everyone: 600 − 2·110 + 4·45 (bought back) + 3·90 (kept) + 5·120 (goes on) = 1430
+ const herbst=(await call(env(url,'2027-01-09T12:00:00Z',store),'/stocks?season='+encodeURIComponent('Herbst 2026'))).body;
+ assert.deepEqual(herbst.ranking.map(r=>[r.person,r.value,r.profit]),[['Rei',1430,430],['Mia',1000,0]]);
+ // before the season is over nothing is carried (the new season's account opens 14 days early)
+ assert.equal((await get(env(url,'2026-12-20T12:00:00Z',store),'Rei')).body.account.cash,1000);
+ // still nothing carried in the extra week Herbst trades after New Year
+ assert.equal((await get(env(url,'2027-01-05T12:00:00Z',store),'Rei')).body.account.cash,1000);
+ // after 8 January: 1000 fresh + at most 1000 cash (here all 560), and the Witch shares, which keep trading
+ const e=env(url,'2027-01-09T12:00:00Z',store);
+ const winter=(await get(e,'Rei')).body;
+ assert.equal(winter.account.cash,1560);
+ assert.deepEqual(winter.account.holdings,{Witch:5});
+ assert.equal(winter.account.carried,560+600,'the season starts from the carried cash and the shares that moved');
+ const old=JSON.parse(store.data.get('market:Herbst 2026:Rei'));
+ assert.equal(old.cash,560);
+ assert.deepEqual(old.closed.buyback.map(b=>[b.title,b.qty,b.price]),[['Zombie',2,110],['Blue',-4,45]]);
+ assert.deepEqual(old.closed.collectibles,[{title:'Ramparts',count:3,price:90}]);
+ // the season's profit starts from 1000 + carry; Mia moved along too, with all her 1000 cash
+ assert.deepEqual(winter.ranking.map(r=>[r.person,r.profit]).sort(),[['Mia',0],['Rei',0]]);
+ assert.equal((await get(e,'Rei')).body.account.cash,1560,'opening again changes nothing');
+ // all seasons: profits, the Tresor (560 cash + 270 kept − 560 carried) and the Sammlerstücke
+ const rei=winter.allTime.find(r=>r.person==='Rei');
+ assert.deepEqual([rei.profit,rei.seasons,rei.tresor],[430,2,270]);
+ assert.deepEqual(rei.collectibles,[{title:'Ramparts',count:3,price:90,season:'Herbst 2026'}]);
+});
+
+test('Sammlerstücke are marked on shares you hold; "Alles verkaufen" sells everything else at the close',async()=>{
+ const {url}=site({Frieren:{closes:[100,110]},Dandadan:{closes:[100,90]},Bleach:{closes:[100,80],halted:'2027-01-05'}});
+ const store=kv(),e=env(url,'2027-01-05T15:00:00Z',store);
+ store.data.set('market:'+season+':Rei',JSON.stringify({person:'Rei',cash:500,holdings:{Frieren:2,Dandadan:3,Bleach:1},trades:[],payouts:[]}));
+ assert.equal((await call(e,'/stocks/collect',{season,person:'Rei',title:'Sakamoto',on:true})).status,400,'not held');
+ assert.deepEqual((await call(e,'/stocks/collect',{season,person:'Rei',title:'Frieren',on:true})).body.account.collect,['Frieren']);
+ const r=await call(e,'/stocks/sell-all',{season,person:'Rei'});
+ assert.equal(r.status,200);
+ assert.deepEqual(r.body.sold.map(x=>[x.title,x.qty,x.price]),[['Dandadan',3,90],['Bleach',1,80]],'halted today, sold all the same');
+ assert.deepEqual(r.body.skipped,[]);
+ assert.deepEqual(r.body.account.holdings,{Frieren:2});
+ assert.equal(r.body.account.pending[0].amount,3*90-1,'paid the next day, one fee per show');
+ assert.deepEqual(JSON.parse(store.data.get('flow:'+season+':2027-01-05')),{Dandadan:-3},'the halted sale pushes nothing');
+ assert.equal((await call(e,'/stocks/collect',{season,person:'Rei',title:'Frieren',on:false})).body.account.collect.length,0);
+});
+
+test('the Gesamtwertung only for who asks for it (it reads every account of every season)',async()=>{
+ const {url}=site({Frieren:{closes:[100]}});
+ const store=kv(),e=env(url,'2027-01-04T15:00:00Z',store);
+ await call(e,'/stocks/trade',{season,person:'Rei',title:'Frieren',qty:1});
+ assert.equal((await call(e,'/stocks?season='+encodeURIComponent(season))).body.allTime,undefined);
+ assert.equal((await call(e,'/stocks?all=1&season='+encodeURIComponent(season))).body.allTime[0].person,'Rei');
 });
 
 test('season bets (Season Club): one tip each in the first week, the 3-week bet settles mid-season, the end bet at season end',async()=>{
@@ -276,7 +394,7 @@ test('season bets (Season Club): one tip each in the first week, the 3-week bet 
 test('bets placed before the change (combos, trends, daily close bets) still settle as placed',async()=>{
  const {url,file}=site({Frieren:{closes:[100]},Dandadan:{closes:[100]}});
  file.seasons[season].days=['2027-01-04'];
- const store=kv(),key='stock:'+season+':Rei';
+ const store=kv(),key='market:'+season+':Rei';
  store.data.set(key,JSON.stringify({person:'Rei',cash:750,holdings:{},trades:[],bets:[
   {id:'b_d1',type:'daily',placed:'2027-01-04',afterDay:'2027-01-04',title:'Frieren',pick:'up',refClose:100,stake:100,odds:1.9,potential:190,status:'open'},
   {id:'b_k1',type:'score',phase:'end',placed:'2026-12-01',stake:150,odds:5.2,potential:780,status:'open',legs:[
@@ -298,73 +416,52 @@ test('bets placed before the change (combos, trends, daily close bets) still set
 });
 
 
-test('the ranking goes by trading profit: Taler from games, votes and the Club do not count',async()=>{
- const {url}=site({Frieren:{closes:[100,120]}});
- const store=kv(),e=env(url,'2027-01-04T15:00:00Z',store);
- // Mia traded well; Rei only collected game Taler (one payout from before the counter, one with it)
- store.data.set('stock:'+season+':Mia',JSON.stringify({person:'Mia',cash:880,holdings:{Frieren:1},trades:[],payouts:[]}));
- store.data.set('stock:'+season+':Rei',JSON.stringify({person:'Rei',cash:1150,holdings:{},trades:[],payouts:[{day:'2027-01-02',kind:'wordle',amount:100},{day:'2027-01-03',kind:'dividend',amount:50}]}));
- const board=(await get(e)).body.ranking;
- assert.deepEqual(board.map(r=>[r.person,r.value,r.earned,r.profit]),[['Rei',1150,100,50],['Mia',1000,0,0]]);
- assert.deepEqual(board.map(r=>[r.person,r.stocks,r.cash]),[['Rei',0,1150],['Mia',120,880]],'shares at the close and the rest');
- assert.equal(board.some(r=>r.holdings),false,'what someone holds stays hidden');
- assert.equal(board.some(r=>'bets' in r),false,'no open bets, no count');
-});
 
-test('multi-season: +1000 a season, a 2-cour moves along, Sammlerstücke stay, the rest bought back at −10 %, 500 carried, Tresor',async()=>{
- const {url,file}=site({Frieren:{closes:[100]},Witch:{closes:[120]}});
- file.seasons['Herbst 2026']={days:['2026-12-31'],shows:{Witch:{closes:[120]},Zombie:{closes:[100]},Ramparts:{closes:[90]},Blue:{closes:[50]}}};
- const store=kv();
- // end of Herbst 2026: 600 cash; Witch goes on in Winter (a 2-cour), Ramparts is a Sammlerstück, Blue is not,
- // and 2 Zombie were sold short
- store.data.set('stock:Herbst 2026:Rei',JSON.stringify({person:'Rei',cash:600,holdings:{Witch:5,Zombie:-2,Ramparts:3,Blue:4},collect:['Ramparts'],trades:[],payouts:[]}));
- store.data.set('stock:Herbst 2026:Mia',JSON.stringify({person:'Mia',cash:1000,holdings:{},trades:[],payouts:[]}));
- // the finished season, valued as switched for everyone: 600 − 2·110 + 4·45 (bought back) + 3·90 (kept) + 5·120 (goes on) = 1430
- const herbst=(await call(env(url,'2027-01-09T12:00:00Z',store),'/stocks?season='+encodeURIComponent('Herbst 2026'))).body;
- assert.deepEqual(herbst.ranking.map(r=>[r.person,r.value,r.profit]),[['Rei',1430,430],['Mia',1000,0]]);
- // before the season is over nothing is carried (the new season's account opens 14 days early)
- assert.equal((await get(env(url,'2026-12-20T12:00:00Z',store),'Rei')).body.account.cash,1000);
- // still nothing carried in the extra week Herbst trades after New Year
- assert.equal((await get(env(url,'2027-01-05T12:00:00Z',store),'Rei')).body.account.cash,1000);
- // after 8 January: 1000 fresh + at most 500 cash, and the Witch shares, which keep trading
- const e=env(url,'2027-01-09T12:00:00Z',store);
- const winter=(await get(e,'Rei')).body;
- assert.equal(winter.account.cash,1500);
- assert.deepEqual(winter.account.holdings,{Witch:5});
- assert.equal(winter.account.carried,500+600,'the season starts from the carried cash and the shares that moved');
- const old=JSON.parse(store.data.get('stock:Herbst 2026:Rei'));
- assert.equal(old.cash,560);
- assert.deepEqual(old.closed.buyback.map(b=>[b.title,b.qty,b.price]),[['Zombie',2,110],['Blue',-4,45]]);
- assert.deepEqual(old.closed.collectibles,[{title:'Ramparts',count:3,price:90}]);
- // the season's profit starts from 1000 + carry; Mia moved along too, without anything to carry beyond 500
- assert.deepEqual(winter.ranking.map(r=>[r.person,r.profit]).sort(),[['Mia',0],['Rei',0]]);
- assert.equal((await get(e,'Rei')).body.account.cash,1500,'opening again changes nothing');
- // all seasons: profits, the Tresor (560 cash + 270 kept − 500 carried) and the Sammlerstücke
- const rei=winter.allTime.find(r=>r.person==='Rei');
- assert.deepEqual([rei.profit,rei.seasons,rei.tresor],[430,2,330]);
- assert.deepEqual(rei.collectibles,[{title:'Ramparts',count:3,price:90,season:'Herbst 2026'}]);
-});
-
-test('Sammlerstücke are marked on shares you hold; "Alles verkaufen" sells everything else at the close',async()=>{
- const {url}=site({Frieren:{closes:[100,110]},Dandadan:{closes:[100,90]},Bleach:{closes:[100,80],halted:'2027-01-05'}});
- const store=kv(),e=env(url,'2027-01-05T15:00:00Z',store);
- store.data.set('stock:'+season+':Rei',JSON.stringify({person:'Rei',cash:500,holdings:{Frieren:2,Dandadan:3,Bleach:1},trades:[],payouts:[]}));
- assert.equal((await call(e,'/stocks/collect',{season,person:'Rei',title:'Sakamoto',on:true})).status,400,'not held');
- assert.deepEqual((await call(e,'/stocks/collect',{season,person:'Rei',title:'Frieren',on:true})).body.account.collect,['Frieren']);
- const r=await call(e,'/stocks/sell-all',{season,person:'Rei'});
- assert.equal(r.status,200);
- assert.deepEqual(r.body.sold.map(x=>[x.title,x.qty,x.price]),[['Dandadan',3,90],['Bleach',1,80]],'halted today, sold all the same');
- assert.deepEqual(r.body.skipped,[]);
- assert.deepEqual(r.body.account.holdings,{Frieren:2});
- assert.equal(r.body.account.pending[0].amount,3*90-1,'paid the next day, one fee per show');
- assert.deepEqual(JSON.parse(store.data.get('flow:'+season+':2027-01-05')),{Dandadan:-3},'the halted sale pushes nothing');
- assert.equal((await call(e,'/stocks/collect',{season,person:'Rei',title:'Frieren',on:false})).body.account.collect.length,0);
-});
-
-test('the Gesamtwertung only for who asks for it (it reads every account of every season)',async()=>{
+test('bets left in the old stock records move back into the market account once',async()=>{
  const {url}=site({Frieren:{closes:[100]}});
- const store=kv(),e=env(url,'2027-01-04T15:00:00Z',store);
- await call(e,'/stocks/trade',{season,person:'Rei',title:'Frieren',qty:1});
- assert.equal((await call(e,'/stocks?season='+encodeURIComponent(season))).body.allTime,undefined);
- assert.equal((await call(e,'/stocks?all=1&season='+encodeURIComponent(season))).body.allTime[0].person,'Rei');
+ const e=env(url,'2026-12-21T15:00:00Z'),ledger=bindLedger(e);
+ const open=(id,stake)=>({id,type:'score',phase:'end',placed:'2026-12-20',stake,odds:2,potential:stake*2,legs:[{title:'Frieren',kind:'over',target:70,odds:2}],status:'open'});
+ ledger.records.set('market-migration:v1','1');
+ // Rei: migrated by v1 (backup kept), cash 0, one bet already paid for
+ ledger.records.set('market-legacy:'+season+':Rei','{}');
+ ledger.records.set('stock:'+season+':Rei',JSON.stringify({person:'Rei',cash:0,pending:[],holdings:{},trades:[],carriedFrom:null,bets:[open('b_1',100)]}));
+ ledger.records.set('market:'+season+':Rei',JSON.stringify({person:'Rei',cash:800,pending:[],holdings:{},trades:[]}));
+ // Mia: bet after v1 from a new 1000-Taler record; the stake now comes from her market cash
+ ledger.records.set('stock:'+season+':Mia',JSON.stringify({person:'Mia',cash:850,pending:[],holdings:{},trades:[],bets:[open('b_2',150)]}));
+ ledger.records.set('market:'+season+':Mia',JSON.stringify({person:'Mia',cash:900,pending:[],holdings:{},trades:[]}));
+ // Ceddl: market cash can't cover the stake, so the bet is refunded
+ ledger.records.set('stock:'+season+':Ceddl',JSON.stringify({person:'Ceddl',cash:800,pending:[],holdings:{},trades:[],bets:[open('b_3',200)]}));
+ ledger.records.set('market:'+season+':Ceddl',JSON.stringify({person:'Ceddl',cash:50,pending:[],holdings:{},trades:[]}));
+ const rei=(await get(e,'Rei')).body;
+ assert.equal(rei.account.cash,800);
+ assert.deepEqual(rei.account.bets.map(b=>b.id),['b_1']);
+ assert.equal(rei.ranking.find(r=>r.person==='Rei').value,900,'the open stake counts again');
+ const mia=JSON.parse(ledger.records.get('market:'+season+':Mia'));
+ assert.equal(mia.cash,750);
+ assert.equal(mia.bets[0].status,'open');
+ const ceddl=JSON.parse(ledger.records.get('market:'+season+':Ceddl'));
+ assert.equal(ceddl.cash,50);
+ assert.equal(ceddl.bets[0].status,'void');
+ for(const p of ['Rei','Mia','Ceddl'])assert.equal(ledger.records.has('stock:'+season+':'+p),false);
+ assert.ok(ledger.records.has('market-legacy:'+season+':Mia:bets'));
+ // a new bet is paid from the market account, no second wallet
+ const bet=await call(e,'/stocks/bet',{season,person:'Rei',type:'score',phase:'early',stake:50,legs:[{title:'Frieren',kind:'over',target:75,mediaId:11}]});
+ assert.equal(bet.status,200,JSON.stringify(bet.body));
+ assert.equal(bet.body.account.cash,750);
+ assert.equal(ledger.records.has('stock:'+season+':Rei'),false);
+ assert.equal(JSON.parse(ledger.records.get('market:'+season+':Rei')).bets.length,2);
+});
+
+test('won and refunded bets that v1 dropped from the history come back once, without paying again',async()=>{
+ const {url}=site({Frieren:{closes:[100]}});
+ const e=env(url,'2026-12-21T15:00:00Z'),ledger=bindLedger(e);
+ for(const m of ['v1','bets-v2'])ledger.records.set('market-migration:'+m,'1');
+ const won={day:'2026-11-02',kind:'bet',betType:'early',amount:95,stake:50,title:'Frieren'},quiz={day:'2026-12-01',kind:'quiz',amount:25};
+ ledger.records.set('market-legacy:'+season+':Rei',JSON.stringify({person:'Rei',cash:700,payouts:[won,quiz]}));
+ ledger.records.set('market:'+season+':Rei',JSON.stringify({person:'Rei',cash:700,pending:[],holdings:{},trades:[],payouts:[quiz]}));
+ const a=(await get(e,'Rei')).body.account;
+ assert.equal(a.cash,700);
+ assert.deepEqual(a.payouts,[won,quiz]);
+ await get(e,'Rei');
+ assert.deepEqual(JSON.parse(ledger.records.get('market:'+season+':Rei')).payouts,[won,quiz]);
 });

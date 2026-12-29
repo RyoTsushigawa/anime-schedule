@@ -49,6 +49,7 @@ test('− down to 0 turns ✓ into ✕, which removes the show from the list', a
   const p = await openPage({ storage: { anilistAccounts: JSON.stringify([{ name: 'Tester', token: 'fixture-only' }]), anilistActive: 'Tester', anilistUser: 'Tester' },
     list: { 1: { status: 'CURRENT', progress: 0 } } });
   p.window.confirm = () => true;
+  p.window.askConfirm = async () => true;
   await p.click(p.$('viewCatchup'));
   const row = [...p.$('list').querySelectorAll('.row')].find(r => r.textContent.includes('Alpha EN'));
   const box = row.querySelector('.ep-stepper'), minus = box.querySelector('[data-step="-1"]'), plus = box.querySelector('[data-step="1"]');

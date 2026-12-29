@@ -8,7 +8,8 @@ export function group({ name, description, permission }, parts) {
 
 	return {
 		data: {
-			name, description,
+			name,
+			description,
 			...(permission ? { default_member_permissions: String(permission) } : {}),
 			options: parts.map(p => ({ type: Opt.Subcommand, name: p.data.name, description: p.data.description, options: p.data.options }))
 		},

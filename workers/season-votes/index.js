@@ -1,8 +1,12 @@
-import {solverOwner,solveWordle} from './wordle-solver.mjs';
+import {dailyProgress} from '../../game-progress.mjs';
+import {solveWordle} from './wordle-solver.mjs';
 import {gameTaler} from '../../game-rewards.mjs';
-import {itemOf,cleanTitle,wearing} from '../../shop-core.mjs';
+import {itemOf,cleanLine,cleanTitle,cleanSaying,rentDays,wearing,SLOTS,RENT,EPITAPH,GIFT_MESSAGE_MAX} from '../../shop-core.mjs';
 import {cleanTypes} from '../../profil-core.mjs';
-import {AWARD_BONUS,AWARD_BONUS_CAP,BET_MIN,BET_MAX,BET_EARLY_MAX,BET_SHOWS,BET_LIMIT,betWindow,betLegOdds,betComboOdds,evaluateBetLeg,betsLockedSum} from '../../boerse-core.mjs';
+export {BuzzerRoom} from './buzzer.js';
+export {BetRoom} from './bets.js';
+export {BoardBox} from './boards.js';
+import {CARRY,AWARD_BONUS,AWARD_BONUS_CAP,BET_MIN,BET_MAX,BET_EARLY_MAX,BET_SHOWS,BET_LIMIT,betWindow,betLegOdds,betComboOdds,evaluateBetLeg,betsLockedSum} from '../../boerse-core.mjs';
 // Cloudflare Worker for Season Preview voting.
 // No browser-supplied member mapping, sheet range or anime row is trusted.
 const OPTIONS = ['Ja','Nein','Vielleicht','Demons','Allein','Wenn Belly dabei ist','Okinawa 3','Default'];
@@ -504,7 +508,7 @@ async function voteEarn(body,env){
 // "Wer ist wer" (wrapped-profiles.json on the site) proves it with their provider login; the helper
 // verifies the MAL session with /me or checks the AniList account). A person without one uses a PIN, set the
 // first time; only a salted SHA-256 is kept ("pin:<person>"), and 5 wrong tries lock it for 15 minutes. The owner
-// can reset a PIN with the site's GitHub key (X-Owner-Key, checked against GitHub). MaRyo's two accounts are
+// (signed in with an account) can reset a PIN. MaRyo's two accounts are
 // two people.
 const ACCOUNT_PERSON={ryotsushigawa:'Ryo',milkyway95:'Marvin'};
 const SHARED_COLUMN={MaRyo:['Marvin','Ryo']};
@@ -626,11 +630,65 @@ const discordSessionSecret=env=>{
  if(!str(env.DISCORD_CLIENT_SECRET))fail(503,'Discord-Anmeldung ist noch nicht eingerichtet.');
  return 'discord-session-v1:'+env.DISCORD_CLIENT_SECRET;
 };
-// from schedule-delays, for the bot: {"ids":{"<discord id>":"<person>"}}; an older list than the saved one is ignored
-async function discordPeopleSave(request,text,env){
+// a request schedule-delays passed on (server to server): signed with DISCORD_LINK_KEY, at most five minutes old
+async function linkSigned(request,text,env,message){
  const key=str(env.DISCORD_LINK_KEY),time=str(request.headers.get('X-Link-Time')),signature=str(request.headers.get('X-Link-Signature'));
  if(key.length<16||!/^\d{13}$/.test(time)||Math.abs(Date.now()-Number(time))>300000||!/^[0-9a-f]{64}$/.test(signature)
-  ||!sameText(signature,await hmacHex(key,time+'.'+text)))fail(403,'Nicht vom Bot.');
+  ||!sameText(signature,await hmacHex(key,time+'.'+text)))fail(403,message);
+ return time;
+}
+// "Anime hinzufügen" on the Plan, passed on by schedule-delays once it has checked the editor code or the owner's key:
+// one new row at the end of the anime list of a Guckplan tab, everyone "Default" but the adder's own vote.
+// { gid, row: { romaji, english, start: "dd.mm.yyyy", wo, tag: "Sa.", time: "18:00" }, vote?: { person, value } }
+const ADD_DAY_TAGS=['Mo.','Di.','Mi.','Do.','Fr.','Sa.','So.'];
+const ADD_WO=new Set(['','C','N','AM','D+','Y','P']);
+const ADD_VOTES=new Set(['Ja','Vielleicht','Nein','Allein']);
+const addNorm=v=>String(v||'').normalize('NFKC').toLowerCase().replace(/[\p{P}\p{S}\s]+/gu,'');
+export function planAddRow(rows,body){
+ const r=body?.row||{};
+ const romaji=cleanSheetCell(r.romaji,200),english=cleanSheetCell(r.english,200)||romaji;
+ if(!romaji||/^[=+\-@]/.test(romaji)||/^[=+\-@]/.test(english))fail(400,'Ungültiger Titel.');
+ if(r.start&&!/^\d{2}\.\d{2}\.\d{4}$/.test(r.start))fail(400,'Ungültiges Startdatum.');
+ if(!ADD_DAY_TAGS.includes(r.tag))fail(400,'Ungültiger Tag.');
+ if(r.time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(r.time))fail(400,'Ungültige Uhrzeit.');
+ if(!ADD_WO.has(str(r.wo)))fail(400,'Ungültiges „Wo“.');
+ const table=locateSheetTable(rows);
+ const known=new Set();
+ for(let i=table.dataStart;i<table.dataEnd;i++)for(const k of ['anime titel','eng anime titel'])if(table.fixedCols[k]!==undefined)known.add(addNorm(rows[i]?.[table.fixedCols[k]]));
+ known.delete('');
+ if(known.has(addNorm(romaji))||known.has(addNorm(english)))fail(409,'„'+romaji+'“ steht schon im Guckplan.');
+ const vote=body.vote;
+ if(vote!==undefined&&(!vote||!ADD_VOTES.has(vote.value)||!table.personCols.some(p=>p.name===str(vote.person))))fail(400,'Ungültige Stimme.');
+ const width=Math.max(table.header.length,...table.personCols.map(p=>p.col+1));
+ const out=Array(width).fill('');
+ const put=(name,value)=>{if(table.fixedCols[name]!==undefined)out[table.fixedCols[name]]=value;};
+ put('anime titel',romaji);put('eng anime titel',english);put('startdatum',str(r.start));put('wo',str(r.wo));put('tag',r.tag);put('uhrzeit',str(r.time));
+ for(const p of table.personCols)out[p.col]=vote&&p.name===str(vote.person)?vote.value:'Default';
+ return {row:out,index:table.dataEnd,inherit:table.dataEnd>table.dataStart,romaji};
+}
+async function planAddSave(request,text,env){
+ await linkSigned(request,text,env,'Nur über den Plan-Helfer.');
+ let body;try{body=JSON.parse(text);}catch{fail(400,'Ungültige Anfrage.');}
+ if(!body||typeof body!=='object'||!/^\d{1,12}$/.test(str(body.gid)))fail(400,'Ungültige Anfrage.');
+ if(!env.SHEET_ID)fail(503,'Google Sheet ist noch nicht konfiguriert.');
+ const token=await googleToken(env),root=encodeURIComponent(env.SHEET_ID);
+ const metadata=await google(root+'?fields=sheets(properties(sheetId,title))',token);
+ const tab=(metadata.sheets||[]).map(s=>s.properties||{}).find(t=>String(t.sheetId)===str(body.gid));
+ if(!tab||!/^Guckplan\s+(winter|frühling|fruehling|frühjahr|spring|sommer|summer|herbst|fall)\s+20\d{2}$/i.test(str(tab.title)))fail(403,'Nur in einen Guckplan-Tab.');
+ const quoted="'"+tab.title.replace(/'/g,"''")+"'";
+ const content=await google(root+'/values/'+encodeURIComponent(quoted+'!A1:AZ2000'),token);
+ const {row,index,inherit,romaji}=planAddRow(content.values||[],body);
+ await google(root+':batchUpdate',token,{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({requests:[{insertDimension:{range:{sheetId:tab.sheetId,dimension:'ROWS',startIndex:index,endIndex:index+1},inheritFromBefore:inherit}}]})});
+ const range=quoted+'!A'+(index+1)+':'+columnName(row.length)+(index+1);
+ // RAW: a title is never read as a formula
+ const written=await google(root+'/values/'+encodeURIComponent(range)+'?valueInputOption=RAW',token,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({range,majorDimension:'ROWS',values:[row]})});
+ if(!written.updatedCells)fail(502,'Google Sheets hat die neue Zeile nicht bestätigt.');
+ return {ok:true,tab:tab.title,row:index+1,title:romaji};
+}
+// from schedule-delays, for the bot: {"ids":{"<discord id>":"<person>"}}; an older list than the saved one is ignored
+async function discordPeopleSave(request,text,env){
+ const time=await linkSigned(request,text,env,'Nicht vom Bot.');
  let body;try{body=JSON.parse(text);}catch{fail(400,'Ungültige Eingabe.');}
  const ids=body?.ids;
  if(!ids||typeof ids!=='object'||Array.isArray(ids)||Object.keys(ids).length>200)fail(400,'Ungültige Zuordnung.');
@@ -721,7 +779,7 @@ async function verifiedPerson(request,env,claimed){
  if(saved.fails||saved.lockedUntil)await store.put(key,JSON.stringify({salt:saved.salt,hash:saved.hash,at:saved.at}));
  return person;
 }
-// the owner (the site's GitHub key, checked with GitHub) resets a forgotten PIN
+// the PC's daily report (tools/weekly-run.mjs) comes with the site's GitHub key, checked with GitHub
 async function ownerKey(request){
  const key=str(request.headers.get('X-Owner-Key'));
  if(!key)fail(401,'Nur mit dem GitHub-Schlüssel der Seite.');
@@ -731,8 +789,15 @@ async function ownerKey(request){
  const ends=Date.parse(String(res.headers.get('github-authentication-token-expiration')||'').replace(' UTC','Z').replace(' ','T'));
  return Number.isFinite(ends)?new Date(ends).toISOString():'';
 }
+// the owner signed in with an account (Discord, AniList or MyAnimeList; never a PIN): the private Wordle solver, PIN resets
+async function ownerLogin(request,env){
+ const who=await loginPerson(request,env);
+ if(!who)fail(401,'Nur für '+BOARD_OWNER+': bitte mit Discord, AniList oder MyAnimeList anmelden.');
+ if(who!==BOARD_OWNER)fail(403,'Das darf nur '+BOARD_OWNER+'.');
+ return who;
+}
 async function pinReset(request,body,env){
- await ownerKey(request);
+ await ownerLogin(request,env);
  const person=str(body.person);
  if(!AWARD_NAME.test(person))fail(400,'Ungültiger Name.');
  await awardsStore(env).delete?.('pin:'+person);
@@ -749,6 +814,7 @@ async function pcRunReport(request,body,env){
  await awardsStore(env).put('pc-run',JSON.stringify(run));
  return {ok:true,run};
 }
+async function ledgerCheckLast(env){try{return JSON.parse(await env.AWARDS?.get('ledger-restore-check')||'null');}catch{return null;}}
 async function pcRunLast(env){try{return JSON.parse(await env.AWARDS?.get('pc-run')||'null');}catch{return null;}}
 // who needs what: AniList (with the account) or a PIN (and whether one is set)
 async function identityInfo(url,env){
@@ -760,7 +826,7 @@ async function identityInfo(url,env){
 // Benachrichtigungen (the bell): what each person wants, the same on all their devices. Only known switches;
 // a missing one keeps its default (notify-core.js NOTIFY_DEFAULTS).
 const NOTIFY_KEYS=new Set(['news','feature','gaps','gapsEarly','dl.draft','dl.jar','dl.bets','dl.awards','dl.preview','dl.boerse',
- 'draftResult','boerse.orders','boerse.halted','boerse.bets','boerse.season','board','awards']);
+ 'draftResult','boerse.orders','boerse.halted','boerse.bets','boerse.season','board','awards','trailer','gift']);
 const NOTIFY_TIMING=new Set(['before','day','both']);
 function cleanNotifyPrefs(value){
  if(!value||typeof value!=='object'||Array.isArray(value))fail(400,'Ungültige Einstellungen.');
@@ -774,8 +840,8 @@ function cleanNotifyPrefs(value){
 // before the points system is one title: it counts as 12 points). Before "Auflösen" only the names of who voted
 // are given out; "meta:<season>" = { revealed: true, revealedAt } then shows everything and closes voting.
 // "ceddl:<season>" = [{ id, name, anime, by, at }]: the Ceddl of the Year candidates, collected over the season.
-const AWARD_CATEGORIES=['best','new','sequel','surprise','finale','action','comedy','romance','drama','fantasy','sliceoflife',
- 'protagonist','supporting','villain','couple','waifu','animation','soundtrack','design','fight','opening','ending','ceddl'];
+const AWARD_CATEGORIES=['best','new','sequel','surprise','disappointment','underdog','finale','worst','action','comedy','romance','drama','fantasy','sliceoflife',
+ 'protagonist','supporting','villain','couple','waifu','husbando','group','animation','soundtrack','voicecast','design','fight','opening','ending','ceddl'];
 const AWARD_PLACES=3,CUSTOM_AWARD_MAX=15,CUSTOM_AWARD_KINDS=['show','char','free'];
 const STOCK_SEASON=/^(Winter|Frühling|Sommer|Herbst) 20\d{2}$/;
 const AWARD_SEASON=/^(?:(Winter|Frühling|Sommer|Herbst)|Jahr) 20\d{2}$/;
@@ -791,8 +857,8 @@ function stockSeason(value){
  return season;
 }
 function awardClosesAt(season){
- if(season.startsWith('Jahr '))return new Date(berlinMonthStart(Number(season.slice(5))+1,1)).toISOString();
- return stockWindow(season).to;
+ // a year closes with its Herbst: January 7 is the last day
+ return stockWindow(season.replace('Jahr','Herbst')).to;
 }
 // Workers KV free plan: few list operations a day. A list of a prefix is kept 2 minutes in this isolate (the
 // ledger's Durable Object handles most reads, so nearly all of them share it); a write or delete through it
@@ -838,15 +904,40 @@ async function awardsState(env,season){
  ballots.sort((a,b)=>a.person.localeCompare(b.person,'de'));
  return {meta,ballots,customCategories};
 }
+// Votes from before the songs were known name only the show. The page sends at Auflösen, for each show with exactly
+// one opening / ending, that song ("OP1 „Song“"); the ones the ballots need stay in meta.songs and are filled in
+// whenever the ballots are read (the stored ballots stay as they were cast). It can only ever be a song of the same show.
+const SONG_PICKS={opening:'OP',ending:'ED'};
+const pickList=v=>Array.isArray(v)?v:v?[v]:[];
+function neededSongs(ballots,sent){
+ const songs={};
+ for(const [id,type] of Object.entries(SONG_PICKS))for(const b of ballots)for(const title of pickList(b.picks[id])){
+  const song=title&&sent?.[id]&&Object.hasOwn(sent[id],title)?str(sent[id][title]):'';
+  if(song.startsWith(type)&&song.length<=500)(songs[id]??={})[title]=title+' – '+song;
+ }
+ return songs;
+}
+function withSongs(ballots,songs){
+ if(!songs)return ballots;
+ return ballots.map(b=>{
+  const picks={...b.picks};
+  for(const [id,names] of Object.entries(songs)){
+   const list=pickList(picks[id]);
+   // the song itself on another place of the same ballot: it can't get points twice
+   if(list.length)picks[id]=list.map(t=>Object.hasOwn(names,t)&&!list.includes(names[t])?names[t]:t);
+  }
+  return {...b,picks};
+ });
+}
 async function awardsGet(url,env){
  const season=awardSeason(url.searchParams.get('season'));
  const {meta,ballots,customCategories}=await awardsState(env,season);
  const revealed=meta.revealed===true;
- // U54: voting closes by itself a week after the next season starts, with the Börse (or Feb 1 for yearly awards); the reveal stays a button
+ // U54: voting closes by itself a week after the next season starts, with the Börse; the reveal stays a button
  const closesAt=awardClosesAt(season);
  return {season,revealed,...(revealed&&{revealedAt:meta.revealedAt}),voters:ballots.map(b=>b.person),closesAt,closed:Date.now()>=Date.parse(closesAt),
   ...(customCategories.length&&{customCategories}),
-  ...(revealed&&{ballots:ballots.map(b=>({person:b.person,picks:b.picks,...(b.skipped?.length&&{skipped:b.skipped})}))})};
+  ...(revealed&&{ballots:withSongs(ballots,meta.songs).map(b=>({person:b.person,picks:b.picks,...(b.skipped?.length&&{skipped:b.skipped})}))})};
 }
 const awardTitle=v=>{const t=str(v);if(t.length>TITLE_MAX||/[<>]/.test(t))fail(400,'Ungültiger Anime-Titel.');return t;};
 async function awardsBallot(body,env,request){
@@ -953,16 +1044,17 @@ function creditWallet(account, payout) {
 }
 async function awardsReveal(body,env){
  const season=awardSeason(body.season),now=Number(env.TEST_NOW)||Date.now();
- const {meta,ballots,customCategories}=await awardsState(env,season);
+ const {meta,ballots:cast,customCategories}=await awardsState(env,season);
  if(meta.revealed)return {ok:true,season,revealed:true};
- if(!ballots.length)fail(409,'Noch hat niemand abgestimmt.');
- await awardsStore(env).put('meta:'+season,JSON.stringify({revealed:true,revealedAt:new Date(now).toISOString()}));
+ if(!cast.length)fail(409,'Noch hat niemand abgestimmt.');
+ const songs=neededSongs(cast,body.songs),ballots=withSongs(cast,songs);
+ await awardsStore(env).put('meta:'+season,JSON.stringify({revealed:true,revealedAt:new Date(now).toISOString(),...(Object.keys(songs).length&&{songs})}));
  const won=awardWinners(ballots,customCategories.map(c=>c.id)),day=berlinDay(now),bonus={};
  const walletSeason=STOCK_SEASON.test(season)?season:earnSeason(now);
  if(walletSeason)for(const b of ballots){
   const hits=[...won].filter(([id,title])=>(Array.isArray(b.picks?.[id])?b.picks[id][0]:b.picks?.[id])===title).length;
   if(!hits)continue;
-  const key='stock:'+walletSeason+':'+b.person,store=awardsStore(env);
+  const key='market:'+walletSeason+':'+b.person,store=awardsStore(env);
   const a=await openAccount(env,key,await store.get(key),b.person),amount=Math.min(AWARD_BONUS_CAP,hits*AWARD_BONUS);
   await store.put(key,JSON.stringify(creditWallet(a,{day,kind:'awards',hits,amount})));
   bonus[b.person]=amount;
@@ -973,8 +1065,8 @@ async function awardsReveal(body,env){
 // Also at Auflösen, for a Börse season: (1) Award-Dividende: Taler per share for everyone holding a main prize
 // winner at the season's close (the shares bought back, kept as collectibles or moved on), long positions only;
 // (2) the Season Club's Prediction Jar is decided: Liebling = Anime der Season, Überraschung = Größte Überraschung,
-// Enttäuschung = your lowest group rating, Geheimtipp = your best-rated show of the less popular half on AniList
-// (both from boerse-prices.json, at least 2 ratings); each hit pays JAR_HIT. Prices unreachable: the Jar waits.
+// Enttäuschung = Größte Enttäuschung, Geheimtipp = Bester Geheimtipp. Nobody voted in one of the last two: your lowest
+// group rating, or your best-rated show of the less popular half on AniList (boerse-prices.json, at least 2 ratings); each hit pays JAR_HIT. Prices unreachable: the Jar waits.
 const AWARD_DIVIDEND={best:2,new:1,sequel:1,surprise:1,finale:1},AWARD_DIVIDEND_CAP=200,JAR_HIT=15;
 function heldAtClose(a){
  if(!a.closed)return {...(a.holdings||{})};
@@ -989,12 +1081,14 @@ function jarAnswers(priced,won){
  const members=shows.map(([,x])=>x.members).filter(n=>n>0).sort((a,b)=>a-b),median=members[Math.floor(members.length/2)]??Infinity;
  const lowest=[...rated].sort((a,b)=>a[1].group-b[1].group||a[0].localeCompare(b[0],'de'))[0];
  const hidden=rated.filter(([,x])=>x.members>0&&x.members<median).sort((a,b)=>b[1].group-a[1].group||a[0].localeCompare(b[0],'de'))[0];
- return {favorite:idOf(won.get('best')),surprise:idOf(won.get('surprise')),disappointment:lowest?Number(lowest[1].id)||null:null,underdog:hidden?Number(hidden[1].id)||null:null};
+ return {favorite:idOf(won.get('best')),surprise:idOf(won.get('surprise')),
+  disappointment:won.has('disappointment')?idOf(won.get('disappointment')):Number(lowest?.[1].id)||null,
+  underdog:won.has('underdog')?idOf(won.get('underdog')):Number(hidden?.[1].id)||null};
 }
 async function awardExtras(env,season,walletSeason,won,day){
  const store=awardsStore(env),pay={};
  const credit=async(person,payout)=>{
-  const key='stock:'+walletSeason+':'+person;
+  const key='market:'+walletSeason+':'+person;
   const a=await openAccount(env,key,await store.get(key),person);
   await store.put(key,JSON.stringify(creditWallet(a,payout)));
   pay[person]=cents((pay[person]||0)+payout.amount);
@@ -1002,7 +1096,7 @@ async function awardExtras(env,season,walletSeason,won,day){
  const dividends={};
  if(STOCK_SEASON.test(season)){
   let cursor;const keys=[];
-  do{const page=await store.list({prefix:'stock:'+season+':',cursor});keys.push(...page.keys.map(k=>k.name));cursor=page.list_complete?undefined:page.cursor;}while(cursor);
+  do{const page=await store.list({prefix:'market:'+season+':',cursor});keys.push(...page.keys.map(k=>k.name));cursor=page.list_complete?undefined:page.cursor;}while(cursor);
   for(const key of keys){
    let a;try{a=JSON.parse(await store.get(key)||'null');}catch{}
    if(!a?.person)continue;
@@ -1032,10 +1126,11 @@ async function awardExtras(env,season,walletSeason,won,day){
 // Daily game rewards, Troddl reviews, Season Club and Season Preview votes go into the active Börse season.
 // Each vote pays 3 Taler the first time a cell is filled (each show once per person, up to 100 shows = 300 Taler).
 const EARN_VOTE=3,EARN_VOTE_CAP=100,EARN_TRODDL=25,EARN_CLUB=30,EARN_ADVENT=10;
+// Participation rewards belong to the actual Berlin calendar season, not the next season's early trading window.
 function earnSeason(now){
- const year=Number(berlinDay(now).slice(0,4)),open=[];
- for(const y of [year-1,year,year+1])for(const name of Object.keys(SEASON_MONTH)){const w=stockWindow(name+' '+y,now);if(w.open)open.push([Date.parse(w.from),name+' '+y]);}
- return open.sort((a,b)=>b[0]-a[0])[0]?.[1]||null;
+ const [year,month]=berlinDay(now).split('-').map(Number);
+ const season=STOCK_ORDER[Math.floor((month-1)/3)]+' '+year;
+ return stockWindow(season,now).open?season:null;
 }
 // Gutschriften: Ryo (BOARD_OWNER) gives Taler with a message ("Frohe Weihnachten"), to one person or everyone
 // trading the season, now or on a date (yearly too, e.g. a birthday). The daily timer (21:30 UTC) pays the dated
@@ -1052,7 +1147,7 @@ async function payGift(env,now,{to,amount,text},day=berlinDay(now)){
  const before=seasonBefore(season);
  const people=to==='*'?[...new Set([...await stockAccounts(env,season),...(before?await stockAccounts(env,before):[])].map(a=>a.person))]:[to];
  for(const person of people){
-  const walletKey='stock:'+season+':'+person;
+  const walletKey='market:'+season+':'+person;
   const account=await openAccount(env,walletKey,await store.get(walletKey),person);
   await store.put(walletKey,JSON.stringify(creditWallet(account,{day,kind:'gift',from:BOARD_OWNER,text,amount})));
  }
@@ -1112,7 +1207,7 @@ async function earnVotes(env,gid,tabTitle,titles,column){
  const people=(SHARED_COLUMN[column]||[column]).filter(person=>AWARD_NAME.test(person));
  const payout={day:berlinDay(now),kind:'vote',amount:fresh.length*EARN_VOTE,count:fresh.length};
  for(const person of people){
-  const walletKey='stock:'+season+':'+person;
+  const walletKey='market:'+season+':'+person;
   const account=await openAccount(env,walletKey,await store.get(walletKey),person);
   await store.put(walletKey,JSON.stringify(creditWallet(account,payout)));
  }
@@ -1127,7 +1222,7 @@ async function creditGame(kind,body,person,env,now){
  const day=berlinDay(now),earned=gameTaler(kind,body);
  const season=earnSeason(now);
  if(!season)fail(409,'Gerade wird an der Börse keine Season gehandelt.');
- const store=awardsStore(env),walletKey='stock:'+season+':'+person;
+ const store=awardsStore(env),walletKey='market:'+season+':'+person;
  const quiz=kind==='quiz', game=kind==='wordle'?'wordle-'+body.level:kind;
  const claimKey=quiz?'quiz-last:'+person:'game-last:'+game+':'+person;
  const [stored,legacyClaim,lastClaim]=await Promise.all([
@@ -1140,7 +1235,7 @@ async function creditGame(kind,body,person,env,now){
  await store.put(walletKey,JSON.stringify(quiz?{...next,lastQuizDay:day}
   :{...next,lastGameDays:{...account.lastGameDays,[game]:day}}));
  await store.put(claimKey,day);
- return {ok:true,person,earned};
+ return {ok:true,person,earned,season};
 }
 // The owner's daily games at their best result, credited by the Worker's daily timer (scheduled below; the
 // owner's choice). A game already claimed today, or no season trading, is skipped (409).
@@ -1158,7 +1253,7 @@ async function creditOwnerGames(env,now){
 // (boerse-prices.json on the site, written daily by tools/boerse-prices.mjs; rules as in boerse-core.mjs).
 // Open from 8 to 24 German time. Everyone starts with 1000 Taler; a trade costs a 1-Taler fee; a sale's money arrives the next day (T+1);
 // selling more than you hold is a short sale, up to 1000 Taler in shorts; a show whose price fell 7 % or more
-// today is halted for the day (circuit breaker). "stock:<season>:<person>" = { person, cash, pending: [{ amount,
+// today is halted for the day (circuit breaker). "market:<season>:<person>" = { person, cash, pending: [{ amount,
 // on }], holdings: { title: shares }, trades: [...] }. Holdings stay private until the season is over; the
 // ranking by value is open to all.
 const STOCK_CASH=1000,STOCK_FEE=1,STOCK_SHORT=1000,STOCK_DAYS=14*86400000;
@@ -1203,7 +1298,7 @@ const accountValue=(a,prices)=>cents((a.cash??STOCK_CASH)+(a.pending||[]).reduce
 //  - otherwise: bought back at the last close minus STOCK_BUYBACK (short positions closed at plus STOCK_BUYBACK).
 // The switch happens the first time the new season is opened after the old one ended; bets of the old season that
 // settle later still pay into the old account (so into the Tresor).
-const STOCK_CARRY=500,STOCK_BUYBACK=0.1,STOCK_ORDER=['Winter','Frühling','Sommer','Herbst'];
+const STOCK_CARRY=CARRY,STOCK_BUYBACK=0.1,STOCK_ORDER=['Winter','Frühling','Sommer','Herbst'];
 function seasonBefore(season){const [n,y]=String(season).split(' '),i=STOCK_ORDER.indexOf(n);return i<0?null:i?STOCK_ORDER[i-1]+' '+y:'Herbst '+(Number(y)-1);}
 function seasonAfter(season){const [n,y]=String(season).split(' '),i=STOCK_ORDER.indexOf(n);return i<0?null:i<3?STOCK_ORDER[i+1]+' '+y:'Winter '+(Number(y)+1);}
 // the shows of a season that are listed in the next one as well (they keep trading)
@@ -1225,11 +1320,11 @@ function closeSeason(account,prices,today,going=new Set()){
  return {...a,cash,holdings:{},orders:[],closed:{day:today,buyback,collectibles,moved,movedValue}};
 }
 const collectValue=a=>cents((a.closed?.collectibles||[]).reduce((n,c)=>n+c.count*c.price,0));
-async function carryIn(env,season,account){
+async function carryIn(env,season,account,namespace='market'){
  if(!account||account.carriedFrom!==undefined)return account;
  const now=Number(env.TEST_NOW)||Date.now(),prev=seasonBefore(season);
  if(!prev||!stockWindow(prev,now).over)return account;
- const store=awardsStore(env),key='stock:'+prev+':'+account.person;
+ const store=awardsStore(env),key=namespace+':'+prev+':'+account.person;
  let old=JSON.parse(await store.get(key)||'null');
  if(!old)return {...account,carriedFrom:null};
  if(!old.closed){
@@ -1246,7 +1341,7 @@ async function carryIn(env,season,account){
 }
 async function openAccount(env,key,raw,person){
  const season=key.split(':')[1];
- return carryIn(env,season,JSON.parse(raw||'null')||newAccount(person));
+ return carryIn(env,season,JSON.parse(raw||'null')||newAccount(person),key.split(':')[0]);
 }
 // the value of an account; once its season is over, as if switched already (the same for everyone, whether or not
 // they opened the next season yet): bought back, collectibles and shares that go on at their last close
@@ -1267,7 +1362,7 @@ async function allTimeCached(env,now){
 }
 async function allTimeBoard(env,now){
  const store=awardsStore(env),rows=new Map(),going=new Map();let cursor;
- do{const page=await store.list({prefix:'stock:',cursor});
+ do{const page=await store.list({prefix:'market:',cursor});
   for(const {name} of page.keys){
    const [,season,person]=name.split(':');if(!STOCK_SEASON.test(season||'')||!person)continue;
    const a=JSON.parse(await store.get(name)||'null');if(!a)continue;
@@ -1287,7 +1382,7 @@ async function allTimeBoard(env,now){
 }
 async function stockAccounts(env,season){
  const store=awardsStore(env),list=[];let cursor;
- do{const page=await store.list({prefix:'stock:'+season+':',cursor});
+ do{const page=await store.list({prefix:'market:'+season+':',cursor});
   for(const key of page.keys){try{const p=JSON.parse(await store.get(key.name)||'null');if(p?.person)list.push(p);}catch{}}
   cursor=page.list_complete?undefined:page.cursor;}while(cursor);
  return list;
@@ -1299,10 +1394,10 @@ async function stocksGet(url,env,now,request){
  // after the season before ended, everyone who played it moves along (with their carry), not only who comes back first
  const prev=seasonBefore(season);
  if(prev&&stockWindow(prev,now).over)for(const old of await stockAccounts(env,prev))
-  if(!stored.some(a=>a.person===old.person)){const a=await carryIn(env,season,newAccount(old.person));await awardsStore(env).put('stock:'+season+':'+a.person,JSON.stringify(a));stored.push(a);}
+  if(!stored.some(a=>a.person===old.person)){const a=await carryIn(env,season,newAccount(old.person));await awardsStore(env).put('market:'+season+':'+a.person,JSON.stringify(a));stored.push(a);}
  // limit orders reached by a new close, Sunday dividends, and due bets are settled now for everyone
  const accounts=await Promise.all(stored.map(async a=>{const carried=await carryIn(env,season,a),r=catchUp(carried,priced,window,today,bw);
-  if(r.changed||carried!==a)await awardsStore(env).put('stock:'+season+':'+a.person,JSON.stringify(r.account));return r.account;}));
+  if(r.changed||carried!==a)await awardsStore(env).put('market:'+season+':'+a.person,JSON.stringify(r.account));return r.account;}));
  const prices=latest(priced),person=str(url.searchParams.get('person'));
  // ranked by trading profit: the account's value minus the start money and the Taler earned outside trading
  // with the split everyone sees: shares at today's close (shorts count negative) and the rest (cash, money due
@@ -1330,7 +1425,7 @@ async function stocksGet(url,env,now,request){
 async function stocksCollect(body,env,now,request){
  const season=stockSeason(body.season),title=awardTitle(body.title),person=await verifiedPerson(request,env,body.person);
  if(!stockWindow(season,now).open)fail(409,'Für diese Season wird gerade nicht gehandelt.');
- const store=awardsStore(env),key='stock:'+season+':'+person;
+ const store=awardsStore(env),key='market:'+season+':'+person;
  const a=await openAccount(env,key,await store.get(key),person);
  if(body.on&&!((a.holdings||{})[title]>0))fail(400,'Sammlerstücke gehen nur mit Aktien, die du hältst.');
  const collect=new Set(a.collect||[]);if(body.on)collect.add(title);else collect.delete(title);
@@ -1345,7 +1440,7 @@ async function stocksSellAll(body,env,now,request){
  if(!window.open)fail(409,'Für diese Season wird gerade nicht gehandelt.');
  if(!marketOpen(now))fail(409,'Die Börse ist geschlossen: gehandelt wird von 8 bis 24 Uhr.');
  const priced=await stockPrices(env,season),today=berlinDay(now),prices=latest(priced);
- const store=awardsStore(env),key='stock:'+season+':'+person;
+ const store=awardsStore(env),key='market:'+season+':'+person;
  let {account:a}=catchUp(await openAccount(env,key,await store.get(key),person),priced,window,today,betWindow(season,now));
  const keep=new Set(a.collect||[]),sold=[],skipped=[];
  for(const [title,count] of Object.entries(a.holdings||{})){
@@ -1516,7 +1611,7 @@ async function stocksTrade(body,env,now,request){
  const priced=await stockPrices(env,season),show=priced.shows?.[title];
  if(!show?.closes?.length)fail(400,'Diese Serie wird nicht gehandelt.');
  const today=berlinDay(now),price=show.closes[show.closes.length-1];
- const store=awardsStore(env),key='stock:'+season+':'+person,bw=betWindow(season,now);
+ const store=awardsStore(env),key='market:'+season+':'+person,bw=betWindow(season,now);
  const {account:a}=catchUp(await openAccount(env,key,await store.get(key),person),priced,window,today,bw);
  // halted (circuit breaker): only selling shares you own, and it doesn't push the next close
  const halt=show.halted===today;
@@ -1542,7 +1637,7 @@ async function stocksFlow(url,env){
 // a limit order: placed any time while the season is traded (also outside opening hours), at most 10 open
 async function stocksOrder(body,env,now,request,cancel){
  const season=stockSeason(body.season),person=await verifiedPerson(request,env,body.person);
- const store=awardsStore(env),key='stock:'+season+':'+person,today=berlinDay(now),window=stockWindow(season,now),bw=betWindow(season,now);
+ const store=awardsStore(env),key='market:'+season+':'+person,today=berlinDay(now),window=stockWindow(season,now),bw=betWindow(season,now);
  const priced=await stockPrices(env,season);
  let {account:a}=catchUp(await openAccount(env,key,await store.get(key),person),priced,window,today,bw);
  if(cancel){
@@ -1574,7 +1669,7 @@ async function stocksBet(body,env,now,request){
  if(type==='daily')fail(410,'Tages-Wetten gibt es nicht mehr.');
  if(type!=='score')fail(400,'Unbekannte Wettart.');
  if(!Number.isInteger(stake)||stake<BET_MIN)fail(400,'Mindesteinsatz sind '+BET_MIN+' Taler.');
- const today=berlinDay(now),window=stockWindow(season,now),bw=betWindow(season,now),store=awardsStore(env),key='stock:'+season+':'+person;
+ const today=berlinDay(now),window=stockWindow(season,now),bw=betWindow(season,now),store=awardsStore(env),key='market:'+season+':'+person;
  const priced=await stockPrices(env,season).catch(()=>({days:[],shows:{}}));
  let {account:a}=catchUp(await openAccount(env,key,await store.get(key),person),priced,window,today,bw);
  a=settled(a,today);
@@ -1665,7 +1760,7 @@ async function adventGet(url,env,now){
 async function creditAdvent(env,now,person,door){
  const season=earnSeason(now),store=awardsStore(env);
  if(!season||!door)return 0;
- const walletKey='stock:'+season+':'+person;
+ const walletKey='market:'+season+':'+person;
  const account=await openAccount(env,walletKey,await store.get(walletKey),person);
  await store.put(walletKey,JSON.stringify(creditWallet(account,{day:berlinDay(now),kind:'advent',door,amount:EARN_ADVENT})));
  return EARN_ADVENT;
@@ -1794,7 +1889,7 @@ async function troddlSave(body,env,request,now,remove){
  let earned=0;
  const activeSeason=earnSeason(now),receiptKey='earntroddl:'+person+':'+mediaId;
  if(activeSeason&&!(await awardsStore(env).get(receiptKey))){
-  const walletKey='stock:'+activeSeason+':'+person;
+  const walletKey='market:'+activeSeason+':'+person;
   const account=await openAccount(env,walletKey,await awardsStore(env).get(walletKey),person);
   await awardsStore(env).put(walletKey,JSON.stringify(creditWallet(account,{day:berlinDay(now),kind:'troddl',title:title.slice(0,80),amount:EARN_TRODDL})));
   await awardsStore(env).put(receiptKey,berlinDay(now));
@@ -1998,7 +2093,7 @@ async function clubWrite(body,request,env,now){
  const eligible=kind==='jar';
  const activeSeason=earnSeason(now),receiptKey='earnclub:'+kind+':'+season+':'+person;
  if(eligible&&activeSeason&&!(await awardsStore(env).get(receiptKey))){
-  const walletKey='stock:'+activeSeason+':'+person;
+  const walletKey='market:'+activeSeason+':'+person;
   const account=await openAccount(env,walletKey,await awardsStore(env).get(walletKey),person);
   await awardsStore(env).put(walletKey,JSON.stringify(creditWallet(account,{day:berlinDay(now),kind:'club_'+kind,season,amount:EARN_CLUB})));
   await awardsStore(env).put(receiptKey,berlinDay(now));
@@ -2055,7 +2150,7 @@ async function draftWrite(body,env,now,season,person,catalog){
  let earned=0;
  const activeSeason=earnSeason(now),receiptKey='earnclub:draft:'+season+':'+person;
  if(first&&activeSeason&&!(await awardsStore(env).get(receiptKey))){
-  const walletKey='stock:'+activeSeason+':'+person;
+  const walletKey='market:'+activeSeason+':'+person;
   const account=await openAccount(env,walletKey,await awardsStore(env).get(walletKey),person);
   await awardsStore(env).put(walletKey,JSON.stringify(creditWallet(account,{day:berlinDay(now),kind:'club_draft',season,amount:EARN_CLUB})));
   await awardsStore(env).put(receiptKey,berlinDay(now));
@@ -2153,6 +2248,134 @@ async function boardDelete(body,request,env){
  return {ok:true};
 }
 
+// Jeopardy "Fragen von euch" (jeopardy.html#fragen): up to two secret questions per person, one record each
+// ("jeoq:Name"). Everyone reads only their own and who has sent some; all of them go only to the owner's running game.
+// A question opened there is used up; one nobody opened stays for the next evening.
+const JEOQ_MAX=2;
+async function jeopardyQuestions(env){
+ const store=awardsStore(env),{keys}=await store.list({prefix:'jeoq:'});
+ return (await Promise.all(keys.map(async({name})=>JSON.parse(await store.get(name)||'[]').map(x=>({...x,by:name.slice(5)}))))).flat();
+}
+async function jeopardyMine(url,env,request){
+ const person=await verifiedPerson(request,env,url.searchParams.get('person')),counts={},mine=[];
+ for(const {by,q,a,guess,funny} of await jeopardyQuestions(env)){counts[by]=(counts[by]||0)+1;if(by===person)mine.push({q,a,...(guess&&{guess}),...(funny&&{funny})});}
+ return {person,mine,counts};
+}
+async function jeopardySave(body,request,env){
+ const person=await verifiedPerson(request,env,body.person);
+ if(!Array.isArray(body.questions)||body.questions.length>JEOQ_MAX)fail(400,'Höchstens '+JEOQ_MAX+' Fragen.');
+ const list=body.questions.map(x=>({id:crypto.randomUUID(),q:str(x?.q),a:str(x?.a),...(x?.guess===true?{guess:true}:x?.funny===true&&{funny:true})}));
+ if(list.some(x=>!x.q||!x.a&&!x.funny))fail(400,'Zu jeder Frage gehört eine Antwort.');
+ if(list.some(x=>x.guess&&!/^-?[\d.,]*\d$/.test(x.a)))fail(400,'Die Antwort einer Schätzfrage ist nur eine Zahl.');
+ if(list.some(x=>x.q.length>300||x.a.length>200))fail(400,'Zu lang: höchstens 300 Zeichen für die Frage, 200 für die Antwort.');
+ const store=awardsStore(env);
+ if(list.length)await store.put('jeoq:'+person,JSON.stringify(list));
+ else await store.delete('jeoq:'+person);
+ return {ok:true,saved:list.length};
+}
+// The Wanderpokal: every Jeopardy the owner gave it for, oldest first; the last one holds it. The same game again
+// replaces its entry, without names it is taken back (one record, "jeopardy-cups").
+const jeopardyCups=async env=>JSON.parse(await awardsStore(env).get('jeopardy-cups')||'[]');
+async function jeopardyCup(body,env,now){
+ const id=str(body.id),names=Array.isArray(body.names)?body.names.map(str):[],points=Math.round(Number(body.points))||0;
+ if(!/^[\w-]{1,60}$/.test(id)||names.length>12||names.some(n=>!n||n.length>60))fail(400,'Ungültige Anfrage.');
+ const list=await jeopardyCups(env),old=list.find(x=>x.id===id),rest=list.filter(x=>x.id!==id);
+ const cups=names.length?[...rest,{id,at:old?.at||new Date(now).toISOString(),names,points,title:str(body.title).slice(0,120)}].sort((a,b)=>a.at.localeCompare(b.at)).slice(-100):rest;
+ await awardsStore(env).put('jeopardy-cups',JSON.stringify(cups));
+ return {ok:true,cups};
+}
+async function jeopardyDone(body,env){
+ const store=awardsStore(env),id=str(body.id),found=(await jeopardyQuestions(env)).find(x=>x.id===id);
+ if(!found)return {ok:true};
+ const left=JSON.parse(await store.get('jeoq:'+found.by)).filter(x=>x.id!==id);
+ if(left.length)await store.put('jeoq:'+found.by,JSON.stringify(left));
+ else await store.delete('jeoq:'+found.by);
+ return {ok:true};
+}
+
+// Strichliste (strichliste.html and the bot's /strich): the group counts any nonsense together. One record:
+// [{name, off, strokes: [{id, by, day, u}]}]; by = person or Discord name, u = the Discord ID of someone without a
+// linked person (never sent out). Everyone adds entries and strokes; off = taken off by BOARD_OWNER, only he brings it back.
+// Refusals are 409: the bot reads a 403 as "wrong key".
+// shortcut: all in one record (2 MB, about 20,000 strokes); split it by year when it gets near that
+const TALLY_MAX=200;
+const tallyName=raw=>{
+ const name=str(raw).replace(/[<>]/g,'').replace(/\s+/g,' ').trim();
+ if(!name||name.length>80||/https?:|www\.|discord\.gg|\]\(|@(everyone|here)/i.test(name))fail(400,'Höchstens 80 Zeichen, ohne Links und ohne @everyone/@here.');
+ return name;
+};
+const tallyLoad=async env=>JSON.parse(await awardsStore(env).get('strichliste')||'[]');
+const tallyPublic=items=>({items:items.filter(x=>!x.off).map(x=>({name:x.name,strokes:x.strokes.map(({id,by,day})=>({id,by,day}))})),owner:BOARD_OWNER});
+// who: {person, user, name, admin}; person is confirmed by a login, or by the bot's signed Discord ID
+async function tallyDo(op,body,who,env,now){
+ const items=await tallyLoad(env),find=name=>items.find(x=>x.name.toLowerCase()===name.toLowerCase());
+ const owner=who.person===BOARD_OWNER;
+ let done;
+ if(op==='add'){
+  const name=tallyName(body.was),id=str(body.id)||crypto.randomUUID();
+  if(!/^[\w-]{1,40}$/.test(id))fail(400,'Ungültiger Strich.');
+  let item=find(name);
+  if(item?.off&&!owner)fail(409,'Das hat '+BOARD_OWNER+' von der Strichliste genommen.');
+  if(!item){
+   if(items.filter(x=>!x.off).length>=TALLY_MAX)fail(409,'Mehr als '+TALLY_MAX+' verschiedene Sachen passen nicht auf die Liste.');
+   items.push(item={name,strokes:[]});
+  }
+  delete item.off;
+  if(!item.strokes.some(s=>s.id===id))item.strokes.push({id,by:who.person||who.name,day:berlinDay(now),...(!who.person&&{u:who.user})});
+  done={name:item.name,id};
+ }else if(op==='undo'){
+  const id=str(body.id),item=items.find(x=>x.strokes.some(s=>s.id===id));
+  if(!item)fail(409,'Dieser Strich ist schon weg.');
+  const s=item.strokes.find(x=>x.id===id);
+  if(!owner&&!who.admin&&!(s.u?s.u===who.user:who.person&&s.by===who.person))fail(409,'Zurücknehmen kann ihn nur, wer ihn gemacht hat, oder ein Admin.');
+  item.strokes=item.strokes.filter(x=>x!==s);
+  // an entry without strokes leaves the list, which is also how a typo goes away
+  if(!item.strokes.length&&!item.off)items.splice(items.indexOf(item),1);
+  done={name:item.name};
+ }else if(op==='remove'){
+  if(!owner)fail(409,'Einen ganzen Eintrag löschen kann nur '+BOARD_OWNER+'.');
+  const item=find(str(body.was));
+  if(!item||item.off)fail(409,'Das steht nicht auf der Liste.');
+  item.off=true;
+  done={name:item.name};
+ }else fail(400,'Ungültige Anfrage.');
+ await awardsStore(env).put('strichliste',JSON.stringify(items));
+ return {ok:true,...done,...tallyPublic(items)};
+}
+// what the bot counted by itself before the list moved here (8.24 to 8.26); sent again, nothing counts twice
+async function tallyImport(list,env){
+ if(!Array.isArray(list)||list.length>1000)fail(400,'Ungültige Strichliste.');
+ const items=await tallyLoad(env),{ids}=await discordPeople(env),known=new Set(items.flatMap(x=>x.strokes.map(s=>s.id)));
+ for(const raw of list){
+  const name=tallyName(raw?.name),strokes=Array.isArray(raw.strokes)?raw.strokes:[];
+  let item=items.find(x=>x.name.toLowerCase()===name.toLowerCase());
+  if(!item)items.push(item={name,...(raw.off===true&&{off:true}),strokes:[]});
+  for(const s of strokes){
+   const id=str(s?.id),user=str(s?.by),day=str(s?.day);
+   if(!/^\d{5,25}$/.test(id)||!/^\d{5,25}$/.test(user)||!ANN_DAY.test(day))fail(400,'Ungültiger Strich.');
+   if(known.has(id))continue;
+   known.add(id);
+   const person=tallyPerson(ids,user);
+   item.strokes.push({id,by:person||'Discord',day,...(!person&&{u:user})});
+  }
+ }
+ await awardsStore(env).put('strichliste',JSON.stringify(items));
+ return {ok:true,...tallyPublic(items)};
+}
+const tallyPerson=(ids,user)=>user===DISCORD_RYO?'Ryo':discordPersonOf(ids[user],user);
+// from schedule-delays, for the bot: {op, was, id, list, by: {user, name, admin}}
+async function tallyBot(request,text,env,now){
+ await linkSigned(request,text,env,'Nicht vom Bot.');
+ let body;try{body=JSON.parse(text);}catch{fail(400,'Ungültige Eingabe.');}
+ if(!body||typeof body!=='object')fail(400,'Ungültige Eingabe.');
+ if(body.op==='list')return tallyPublic(await tallyLoad(env));
+ if(body.op==='import')return tallyImport(body.list,env);
+ const user=str(body.by?.user);
+ if(!/^\d{5,25}$/.test(user))fail(400,'Ungültige Eingabe.');
+ const person=tallyPerson((await discordPeople(env)).ids,user);
+ return tallyDo(body.op,body,{person,user,name:str(body.by.name).replace(/[<>]/g,'').slice(0,40)||'Discord',admin:body.by.admin===true},env,now);
+}
+
 // Profile (profil.html): what a person picks for their own card: a title (one of the site's list, by id), one line
 // about themselves, a favourite of the season (a show title) and a colour from the palette. One storage record per
 // person ("profile:Name"), the choice in its metadata, so one list read gives all cards and two people saving at
@@ -2243,13 +2466,15 @@ async function tarotPost(body,request,env,now){
 }
 
 // Taler-Shop (shop.html): its own balance, apart from the Börse: everything earned by taking part, over all seasons
-// (each season wallet's "earned"), minus what was bought. "shop:Name" = { owned: [ids], spent, wish: { frame, title,
-// gradient } }; what is worn travels in its metadata, so one list read gives every card. Ryo (BOARD_OWNER) can remove
-// a custom title that does not fit.
+// (each season wallet's "earned"), minus what was bought. "shop:Name" = { owned: [ids], spent, wish: { frame, name, bg,
+// sticker, title }, gifts: [{ item, from, text, at }], sound }; what is worn travels in its metadata, so one list read gives
+// every card. Ryo (BOARD_OWNER) can remove a custom title that does not fit, and a rented day or an epitaph (the Taler go
+// back). "buzzsound:Name" = the WAV of an own buzzer sound, "bocchi" = [{ day, person, text }], "epitaphs" = { "Season|Title":
+// { person, text } }.
 async function shopEarned(env,person){
  const store=awardsStore(env),keys=[];let cursor;
  do{
-  const page=await store.list({prefix:'stock:',...(cursor&&{cursor})});
+  const page=await store.list({prefix:'market:',...(cursor&&{cursor})});
   for(const k of page.keys||[])if(k.name.endsWith(':'+person))keys.push(k.name);
   cursor=page.list_complete?null:page.cursor;
  }while(cursor);
@@ -2260,11 +2485,47 @@ async function shopEarned(env,person){
 async function shopState(env,person){
  const saved=JSON.parse(await awardsStore(env).get('shop:'+person)||'null')||{};
  const owned=Array.isArray(saved.owned)?saved.owned.filter(id=>itemOf(id)):[];
- return {owned,spent:Number(saved.spent)||0,wish:saved.wish||{}};
+ return {owned,spent:Number(saved.spent)||0,wish:saved.wish||{},gifts:saved.gifts||[],sound:saved.sound||''};
 }
 async function shopView(env,person){
- const [earned,state]=await Promise.all([shopEarned(env,person),shopState(env,person)]);
- return {person,earned,spent:state.spent,balance:cents(earned-state.spent),owned:state.owned,wearing:wearing(state.owned,state.wish)};
+ const [earned,state,rented]=await Promise.all([shopEarned(env,person),shopState(env,person),shopRented(env)]);
+ return {person,earned,spent:state.spent,balance:cents(earned-state.spent),owned:state.owned,wearing:wearing(state.owned,state.wish),
+  sound:state.sound,rented};
+}
+// everyone who can sign in, so who a gift can go to
+async function shopPeople(env){
+ return [...new Set([...(await accountPeople(env)).values(),...await pinPeople(env)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'de'));
+}
+// the rented days of the bot's status from today on
+async function shopRented(env){
+ const today=berlinDay(Number(env.TEST_NOW)||Date.now());
+ return JSON.parse(await awardsStore(env).get('bocchi')||'[]').filter(r=>r.day>=today);
+}
+const shopEpitaphs=async env=>JSON.parse(await awardsStore(env).get('epitaphs')||'{}');
+// the state after paying, or 409
+async function shopPaid(env,person,state,price){
+ const left=await shopEarned(env,person)-state.spent;
+ if(left<price)fail(409,'Nicht genug Taler: '+Math.floor(left)+' von '+price+'.');
+ return {...state,spent:cents(state.spent+price)};
+}
+async function shopRefund(env,person,price){
+ const state=await shopState(env,person);
+ await shopSave(env,person,{...state,spent:Math.max(0,cents(state.spent-price))});
+}
+// the own buzzer sound: the page sends a mono WAV of at most 3 seconds (shop-sound.mjs), wav null goes back to the usual one
+const SOUND_MAX_BYTES=140000;
+async function shopSoundPost(body,request,env){
+ const person=await verifiedPerson(request,env,body.person),state=await shopState(env,person),store=awardsStore(env);
+ if(!state.owned.includes('buzzer'))fail(403,'Erst den eigenen Buzzer-Ton kaufen.');
+ if(body.wav===null)await store.delete('buzzsound:'+person);
+ else{
+  let bytes;try{bytes=Uint8Array.from(atob(str(body.wav)),c=>c.charCodeAt(0));}catch{fail(400,'Ungültiger Ton.');}
+  const mark=at=>String.fromCharCode(...bytes.subarray(at,at+4));
+  if(bytes.length<100||bytes.length>SOUND_MAX_BYTES||mark(0)!=='RIFF'||mark(8)!=='WAVE')fail(400,'Ungültiger Ton.');
+  await store.put('buzzsound:'+person,bytes);
+ }
+ await shopSave(env,person,{...state,sound:body.wav===null?'':new Date(Number(env.TEST_NOW)||Date.now()).toISOString()});
+ return {ok:true,...await shopView(env,person)};
 }
 async function shopSave(env,person,state){
  await awardsStore(env).put('shop:'+person,JSON.stringify(state),{metadata:wearing(state.owned,state.wish)});
@@ -2284,17 +2545,18 @@ async function shopPost(body,request,env){
   const item=itemOf(str(body.item));
   if(!item)fail(400,'Das gibt es im Shop nicht.');
   if(state.owned.includes(item.id))fail(409,'Schon gekauft.');
-  const earned=await shopEarned(env,person);
-  if(earned-state.spent<item.price)fail(409,'Nicht genug Taler: '+Math.floor(earned-state.spent)+' von '+item.price+'.');
-  const next={...state,owned:[...state.owned,item.id],spent:cents(state.spent+item.price),
-   wish:{...state.wish,...(item.kind==='frame'&&{frame:item.id}),...(item.kind==='name'&&{gradient:true})}};
+  const next={...await shopPaid(env,person,state,item.price),owned:[...state.owned,item.id],
+   wish:{...state.wish,...(SLOTS.includes(item.kind)&&{[item.kind]:item.id})}};
   await shopSave(env,person,next);
   return {ok:true,...await shopView(env,person)};
  }
  if(body.action==='wear'){
   const wish={...state.wish};
-  if('frame' in body){const f=body.frame===null?null:str(body.frame);if(f&&!state.owned.includes(f))fail(403,'Diesen Rahmen hast du nicht.');wish.frame=f;}
-  if('gradient' in body)wish.gradient=!!body.gradient;
+  for(const kind of SLOTS)if(kind in body){
+   const id=body[kind]===null?null:str(body[kind]);
+   if(id!==null&&(itemOf(id)?.kind!==kind||!state.owned.includes(id)))fail(403,'Das hast du nicht gekauft.');
+   wish[kind]=id;
+  }
   if('title' in body){
    if(!state.owned.includes('title'))fail(403,'Erst den eigenen Titel kaufen.');
    if(body.title===null||body.title==='')wish.title=null;
@@ -2302,6 +2564,59 @@ async function shopPost(body,request,env){
   }
   await shopSave(env,person,{...state,wish});
   return {ok:true,...await shopView(env,person)};
+ }
+ const now=Number(env.TEST_NOW)||Date.now(),store=awardsStore(env);
+ // a gift: the giver pays, the other person owns it and puts it on themselves
+ if(body.action==='gift'){
+  const item=itemOf(str(body.item)),to=str(body.to),text=str(body.text)?cleanLine(body.text,GIFT_MESSAGE_MAX):'';
+  if(!item)fail(400,'Das gibt es im Shop nicht.');
+  if(text===null)fail(400,'Nachricht: höchstens '+GIFT_MESSAGE_MAX+' Zeichen, ohne < und >.');
+  if(to===person)fail(400,'Für dich selbst geht das über „Kaufen“.');
+  if(!(await shopPeople(env)).includes(to))fail(400,'Diese Person gibt es hier nicht.');
+  const other=await shopState(env,to);
+  if(other.owned.includes(item.id))fail(409,to+' hat das schon.');
+  await shopSave(env,person,await shopPaid(env,person,state,item.price));
+  await shopSave(env,to,{...other,owned:[...other.owned,item.id],
+   gifts:[{item:item.id,from:person,text,at:new Date(now).toISOString()},...other.gifts].slice(0,20)});
+  return {ok:true,...await shopView(env,person)};
+ }
+ // one day of the bot's status
+ if(body.action==='rent'){
+  const day=str(body.day),text=cleanSaying(body.text),rented=await shopRented(env);
+  if(!rentDays(berlinDay(now)).includes(day))fail(400,'Bitte einen Tag von morgen bis in '+RENT.days+' Tagen wählen.');
+  if(!text)fail(400,'Spruch: höchstens '+RENT.max+' Zeichen, ohne Links und @everyone.');
+  if(rented.some(r=>r.day===day))fail(409,'Der Tag ist schon vergeben.');
+  await shopSave(env,person,await shopPaid(env,person,state,RENT.price));
+  await store.put('bocchi',JSON.stringify([...rented,{day,person,text}].sort((a,b)=>a.day.localeCompare(b.day))));
+  return {ok:true,...await shopView(env,person)};
+ }
+ // the words on a grave: the first ones stay
+ // shortcut: any season and title is taken, the helper doesn't know the graves; check the Chronicle if someone misuses it
+ if(body.action==='epitaph'){
+  const grave=cleanLine(body.grave,300),text=cleanLine(body.text,EPITAPH.max),all=await shopEpitaphs(env);
+  if(!grave?.includes('|'))fail(400,'Welches Grab?');
+  if(!text)fail(400,'Grabrede: höchstens '+EPITAPH.max+' Zeichen, ohne < und >.');
+  if(Object.hasOwn(all,grave))fail(409,all[grave].person+' hat hier schon gesprochen.');
+  await shopSave(env,person,await shopPaid(env,person,state,EPITAPH.price));
+  const epitaphs={...all,[grave]:{person,text}};
+  await store.put('epitaphs',JSON.stringify(epitaphs));
+  return {ok:true,epitaphs};
+ }
+ if(body.action==='rent-clear'||body.action==='epitaph-clear'){
+  if(person!==BOARD_OWNER)fail(403,'Das kann nur '+BOARD_OWNER+' entfernen.');
+  if(body.action==='rent-clear'){
+   const rented=await shopRented(env),gone=rented.find(r=>r.day===str(body.day));
+   if(!gone)fail(404,'Der Tag ist nicht vergeben.');
+   await store.put('bocchi',JSON.stringify(rented.filter(r=>r!==gone)));
+   await shopRefund(env,gone.person,RENT.price);
+   return {ok:true,...await shopView(env,person)};
+  }
+  const epitaphs=await shopEpitaphs(env),grave=str(body.grave);
+  if(!Object.hasOwn(epitaphs,grave))fail(404,'Hier hat noch niemand gesprochen.');
+  const {person:speaker}=epitaphs[grave];delete epitaphs[grave];
+  await store.put('epitaphs',JSON.stringify(epitaphs));
+  await shopRefund(env,speaker,EPITAPH.price);
+  return {ok:true,epitaphs};
  }
  fail(400,'Unbekannte Aktion.');
 }
@@ -2390,14 +2705,39 @@ async function scoutNuLiga(request,env,cors){
  return new Response(body,{status:200,headers:{...cors,'Cache-Control':'no-store',
   'Content-Type':expectPdf?'application/pdf':'text/html; charset=utf-8'}});
 }
+// A picture behind a link for a Jeopardy board (the page itself may not read other sites). Nothing is kept here.
+// The sign-in was checked in the ledger; the fetch stays outside, where a slow site holds nobody up.
+const IMAGE_MAX_BYTES=20e6;
+async function jeopardyImage(request,cors){
+ try{
+  let url;try{url=new URL(new URL(request.url).searchParams.get('url'));}catch{}
+  if(!/^https?:$/.test(url?.protocol)||url.username||url.password)fail(400,'Das ist kein Link zu einem Bild.');
+  let res;
+  try{res=await fetch(url,{signal:AbortSignal.timeout(20000),headers:{'User-Agent':'Mozilla/5.0 (compatible; board-pictures)',Accept:'image/*'}});}
+  catch{fail(502,'Der Link antwortet nicht.');}
+  if(!res.ok)fail(502,'Die Seite gibt das Bild nicht her (Fehler '+res.status+'). Kopier das Bild selbst und füge es ein.');
+  const type=(res.headers.get('Content-Type')||'').split(';')[0].trim().toLowerCase();
+  if(!/^image\/[\w.+-]+$/.test(type))fail(415,'Hinter dem Link steckt kein Bild. Rechtsklick auf das Bild, dann „Bildadresse kopieren“.');
+  if(Number(res.headers.get('Content-Length'))>IMAGE_MAX_BYTES)fail(413,'Das Bild ist zu groß (höchstens 20 MB).');
+  return new Response(res.body,{headers:{...cors,'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox"}});
+ }catch(error){return json({error:error?.status?error.message:'Das Bild konnte nicht geladen werden.'},error?.status||500,cors);}
+}
 const handler = {
  async fetch(request,env){
   // a tarot picture: loaded by an <img>, which sends no Origin; public, cached by its version (?v=)
   const at=new URL(request.url);
   if(request.method==='GET'&&at.pathname.replace(/\/$/,'')==='/tarot/image')return tarotImage(at.searchParams.get('p'),env);
   // the bot's Discord list, passed on by schedule-delays (server to server, no Origin; its signature is the check)
+  if(request.method==='POST'&&at.pathname.replace(/\/$/,'')==='/plan/add'){
+   try{const text=await request.text();if(text.length>4000)fail(413,'Anfrage zu groß.');return json(await planAddSave(request,text,env));}
+   catch(e){return json({error:e.status?e.message:'Fehler.'},e.status||500);}
+  }
   if(request.method==='POST'&&at.pathname.replace(/\/$/,'')==='/discord/people'){
    try{const text=await request.text();if(text.length>20000)fail(413,'Anfrage zu groß.');return json(await discordPeopleSave(request,text,env));}
+   catch(e){return json({error:e.status?e.message:'Fehler.'},e.status||500);}
+  }
+  if(request.method==='POST'&&at.pathname.replace(/\/$/,'')==='/strichliste/bot'){
+   try{const text=await request.text();if(text.length>1e6)fail(413,'Anfrage zu groß.');return json(await tallyBot(request,text,env,Number(env.TEST_NOW)||Date.now()));}
    catch(e){return json({error:e.status?e.message:'Fehler.'},e.status||500);}
   }
   const origin=request.headers.get('Origin')||'';
@@ -2407,13 +2747,13 @@ const handler = {
   const path=new URL(request.url).pathname.replace(/\/$/,'');
   try{
    if((path==='/wordle-solver/access'&&request.method==='GET')||(path==='/wordle-solver/solve'&&request.method==='POST')){
-    await solverOwner(request);
+    await ownerLogin(request,env);
     if(request.method==='GET')return json({ok:true},200,cors);
     const raw=await request.text();if(raw.length>8192)fail(413,'Anfrage zu groß.');
     let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Eingabe.');}
     return json(await solveWordle(body,env),200,cors);
    }
-   if(request.method==='GET'&&path==='/health')return json({ok:true,pcRun:await pcRunLast(env)},200,cors);
+   if(request.method==='GET'&&path==='/health')return json({ok:true,pcRun:await pcRunLast(env),ledgerCheck:await ledgerCheckLast(env)},200,cors);
    if(request.method==='GET'&&path==='/source-health')return json(await checkAniWorld(env),200,cors);
    if(request.method==='GET'&&path==='/scout/nuliga')return await scoutNuLiga(request,env,cors);
    if(request.method==='GET'&&path==='/club'){
@@ -2443,7 +2783,8 @@ const handler = {
     await authorized(request,env);
     const person=await verifiedPerson(request,env,new URL(request.url).searchParams.get('person'));
     let prefs=null;try{prefs=JSON.parse(await awardsStore(env).get('notify:'+person)||'null');}catch{}
-    return json({person,prefs},200,cors);
+    // the bell asks this first on every visit: gifts from the Taler-Shop come along
+    return json({person,prefs,gifts:(await shopState(env,person)).gifts.slice(0,5)},200,cors);
    }
    if(request.method==='POST'&&path==='/notify-prefs'){
     const raw=await request.text();if(raw.length>4096)fail(413,'Anfrage zu groß.');
@@ -2483,10 +2824,41 @@ const handler = {
     return json(path==='/board'?await boardPost(body,request,env,Number(env.TEST_NOW)||Date.now()):await boardDelete(body,request,env),200,cors);
    }
 
+   if(request.method==='GET'&&path==='/strichliste'){
+    await authorized(request,env);
+    return json(tallyPublic(await tallyLoad(env)),200,cors);
+   }
+   if(request.method==='POST'&&path==='/strichliste'){
+    const raw=await request.text();if(raw.length>4096)fail(413,'Anfrage zu groß.');
+    await authorized(request,env);
+    let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
+    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
+    const person=await verifiedPerson(request,env,body.person);
+    return json(await tallyDo(str(body.op),{was:body.was,...(body.op==='undo'&&{id:body.id})},{person},env,Number(env.TEST_NOW)||Date.now()),200,cors);
+   }
+
+   if((path==='/jeopardy/image'||path==='/jeopardy/picture')&&request.method==='GET'){await authorized(request,env);return json({ok:true},200,cors);}
+   if(path==='/jeopardy/questions/board'&&request.method==='GET'){
+    await ownerLogin(request,env);
+    return json({questions:await jeopardyQuestions(env)},200,cors);
+   }
+   if(path==='/jeopardy/questions'&&request.method==='GET'){
+    await authorized(request,env);
+    return json(await jeopardyMine(new URL(request.url),env,request),200,cors);
+   }
+   if(request.method==='POST'&&(path==='/jeopardy/questions'||path==='/jeopardy/questions/done'||path==='/jeopardy/cup')){
+    const raw=await request.text();if(raw.length>8192)fail(413,'Anfrage zu groß.');
+    if(path!=='/jeopardy/questions')await ownerLogin(request,env);else await authorized(request,env);
+    let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
+    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
+    if(path==='/jeopardy/cup')return json(await jeopardyCup(body,env,Number(env.TEST_NOW)||Date.now()),200,cors);
+    return json(path==='/jeopardy/questions'?await jeopardySave(body,request,env):await jeopardyDone(body,env),200,cors);
+   }
+
    if(request.method==='GET'&&path==='/profiles'){
     await authorized(request,env);
-    const [list,shop]=await Promise.all([profiles(env),shopWorn(env)]);
-    return json({profiles:list,shop,owner:BOARD_OWNER},200,cors);
+    const [list,shop,cups]=await Promise.all([profiles(env),shopWorn(env),jeopardyCups(env)]);
+    return json({profiles:list,shop,cups,owner:BOARD_OWNER},200,cors);
    }
    if(request.method==='POST'&&path==='/profile'){
     const raw=await request.text();if(raw.length>4096)fail(413,'Anfrage zu groß.');
@@ -2510,9 +2882,33 @@ const handler = {
 
    if(request.method==='GET'&&path==='/shop'){
     await authorized(request,env);
+    const asked=new URL(request.url).searchParams,person=str(asked.get('person'));
+    if(!AWARD_NAME.test(person))fail(400,'Ungültiger Name.');
+    // the messages on gifts are for that person only; own=1 says that their own sign-in is in this request
+    const own=asked.get('own')==='1'&&await verifiedPerson(request,env,person).then(()=>true,()=>false);
+    return json({...await shopView(env,person),owner:BOARD_OWNER,people:await shopPeople(env).catch(()=>[]),
+     ...(own&&{gifts:(await shopState(env,person)).gifts})},200,cors);
+   }
+   // the bot reads the rented days (no sign-in: they are its public status)
+   if(request.method==='GET'&&path==='/shop/bocchi')return json({days:(await shopRented(env)).map(({day,text})=>({day,text}))},200,cors);
+   if(request.method==='GET'&&path==='/shop/epitaphs'){
+    await authorized(request,env);
+    return json({epitaphs:await shopEpitaphs(env)},200,cors);
+   }
+   if(request.method==='GET'&&path==='/shop/sound'){
+    await authorized(request,env);
     const person=str(new URL(request.url).searchParams.get('person'));
     if(!AWARD_NAME.test(person))fail(400,'Ungültiger Name.');
-    return json({...await shopView(env,person),owner:BOARD_OWNER},200,cors);
+    const wav=await awardsStore(env).get('buzzsound:'+person,{type:'arrayBuffer'});
+    if(!wav)fail(404,'Kein eigener Ton.');
+    return new Response(wav,{headers:{...cors,'Content-Type':'audio/wav','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+   }
+   if(request.method==='POST'&&path==='/shop/sound'){
+    const raw=await request.text();if(raw.length>200000)fail(413,'Der Ton ist zu groß.');
+    await authorized(request,env);
+    let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
+    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
+    return json(await shopSoundPost(body,request,env),200,cors);
    }
    if(request.method==='POST'&&path==='/shop'){
     const raw=await request.text();if(raw.length>4096)fail(413,'Anfrage zu groß.');
@@ -2584,12 +2980,25 @@ const handler = {
     return json(await customAwardChange(body,env,request,path==='/awards/custom/remove'),200,cors);
    }
    if(request.method==='POST'&&(path==='/awards/ballot'||path==='/awards/reveal')){
-    // a full ballot: standard + custom categories × 3 places
-    if(Number(request.headers.get('Content-Length')||0)>49152)fail(413,'Anfrage zu groß.');
+    // a full ballot: standard + custom categories × 3 places; Auflösen brings a whole year's songs
+    if(Number(request.headers.get('Content-Length')||0)>(path==='/awards/reveal'?262144:49152))fail(413,'Anfrage zu groß.');
     await authorized(request,env);
     const body=await request.json();
     if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
     return json(path==='/awards/ballot'?await awardsBallot(body,env,request):await awardsReveal(body,env),200,cors);
+   }
+   if(request.method==='POST'&&path==='/daily-progress'){
+    if(Number(request.headers.get('Content-Length'))>49152)fail(413,'Spielstand zu groß.');
+    const raw=await request.text();
+    if(new TextEncoder().encode(raw).length>49152)fail(413,'Spielstand zu groß.');
+    let body;try{body=JSON.parse(raw);}catch{fail(400,'Ungültige Anfrage.');}
+    if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
+    const store=awardsStore(env);
+    // Reading progress must never register a new PIN, even with a valid group code.
+    if(request.headers.has('X-Person-Pin')&&!await store.get('pin:'+str(body.person)))fail(401,'Bitte zuerst anmelden.');
+    const person=await verifiedPerson(request,env,body.person);
+    const result=await dailyProgress(store,person,berlinDay(Number(env.TEST_NOW)||Date.now()),body);
+    return json(result,result.status||200,cors);
    }
    if(request.method==='GET'&&path==='/identity'){
     await authorized(request,env);
@@ -2607,6 +3016,8 @@ const handler = {
     const body=await request.json();
     if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'Ungültige Anfrage.');
     if(path==='/identity/pin-reset')return json(await pinReset(request,body,env),200,cors);
+    // login:true (the delays helper's Plan-Bearbeitung): who this account is, without a claim and never by PIN
+    if(body.login===true){const who=await loginPerson(request,env);if(!who)fail(401,'Bitte mit Discord, AniList oder MyAnimeList anmelden.');return json({ok:true,person:who},200,cors);}
     return json({ok:true,person:await verifiedPerson(request,env,body.person)},200,cors);
    }
    if(path==='/advent/answers'&&(request.method==='GET'||request.method==='POST')){
@@ -2687,12 +3098,13 @@ const handler = {
 };
 
 // Keep all persistent group state in one ordered, strongly consistent SQLite Durable Object.
-const ledgerPaths = new Set(['/shop','/profiles','/profile','/tarot','/tarot/image','/scout/nuliga',
+const ledgerPaths = new Set(['/shop','/shop/bocchi','/shop/epitaphs','/shop/sound','/profiles','/profile','/tarot','/tarot/image','/scout/nuliga',
  '/club','/vote','/vote/earn','/planner/create-tab','/awards','/awards/ballot','/awards/reveal','/awards/ceddl','/awards/ceddl/remove',
  '/awards/custom','/awards/custom/remove',
  '/troddl','/troddl/market','/troddl/pen','/troddl/review','/troddl/review/delete','/troddl/react','/reports','/reports/resolve',
- '/announcements','/notify-prefs','/board','/board/delete','/advent/answers',
- '/identity','/identity/check','/identity/pin-reset',
+ '/announcements','/notify-prefs','/board','/board/delete','/strichliste','/strichliste/bot','/advent/answers',
+ '/daily-progress','/identity','/identity/check','/identity/pin-reset',
+ '/jeopardy/questions','/jeopardy/questions/board','/jeopardy/questions/done','/jeopardy/cup','/jeopardy/image','/jeopardy/picture',
  '/stocks','/stocks/flow','/stocks/trade','/stocks/order','/stocks/order/cancel','/stocks/bet','/stocks/collect','/stocks/sell-all',
  '/stocks/earn/quiz','/stocks/earn/cover','/stocks/earn/wordle','/stocks/earn/synopsis','/stocks/earn/duel','/stocks/reset','/stocks/gift',
  // they read login records (pin:, login:), which live only in the ledger
@@ -2707,7 +3119,7 @@ async function ledgerSnapshot(storage,now){
  const records=Object.fromEntries(await storage.list());
  let text=JSON.stringify({at:new Date(now).toISOString(),records},replacer);
  if(text.length>24e6){
-  for(const key of Object.keys(records))if(key.startsWith('tarot:'))delete records[key];
+  for(const key of Object.keys(records))if(/^(tarot|buzzsound):/.test(key))delete records[key];
   text=JSON.stringify({at:new Date(now).toISOString(),images:'weggelassen',records},replacer);
  }
  return text;
@@ -2715,19 +3127,46 @@ async function ledgerSnapshot(storage,now){
 // The owner puts a weekly copy back (POST /ledger/restore {day}): everything the ledger holds is replaced by it.
 // The state just before goes to "ledger-backup:before-restore" first, so a wrong day can be undone with that name.
 async function ledgerRestore(storage,kv,day,now){
+ const records=await ledgerBackupRecords(kv,day);
+ await kv.put('ledger-backup:before-restore',await ledgerSnapshot(storage,now));
+ await ledgerReplace(storage,records);
+ return {ok:true,day,records:Object.keys(records).length};
+}
+async function ledgerBackupRecords(kv,day){
  if(!/^(\d{4}-\d{2}-\d{2}|before-restore)$/.test(day))fail(400,'Welcher Tag? Zum Beispiel 2026-12-20.');
  const text=await kv.get('ledger-backup:'+day);
  if(!text)fail(404,'Keine Sicherung vom '+day+'.');
  const bytes=b64=>Uint8Array.from(atob(b64),c=>c.charCodeAt(0)).buffer;
  const {records}=JSON.parse(text,(k,v)=>v&&typeof v==='object'&&Object.keys(v).length===1&&typeof v.b64==='string'?bytes(v.b64):v);
  if(!records||typeof records!=='object')fail(400,'Die Sicherung ist unlesbar.');
- await kv.put('ledger-backup:before-restore',await ledgerSnapshot(storage,now));
+ return records;
+}
+async function ledgerReplace(storage,records){
  await storage.transaction(async txn=>{
   const keys=[...(await txn.list()).keys()];
   for(let i=0;i<keys.length;i+=128)await txn.delete(keys.slice(i,i+128));
   for(const [key,value] of Object.entries(records))await txn.put(key,value);
  });
- return {ok:true,day,records:Object.keys(records).length};
+}
+// V64, a restore rehearsal: the first Monday of a month, the newest weekly copy goes into a second, empty ledger
+// ("restore-test"), is read back and compared, and the test ledger is emptied again. The result (one KV write a
+// month) shows in /health and Wartung. Runs inside the test ledger, so the real one is never touched
+async function ledgerRestoreCheck(storage,kv,now){
+ const day=(await kv.list({prefix:'ledger-backup:'})).keys.map(k=>k.name.slice(14)).filter(d=>/^\d{4}-/.test(d)).sort().pop();
+ const result={at:new Date(now).toISOString(),day:day||null,ok:false,records:0,differ:[]};
+ try{
+  if(!day)throw new Error('keine Sicherung');
+  const records=await ledgerBackupRecords(kv,day);
+  await ledgerReplace(storage,records);
+  const back=JSON.parse(await ledgerSnapshot(storage,now)).records;
+  const want=JSON.parse(await kv.get('ledger-backup:'+day)).records;
+  for(const key of new Set([...Object.keys(want),...Object.keys(back)]))if(JSON.stringify(want[key])!==JSON.stringify(back[key]))result.differ.push(key);
+  result.records=Object.keys(want).length;
+  result.differ=result.differ.slice(0,5);
+  result.ok=!result.differ.length;
+ }catch(error){result.error=String(error?.message||error).slice(0,200);}
+ await ledgerReplace(storage,{}).catch(()=>{});
+ return result;
 }
 // Sundays (with the daily timer): a copy into KV "ledger-backup:<day>", the newest LEDGER_BACKUPS kept.
 // One write, one list and at most one delete a week
@@ -2741,7 +3180,188 @@ async function ledgerBackup(storage,kv,now){
  for(const name of old)await kv.delete(name);
  return day;
 }
-const ledgerRecord = key => key==='announcements'||key==='gifts'||key==='gifts-paid'||/^(stock|flow|earnvote|earnquiz|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report|advent|board|notify|pin|login|profile|shop|tarot):/.test(key);
+const ledgerRecord = key => key.startsWith('daily-progress:')||key==='announcements'||key==='jeopardy-cups'||key==='gifts'||key==='gifts-paid'||key==='bocchi'||key==='epitaphs'||key==='strichliste'||/^(stock|market|market-legacy|market-migration|flow|earnvote|earnquiz|earntroddl|earnclub|quiz-last|game-last|meta|ballot|ceddl|custom|club|troddl|report|advent|board|notify|pin|login|profile|shop|buzzsound|tarot|jeoq):/.test(key);
+
+// Move the existing stock portfolio to its own ledger namespace exactly once. Keep an unmodified backup
+// of each old mixed record, so the migration can be checked without discarding history.
+async function migrateMarketWallets(storage){
+ const marker='market-migration:v1';
+ if(await storage.get(marker))return;
+ await storage.transaction(async txn=>{
+  if(await txn.get(marker))return;
+  for(const [key,raw] of await txn.list({prefix:'stock:'})){
+   const suffix=key.slice('stock:'.length),marketKey='market:'+suffix;
+   const value=typeof raw==='object'&&raw?.__kv===1?raw.value:raw;
+   const old=JSON.parse(value);
+   if(!old?.person)throw new Error('Ungültiges früheres Börsenkonto: '+suffix);
+   if(await txn.get(marketKey)!==undefined)throw new Error('Börsenkonto bereits vorhanden: '+suffix);
+   const {bets,...market}=old;
+   market.payouts=(market.payouts||[]).filter(p=>p.kind!=='bet'&&p.kind!=='bet_refund');
+   // The available cash, stock holdings, pending sale proceeds, orders and reward history move together.
+   // Nothing can be spent twice: the former shared record no longer holds the transferred assets.
+   await txn.put('market-legacy:'+suffix,raw);
+   await txn.put(marketKey,JSON.stringify(market));
+   await txn.put(key,JSON.stringify({person:old.person,cash:0,pending:[],holdings:{},trades:[],carriedFrom:null,
+    ...(bets&&{bets})}));
+  }
+  await txn.put(marker,'1');
+ });
+}
+
+// v1 left season bets in the old "stock:" records: their stakes were already paid from the moved cash, but nothing
+// settled or showed them any more, and new bets opened a second 1000-Taler wallet. Put them back into the market
+// account once. A record without a v1 backup was opened after v1 from the 1000 start money, so only its
+// difference counts; a bet the market cash can't cover is refunded (void) instead.
+async function mergeBetsIntoMarket(storage){
+ const marker='market-migration:bets-v2';
+ if(await storage.get(marker))return;
+ await storage.transaction(async txn=>{
+  if(await txn.get(marker))return;
+  const read=raw=>JSON.parse((typeof raw==='object'&&raw?.__kv===1?raw.value:raw)||'null');
+  for(const [key,raw] of await txn.list({prefix:'stock:'})){
+   const suffix=key.slice('stock:'.length),old=read(raw);
+   if(!old?.person)continue;
+   const phantom=await txn.get('market-legacy:'+suffix)===undefined;
+   const market=read(await txn.get('market:'+suffix))||newAccount(old.person);
+   let cash=cents((market.cash??STOCK_CASH)+(old.cash??STOCK_CASH)-(phantom?STOCK_CASH:0));
+   const bets=[...(old.bets||[])];
+   for(let i=bets.length-1;i>=0&&cash<0;i--)if(bets[i].status==='open'){
+    cash=cents(cash+bets[i].stake);bets[i]={...bets[i],status:'void',payout:bets[i].stake,settledDay:'2026-12-21'};
+   }
+   const payouts=[...(market.payouts||[]),...(old.payouts||[]).filter(p=>TRADE_PAYOUTS.has(p.kind))].sort((x,y)=>String(x.day).localeCompare(String(y.day))).slice(-60);
+   await txn.put('market-legacy:'+suffix+':bets',raw);
+   await txn.put('market:'+suffix,JSON.stringify({...market,cash,payouts,bets:[...(market.bets||[]),...bets].slice(-60)}));
+   await txn.delete([key]);
+  }
+  await txn.put(marker,'1');
+ });
+}
+
+// v1 also dropped won and refunded bets from each account's history (cash was unaffected). Put them back once
+// from the untouched v1 backups.
+async function restoreBetHistory(storage){
+ const marker='market-migration:bet-history-v3';
+ if(await storage.get(marker))return;
+ await storage.transaction(async txn=>{
+  if(await txn.get(marker))return;
+  const read=raw=>JSON.parse((typeof raw==='object'&&raw?.__kv===1?raw.value:raw)||'null');
+  const same=(x,y)=>x.kind===y.kind&&x.day===y.day&&x.amount===y.amount&&x.title===y.title;
+  for(const [key,raw] of await txn.list({prefix:'market-legacy:'})){
+   const suffix=key.slice('market-legacy:'.length);
+   if(suffix.split(':').length!==2)continue;
+   const lost=(read(raw)?.payouts||[]).filter(p=>p.kind==='bet'||p.kind==='bet_refund');
+   const market=lost.length&&read(await txn.get('market:'+suffix));
+   if(!market)continue;
+   const add=lost.filter(p=>!(market.payouts||[]).some(q=>same(p,q)));
+   if(!add.length)continue;
+   const payouts=[...(market.payouts||[]),...add].sort((x,y)=>String(x.day).localeCompare(String(y.day))).slice(-60);
+   await txn.put('market:'+suffix,JSON.stringify({...market,payouts}));
+  }
+  await txn.put(marker,'1');
+ });
+}
+
+// One-time make-good for the daily-game outage on 18 and 19 December 2026.
+// Snapshot of the group's fall-2026 Guckplan roster (including its two hidden columns).
+const DAILY_REPAIR_DAYS=['2026-12-18','2026-12-19'];
+const DAILY_REPAIR_PEOPLE=['Ryo','Marvin','Marius','Belly','Maria','Rei','Terra','Blue','Quecks','Ceddl','Matthias','Sophie'];
+const DAILY_REPAIR_CAP=160;
+const DAILY_GAME_KINDS=new Set(['quiz','cover','wordle','synopsis','duel']);
+async function makeGoodDailyGames(storage,now){
+ const marker='market-migration:daily-repair-2026-12-18-19';
+ if(berlinDay(now)<DAILY_REPAIR_DAYS[1]||await storage.get(marker))return;
+ const season=earnSeason(now);
+ if(!season)throw new Error('Keine aktive Börsen-Season für die Gutschrift.');
+ await storage.transaction(async txn=>{
+  if(await txn.get(marker))return;
+  const paid=new Map();
+  for(const [,raw] of await txn.list({prefix:'market:'})){
+   const value=typeof raw==='object'&&raw?.__kv===1?raw.value:raw;
+   const account=JSON.parse(value);
+   for(const p of account?.payouts||[])if(DAILY_REPAIR_DAYS.includes(p.day)&&DAILY_GAME_KINDS.has(p.kind)){
+    const key=account.person+':'+p.day;
+    paid.set(key,(paid.get(key)||0)+Math.max(0,Number(p.amount)||0));
+   }
+  }
+  for(const person of DAILY_REPAIR_PEOPLE){
+   const key='market:'+season+':'+person,raw=await txn.get(key);
+   const value=typeof raw==='object'&&raw?.__kv===1?raw.value:raw;
+   let account=JSON.parse(value||'null')||newAccount(person);
+   for(const day of DAILY_REPAIR_DAYS){
+    const amount=cents(Math.max(0,DAILY_REPAIR_CAP-(paid.get(person+':'+day)||0)));
+    if(amount)account=creditWallet(account,{day,kind:'game_compensation',amount});
+   }
+   await txn.put(key,JSON.stringify(account));
+   // Today's make-good replaces ordinary game claims for this date. Never replace a newer claim.
+   const last=DAILY_REPAIR_DAYS[1];
+   for(const claim of ['quiz-last:'+person,...['cover','duel','synopsis','wordle-normal','wordle-hard','wordle-extreme'].map(game=>'game-last:'+game+':'+person)]){
+    const prev=await txn.get(claim);
+    if(!prev||prev<last)await txn.put(claim,last);
+   }
+  }
+  await txn.put(marker,'1');
+ });
+}
+
+// Existing December daily-game and Advent credits from the early Winter trading window belong in Herbst.
+// Move cash and its corresponding reward history together, never debit more than the source can cover.
+// Preserve all holdings, pending sale proceeds, and any reward cash already spent in the other season.
+async function repairDecemberRewardSeason(storage,now){
+ const marker='market-migration:calendar-rewards-dec2026';
+ if(berlinDay(now)<'2026-12-18'||await storage.get(marker))return;
+ await storage.transaction(async txn=>{
+  if(await txn.get(marker))return;
+  const sourcePrefix='market:Winter 2027:';
+  for(const [key,raw] of await txn.list({prefix:sourcePrefix})){
+   const value=typeof raw==='object'&&raw?.__kv===1?raw.value:raw;
+   const source=JSON.parse(value);
+   if(!source?.person||!Array.isArray(source.payouts))continue;
+   let available=Math.max(0,source.cash??STOCK_CASH),moved=0;
+   const remaining=[],transferred=[];
+   for(const p of source.payouts){
+    const eligible=p.day>='2026-12-18'&&p.day<'2027-01-01'&&
+     (DAILY_GAME_KINDS.has(p.kind)||p.kind==='game_compensation'||p.kind==='advent');
+    if(!eligible||!(p.amount>0)||available<=0){remaining.push(p);continue;}
+    const amount=cents(Math.min(available,p.amount));
+    available=cents(available-amount);moved=cents(moved+amount);
+    transferred.push({...p,amount});
+    if(amount<p.amount)remaining.push({...p,amount:cents(p.amount-amount)});
+   }
+   if(!moved)continue;
+   const targetKey='market:Herbst 2026:'+source.person,targetRaw=await txn.get(targetKey);
+   const targetValue=typeof targetRaw==='object'&&targetRaw?.__kv===1?targetRaw.value:targetRaw;
+   let target=JSON.parse(targetValue||'null')||newAccount(source.person);
+   for(const payout of transferred)target=creditWallet(target,payout);
+   await txn.put(targetKey,JSON.stringify(target));
+   await txn.put(key,JSON.stringify({...source,cash:cents((source.cash??STOCK_CASH)-moved),earned:cents(Math.max(0,earnedOf(source)-moved)),payouts:remaining}));
+  }
+  // Pay saved Advent answers that never received a receipt. Existing door credits count even if
+  // an old answer record is missing its paid marker, so the repair cannot award the same door twice.
+  const adventPaid=new Set();
+  for(const [,raw] of await txn.list({prefix:'market:'})){
+   const value=typeof raw==='object'&&raw?.__kv===1?raw.value:raw;
+   const account=JSON.parse(value);
+   for(const p of account?.payouts||[])if(p.kind==='advent'&&p.day?.startsWith('2026-12-'))
+    adventPaid.add(account.person+':'+p.door);
+  }
+  for(const [key,raw] of await txn.list({prefix:'advent:2026:'})){
+   const [,,doorText,person]=key.split(':'),door=Number(doorText);
+   if(!Number.isInteger(door)||door<1||door>24||!AWARD_NAME.test(person||''))continue;
+   const value=typeof raw==='object'&&raw?.__kv===1?raw.value:raw;
+   let answer;try{answer=JSON.parse(value);}catch{continue;}
+   if(!answer||answer.paid||!str(answer.text))continue;
+   if(!adventPaid.has(person+':'+door)){
+    const targetKey='market:Herbst 2026:'+person,targetRaw=await txn.get(targetKey);
+    const targetValue=typeof targetRaw==='object'&&targetRaw?.__kv===1?targetRaw.value:targetRaw;
+    const target=JSON.parse(targetValue||'null')||newAccount(person);
+    await txn.put(targetKey,JSON.stringify(creditWallet(target,{day:berlinDay(now),kind:'advent',door,amount:EARN_ADVENT})));
+    adventPaid.add(person+':'+door);
+   }
+   await txn.put(key,JSON.stringify({...answer,paid:berlinDay(now)}));
+  }
+  await txn.put(marker,'1');
+ });
+}
 
 export class WalletLedger {
  constructor(state, env) {
@@ -2756,6 +3376,21 @@ export class WalletLedger {
  }
  async handle(request) {
   const storage = this.storage, kv = this.env.AWARDS, staged = new Map(), deleted = new Set();
+  const path=new URL(request.url).pathname.replace(/\/$/,'');
+  // Never block recovery/export tools if a record cannot be migrated.
+  try{if(!path.startsWith('/ledger/')&&path!=='/internal/restore-check'){
+   await migrateMarketWallets(storage);
+   await mergeBetsIntoMarket(storage);
+   await restoreBetHistory(storage);
+   if(this.env.DAILY_GAME_REPAIR==='2026-12-18/19'){
+    const now=Number(this.env.TEST_NOW)||Date.now();
+    await makeGoodDailyGames(storage,now);
+    await repairDecemberRewardSeason(storage,now);
+   }
+  }}catch(error){
+   console.error('Stock account migration failed:',error?.message);
+   return json({error:'Börsenkonto konnte nicht geladen werden. Bitte erneut versuchen.'},503,originHeaders(request.headers.get('Origin')||'',this.env)||{});
+  }
   let mutated = false;
   const nowSec = Math.floor((Number(this.env.TEST_NOW)||Date.now())/1000);
   const unpack = raw => {
@@ -2841,7 +3476,7 @@ export class WalletLedger {
    }
   };
   const resetWallets = async season => {
-   const prefix='stock:'+season+':',today=berlinDay(Number(this.env.TEST_NOW)||Date.now());
+   const prefix='market:'+season+':',today=berlinDay(Number(this.env.TEST_NOW)||Date.now());
    const {keys}=await store.list({prefix});
    const wallets=await Promise.all(keys.map(({name})=>store.get(name).then(value=>JSON.parse(value||'null'))));
    for(const key of [...staged.keys()])if(key.startsWith(prefix))staged.delete(key);
@@ -2861,7 +3496,6 @@ export class WalletLedger {
     throw error;
    }
   };
-  const path=new URL(request.url).pathname.replace(/\/$/,'');
   const now=Number(this.env.TEST_NOW)||Date.now();
   if(path==='/ledger/restore'){
    if(request.method!=='POST')return json({error:'Nicht gefunden.'},404);
@@ -2871,6 +3505,7 @@ export class WalletLedger {
     return json(await ledgerRestore(storage,kv,str(body?.day),now));
    }catch(error){return json({error:error?.status?error.message:'Zurückholen hat nicht geklappt.'},error?.status||500);}
   }
+  if(path==='/internal/restore-check')return json(await ledgerRestoreCheck(storage,kv,now));
   if(path==='/ledger/export'){
    if(request.method!=='GET')return json({error:'Nicht gefunden.'},404);
    try{await ownerKey(request);}catch(error){return json({error:error.message},error.status||500);}
@@ -2897,6 +3532,14 @@ export class WalletLedger {
   }
   // after the timer's changes are saved, so the copy has them
   if(path==='/internal/owner-games'&&response.ok&&kv)await ledgerBackup(storage,kv,now).catch(error=>console.log('ledger backup:',error?.message));
+  if(path==='/internal/owner-games'&&response.ok&&kv&&this.env.WALLET_LEDGER){
+   const day=berlinDay(now),date=new Date(day+'T12:00:00Z');
+   if(date.getUTCDay()===1&&date.getUTCDate()<=7){
+    const test=this.env.WALLET_LEDGER.get(this.env.WALLET_LEDGER.idFromName('restore-test'));
+    const check=await test.fetch(new Request('https://votes.internal/internal/restore-check',{method:'POST'})).then(r=>r.json()).catch(error=>({at:new Date(now).toISOString(),ok:false,error:String(error?.message||error)}));
+    await kv.put('ledger-restore-check',JSON.stringify(check)).catch(error=>console.log('restore check:',error?.message));
+   }
+  }
   return response;
  }
 }
@@ -2906,6 +3549,39 @@ export default {
  async fetch(request,env) {
   const url=new URL(request.url),path=url.pathname.replace(/\/$/,'');
   if(path.startsWith('/internal/'))return new Response(null,{status:404});
+  // the Jeopardy buzzer (buzzer.js) and Wrapped's bets (bets.js): a WebSocket into a Durable Object of their own
+  if(path==='/buzzer'||path==='/bets'){
+   if(!originHeaders(request.headers.get('Origin')||'',env))return json({error:'Origin nicht zugelassen.'},403);
+   if(request.headers.get('Upgrade')!=='websocket')return json({error:'Nur als WebSocket.'},426);
+   const [room,name]=path==='/bets'?[env.BETS,'wrapped']:[env.BUZZER,'jeopardy'];
+   return room.get(room.idFromName(name)).fetch(request);
+  }
+  // the pictures of a running Jeopardy game on the players' devices (buzzer.js): members hand them in, the random id is
+  // the key to look at one (an <img> sends no sign-in)
+  if(path==='/jeopardy/picture'&&(request.method==='GET'||request.method==='POST')){
+   const cors=originHeaders(request.headers.get('Origin')||'',env)||{};
+   if(request.method==='POST'){
+    if(!(Number(request.headers.get('Content-Length'))<=6e6))return json({error:'Das Bild ist zu groß.'},413,cors);
+    const member=await ledger(env).fetch(new Request(request.url,{headers:request.headers}));
+    if(!member.ok)return member;
+   }
+   const res=await env.BUZZER.get(env.BUZZER.idFromName('jeopardy')).fetch(request);
+   return new Response(res.body,{status:res.status,headers:{...Object.fromEntries(res.headers),...cors}});
+  }
+  // Jeopardy boards online (boards.js): only with an account sign-in (never a PIN or the group code), each person their own
+  if(/^\/jeopardy\/boards(\/picture)?$/.test(path)&&(request.method==='GET'||request.method==='POST')){
+   const cors=originHeaders(request.headers.get('Origin')||'',env);
+   if(!cors)return json({error:'Origin nicht zugelassen.'},403);
+   if(request.method==='POST'&&!(Number(request.headers.get('Content-Length'))<=11e6))return json({error:'Zu groß für die Online-Sicherung.'},413,cors);
+   const headers=new Headers(request.headers);
+   headers.set('Content-Type','application/json');
+   headers.delete('Content-Length');
+   const login=await ledger(env).fetch(new Request('https://votes.internal/identity/check',{method:'POST',headers,body:'{"login":true}'}));
+   if(!login.ok)return login;
+   const {person}=await login.json();
+   const res=await env.BOARDS.get(env.BOARDS.idFromName(person)).fetch(request);
+   return new Response(res.body,{status:res.status,headers:{...Object.fromEntries(res.headers),'Cache-Control':'no-store',...cors}});
+  }
   // Versioned tarot images (?v=) can be served straight from Cloudflare's edge cache without waking the DO.
   const edgeCache=request.method==='GET'&&path==='/tarot/image'&&url.searchParams.has('v')&&typeof caches!=='undefined'&&caches?.default?caches.default:null;
   if(edgeCache){
@@ -2915,6 +3591,7 @@ export default {
   const response=env.WALLET_LEDGER && request.method!=='OPTIONS' && ledgerPaths.has(path)
    ? await ledger(env).fetch(request)
    : await handler.fetch(request,{...env,AWARDS:memoKV(env.AWARDS)});
+  if(path==='/jeopardy/image'&&request.method==='GET'&&response.ok)return jeopardyImage(request,originHeaders(request.headers.get('Origin')||'',env));
   if(edgeCache&&response.ok){
    await edgeCache.put(request,response.clone()).catch(()=>{});
   }

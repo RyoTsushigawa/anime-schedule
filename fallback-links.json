@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-17T07:51:59.573Z",
+ "generated": "2026-12-28T15:30:55.074Z",
  "byAnilist": {
   "235": {
    "title": "Meitantei Conan",
@@ -37,6 +37,11 @@
   "21552": {
    "title": "Bonobono (TV 2016)",
    "malId": 32353
+  },
+  "140842": {
+   "title": "Chiikawa",
+   "malId": 50250,
+   "subsplease": "https://subsplease.org/shows/chiikawa"
   },
   "142274": {
    "title": "Ninjala",
@@ -287,7 +292,7 @@
    "malId": 62311
   },
   "197620": {
-   "title": "Sekiro: No Defeat (TV)",
+   "title": "Sekiro: No Defeat",
    "malId": 65066
   },
   "198727": {
@@ -373,7 +378,7 @@
    "malId": 63038
   },
   "203141": {
-   "title": "Everyday Host (Sequel)",
+   "title": "Everyday Host Season2",
    "malId": 63035
   },
   "203275": {
@@ -433,7 +438,7 @@
    "aniworld": "https://aniworld.to/anime/stream/one-punch-man/staffel-3"
   },
   "205130": {
-   "title": "Historie",
+   "title": "HISTORIE",
    "malId": 63215
   },
   "205430": {
@@ -485,7 +490,7 @@
    "aniworld": "https://aniworld.to/anime/stream/hello-i-am-a-witch-and-my-crush-wants-me-to-make-a-love-potion"
   },
   "207251": {
-   "title": "Mairimashita! Iruma-kun: If Episode of Mafia",
+   "title": "Mairimashita! Iruma-kun if Episode of Mafia",
    "malId": 63419
   },
   "207328": {
@@ -724,6 +729,10 @@
    "title": "Akazukin, Tabi no Tochuu de Shitai to Deau.",
    "malId": 64782
   },
+  "214973": {
+   "title": "Pui Pui Molcar Special",
+   "malId": null
+  },
   "215695": {
    "title": "Komadori Mofmof Parade",
    "malId": 64746
@@ -792,7 +801,8 @@
   },
   "219548": {
    "title": "Spirit Circle",
-   "malId": 65323
+   "malId": 65323,
+   "subsplease": "https://subsplease.org/shows/spirit-circle"
   },
   "219621": {
    "title": "Hagure Idol: Jigoku-hen",

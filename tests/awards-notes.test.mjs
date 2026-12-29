@@ -20,9 +20,15 @@ test('the Merkzettel lists this season\'s notes and the top tier, and forgets a 
   window.loadTestPlan = async () => ({ people: ['Ryo'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }, { romaji: 'Beta', english: 'Beta EN' }] });
   window.eval(`
     const $ = id => document.getElementById(id);
+    const markSeasonDone = () => {};
+    const ownPersonIn = people => (typeof Identity !== 'undefined' ? Identity.myPeople() : []).find(p => people.includes(p)) || '';
+    const flashCopied = () => {};
+    const retrySoon = () => {};
+    const showLoading = (box, shape, text) => { if (box) box.textContent = text; };
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const guckplanTabs = async () => testTabs;
+    ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
     const tabFor = tabs => tabs[0];
     const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
@@ -30,6 +36,8 @@ test('the Merkzettel lists this season\'s notes and the top tier, and forgets a 
     ${read('common.js').match(/^const passing = [\s\S]*?^const notSaved = .*$/m)[0]}
     ${read('common.js').match(/^const memberLogin = [\s\S]*?^const isMember = .*$/m)[0]}
     const savedGroupCode = () => '';
+    ${read('common.js').match(/async function helperCall[\s\S]*?\n}\n/)[0]}
+    ${read('awards-core.js')}
     ${read('awards.js')}
   `);
   await new Promise(resolve => setImmediate(resolve));

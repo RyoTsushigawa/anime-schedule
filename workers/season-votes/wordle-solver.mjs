@@ -1,14 +1,5 @@
 import {scoreGuess,ANIME_WORDS} from '../../games-logic.mjs';
 const error=(status,message)=>{throw Object.assign(new Error(message),{status});};
-export async function solverOwner(request){
- const token=(request.headers.get('X-Owner-Key')||'').trim();
- if(!token||token.length>1000)error(401,'Bitte deinen Bearbeitungszugang auf der Hauptseite einrichten.');
- const r=await fetch('https://api.github.com/user',{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','User-Agent':'anime-schedule-private-solver'},signal:AbortSignal.timeout(10000)});
- if(r.status===401)error(401,'Der Bearbeitungsschlüssel ist nicht mehr gültig.');
- if(!r.ok)error(503,'GitHub konnte den Zugang gerade nicht bestätigen. Bitte später erneut versuchen.');
- const user=await r.json();
- if(String(user.login).toLowerCase()!=='ryotsushigawa')error(403,'Dieser Solver ist nur für Ryo freigeschaltet.');
-}
 export function validateGuesses(body){
  const {length,rows,source}=body||{};
  if(!Number.isInteger(length)||length<5||length>8||!['anime','english'].includes(source)||!Array.isArray(rows)||rows.length<1||rows.length>12)error(400,'Wähle 5–8 Buchstaben und gib 1–12 Versuche ein.');

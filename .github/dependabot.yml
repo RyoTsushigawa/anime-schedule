@@ -1,5 +1,5 @@
-# Keeps the pinned GitHub Actions (checkout, setup-node, upload-artifact) current, e.g. off Node 20 before
-# GitHub retires it. Once a month and all in one PR, to keep GitHub light.
+# Keeps the pinned GitHub Actions and the npm packages of the bot, the tests and the visual checks current,
+# e.g. off Node 20 before GitHub retires it. Once a month and one PR per folder, to keep GitHub light.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -8,4 +8,12 @@ updates:
       interval: monthly
     groups:
       actions:
+        patterns: ['*']
+  - package-ecosystem: npm
+    directories: [/bot, /tests, /tools/visual]
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      npm:
         patterns: ['*']

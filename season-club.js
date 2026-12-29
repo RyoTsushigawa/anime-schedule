@@ -2,35 +2,11 @@
 // Shared Season Club. The server owns predictions, deadlines and draft uniqueness.
 // This browser is never the source of truth for a group submission.
 // The shared common.js already provides the $() element helper.
-const seasons={winter:'Winter',spring:'Frühling',summer:'Sommer',fall:'Herbst'};
-const months={winter:0,spring:3,summer:6,fall:9};
-const questions=[
- ['favorite','Wer wird euer Liebling?','Tippe auf den zukünftigen Season-Favoriten.'],
- ['surprise','Die große Überraschung','Welcher Anime wird besser als erwartet?'],
- ['disappointment','Die Enttäuschung','Welcher Hype hält am Ende nicht stand?'],
- ['underdog','Geheimtipp','Welchen Anime werden andere übersehen?']
-];
 let catalog={},entries=[],jar=null,draft=null,api='',selected=[],person='',updating=false,clubConnected=false,clubConnectionError='',draftSelectionOwner='',sequelIds={};
-const sequelTitle=title=>/(?:\b(?:season|staffel|part|cour|saison)\s*(?:[2-9]|1[0-9])\b|\b(?:[2-9](?:nd|rd|th)?|1[0-9](?:th)?)\s*(?:season|part|cour)\b|\b(?:second|third|fourth|fifth)\s+season\b|\b(?:II|III|IV|V)\s*$)/i.test(String(title||''));
 const excludedSequels=new Set();
 // sequels per season (AniList PREQUEL), worked out on GitHub: season-sequels.json; the helper checks again on save
 let draftSaveError='',draftTakenNote='';
-const idOf=x=>Number(String(x.cover||'').match(/\/cover\/(?:small|medium|large)\/bx?(\d+)-/)?.[1])||0;
-const cover=x=>/^https:\/\/s4\.anilist\.co\//.test(x?.cover||'')?x.cover:'';
-const label=x=>x?.english||x?.romaji||'Unbekannt';
 const safeError=async res=>{const data=await res.json().catch(()=>({}));if(!res.ok)throw Object.assign(new Error(data.error||'HTTP '+res.status),{status:res.status});return data;};
-function yearSeason(key){
- const [s,y]=key.split('-');
- return seasons[s]+' '+y;
-}
-function seasonStart(key){const [s,y]=key.split('-');return Date.UTC(Number(y),months[s],1);}
-function seasonEnd(key){const [s,y]=key.split('-');return Date.UTC(Number(y),months[s]+3,1);}
-function countdown(key,kind){
- const now=Date.now(),start=seasonStart(key),end=seasonEnd(key);
- if(now>=end)return kind==='jar'?'✦ Die Jar ist geöffnet – eure Vorhersagen sind sichtbar!':'Die Season ist abgeschlossen · endgültiger Punktestand hängt von den AniList-Wertungen ab.';
- if(now>=start)return kind==='jar'?'Versiegelt bis zum Ende der Season.':'Draft geschlossen · echte AniList-Wertungen laufen ein.';
- return '✦ Einsendeschluss vor Season-Start: '+new Date(start).toLocaleDateString('de-DE',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'});
-}
 function status(text){$('clubStatus').textContent=text;}
 function options(select,value=''){
  select.replaceChildren(new Option('Anime wählen',''));
@@ -38,30 +14,21 @@ function options(select,value=''){
  select.value=value;
 }
 function selectedSeason(){return $('clubSeason').value;}
-// a show only counts as started before the season when that is certain: LiveChart's precision 2 is just the month
-// ("December 2026" is stored as 1 December, so the end of the month counts), 1 only the year or season
-const startedBefore=(item,limit)=>{const p=Number(item?.premiere)*1000,precision=Number(item?.precision);
- if(!(p>0)||precision===1)return false;
- if(precision===2){const d=new Date(p+12*3600000);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1)<=limit;}
- return p<limit;};
 function catalogFor(key){
- // leftovers from the season before (second cours, shows that started in the autumn) don't count
- const [name,year]=key.split('-'),order=['winter','spring','summer','fall'],i=order.indexOf(name);
- const before=new Set((catalog[i?order[i-1]+'-'+year:'fall-'+(Number(year)-1)]||[]).map(idOf).filter(Boolean));
- const early=seasonStart(key)-14*86400000;
- entries=(catalog[key]||[]).map(x=>({...x,id:idOf(x)})).filter(x=>x.id&&!before.has(x.id)&&!startedBefore(x,early));
- entries=[...new Map(entries.map(x=>[x.id,x])).values()].sort((a,b)=>label(a).localeCompare(label(b),'de'));
- for(const x of entries)if(sequelTitle(x.english)||sequelTitle(x.romaji))excludedSequels.add(x.id);
- for(const id of sequelIds[key]||[])excludedSequels.add(id);
+ const club=clubEntries(catalog,key,sequelIds);
+ entries=club.entries;
+ for(const id of club.sequels)excludedSequels.add(id);
 }
+// the votes helper's club data (jar, draft) and the tabs
 function groupHeaders(body=false){
- return memberHeaders({...(body&&{'Content-Type':'application/json'}),...(person&&Identity.headers(person))});
+ // X-Person too: with a PIN the helper finds the person only by name
+ return memberHeaders({...(body&&{'Content-Type':'application/json'}),...(person&&Identity.canAct(person)&&{'X-Person':person,...Identity.headers(person)})});
 }
 async function request(kind,body){
  const season=yearSeason(selectedSeason());
  const url=api+'/club';
  const res=await fetch(body?url:url+'?kind='+encodeURIComponent(kind)+'&season='+encodeURIComponent(season)+(person&&Identity.canAct(person)?'&person='+encodeURIComponent(person):''),
-  body?{method:'POST',headers:groupHeaders(true),body:JSON.stringify({...body,kind,season,person})}:{headers:groupHeaders(),cache:'no-store'});
+  body?{method:'POST',headers:groupHeaders(true),body:JSON.stringify({...body,kind,season,person})}:{headers:groupHeaders(),cache:'no-store',signal:AbortSignal.timeout(15000)});
  return safeError(res);
 }
 function toggleTab(which){
@@ -98,7 +65,7 @@ function drawJar(){
   }
   if(!list.children.length){const empty=document.createElement('p');empty.textContent='Keine eingereichten Vorhersagen.';list.append(empty);}
   const how=document.createElement('p');how.className='club-foot';
-  how.textContent=jar?.result?'Entschieden beim Auflösen der Awards: Liebling = Anime der Season, Überraschung = Größte Überraschung, Enttäuschung = eure schwächste Wertung, Geheimtipp = eure beste Wertung unter den weniger bekannten Anime. Jeder Treffer bringt '+jar.result.paid+' Taler.'
+  how.textContent=jar?.result?'Entschieden beim Auflösen der Awards: Liebling = Anime der Season, Überraschung = Größte Überraschung, Enttäuschung = Größte Enttäuschung, Geheimtipp = Bester Geheimtipp. Hat dort niemand abgestimmt, zählen eure Wertungen. Jeder Treffer bringt '+jar.result.paid+' Taler.'
    :'Wer richtig lag, entscheidet sich beim Auflösen der Awards dieser Season.';
   $('jarResults').append(list,how);
   return;
@@ -124,12 +91,9 @@ async function loadScores(){
  const query='query($ids:[Int]){ Page(perPage:50){ media(id_in:$ids,type:ANIME){ id averageScore } } }';
  for(let i=0;i<missing.length;i+=50){
   try{
-   const res=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({query,variables:{ids:missing.slice(i,i+50)}})});
-   if(!res.ok)continue;
-   const data=(await res.json()).data?.Page?.media||[];
+   const data=(await anilist(query,{ids:missing.slice(i,i+50)}))?.Page?.media||[];
    for(const e of data)scoreCache.set(e.id,Number(e.averageScore)||0);
-  }catch{}
+  }catch{status('AniList antwortet gerade nicht, darum fehlen Scores im Draft. Später neu laden.');}
  }
  drawDraftStandings();
 }
@@ -148,17 +112,16 @@ function draftAllowed(){
 function drawDraftStandings(){
  const node=$('draftStandings');node.replaceChildren();
  const teams=Object.entries(draft?.teams||{}).filter(([,ids])=>ids.length).sort(([a,idsA],[b,idsB])=>{
-   const avg=ids=>{const scores=ids.map(id=>scoreCache.get(id)).filter(x=>x>0);return scores.length?scores.reduce((x,y)=>x+y,0)/scores.length:0;};
-   return avg(idsB)-avg(idsA)||a.localeCompare(b,'de');
+   return teamScore(idsB,scoreCache).avg-teamScore(idsA,scoreCache).avg||a.localeCompare(b,'de');
  });
  for(const [owner,ids] of teams){
   const box=document.createElement('article');box.className='club-team';
   const title=document.createElement('strong');const who=document.createElement('a');who.href='profil.html?p='+encodeURIComponent(owner);who.className='club-who';who.textContent=owner;title.append('★ ',who);box.append(title);
   if(Date.now()>=seasonStart(selectedSeason())){
    const score=document.createElement('span');score.className='club-score';
-   const values=ids.map(id=>scoreCache.get(id)).filter(x=>x>0);
-   score.textContent=values.length?String(Math.round(values.reduce((a,b)=>a+b,0)/values.length)):'–';
-   const small=document.createElement('small');small.textContent=values.length?'Ø AniList Score aus '+values.length+' bewerteten Picks':'Noch kein AniList-Score verfügbar';
+   const team=teamScore(ids,scoreCache);
+   score.textContent=team.count?String(Math.round(team.avg)):'–';
+   const small=document.createElement('small');small.textContent=team.count?'Ø AniList Score aus '+team.count+' bewerteten Picks':'Noch kein AniList-Score verfügbar';
    box.append(score,small);
   }
   const list=document.createElement('ul');
@@ -180,12 +143,12 @@ function drawDraftInfo(){
  const rounds=$('draftRounds');rounds.replaceChildren();
  for(const r of [...(d.rounds||[])].reverse()){
   const box=document.createElement('details');box.className='club-round';box.open=r.round===d.settled;
-  const head=document.createElement('summary');head.textContent='Runde '+r.round+' · ausgelost am '+berlinDate(r.lockedAt,{day:'numeric',month:'short'})+' · Reihenfolge: '+r.order.join(' → ');
+  const head=document.createElement('summary');head.textContent='Runde '+r.round+' · ausgelost am '+berlinDate(r.lockedAt,{day:'numeric',month:'short'})+(r.order.length?' · Reihenfolge: '+r.order.join(' → '):'');
   const list=document.createElement('ol');
   for(const pick of r.picks){const li=document.createElement('li');li.textContent=pick.person+': '+label(entries.find(e=>e.id===pick.id))+(pick.granted?' (nachgetragen)':pick.extra?' (nachgeholt)':'');
    // the owner can take a pick added by hand off again
    if(pick.granted&&d.owner&&person===d.owner&&Identity.canAct(person)&&clubConnected){const b=document.createElement('button');b.type='button';b.className='club-button club-ungrant';b.textContent='Entfernen';
-    b.onclick=async()=>{if(!confirm(label(entries.find(e=>e.id===pick.id))+' bei '+pick.person+' wieder entfernen?'))return;
+    b.onclick=async()=>{if(!(await askConfirm(label(entries.find(e=>e.id===pick.id))+' bei '+pick.person+' wieder entfernen?','Entfernen')))return;
      try{draft=await request('draft',{action:'ungrant',to:pick.person,id:pick.id});status('Entfernt.');}catch(error){status(failText(error,'Nicht entfernt'));}finally{drawDraft();}};li.append(' ',b);}
    list.append(li);}
   if(!r.picks.length){const li=document.createElement('li');li.textContent='Keine Picks in dieser Runde.';list.append(li);}
@@ -323,23 +286,14 @@ function drawDraftSave(){
 
 // Season bets: at the start of the season, one tip each: the big bet on the AniList score at the end of the season,
 // the small one on the score after 3 weeks. Stakes and winnings: the season's Börse account (votes helper /stocks).
-// The targets and odds are the Börse's (boerse-core.mjs BET_TARGET_OPTIONS; a test keeps them equal).
-const BET_TARGETS=[['over',70,1.6],['over',75,1.9],['over',80,2.6],['over',85,4],['under',75,1.6],['under',70,1.8],['under',65,2.2],['under',60,3.4]];
-const BET_LIMITS={end:200,early:50},BET_MIN=10,BET_SHOWS=3;
 let stocks=null,betsError='';
-const taler=n=>(Math.round(Number(n)*100)/100).toLocaleString('de-DE',{maximumFractionDigits:2});
-const targetLabel=(kind,target)=>(kind==='over'?'Mindestens ':'Unter ')+target+' %';
-function betShows(key){
- const seen=new Map();
- for(const x of catalog[key]||[]){if(x.short)continue;const title=String(x.english||x.romaji||'').trim(),id=idOf(x);if(title&&!seen.has(title))seen.set(title,{title,id});}
- return [...seen.values()].sort((a,b)=>a.title.localeCompare(b.title,'de'));
-}
+const betShows=key=>betShowsOf(catalog[key]);
 async function loadBets(){
  stocks=null;betsError='';
  if(!api)return;
  try{
   const url=api+'/stocks?season='+encodeURIComponent(yearSeason(selectedSeason()))+(person&&Identity.canAct(person)?'&person='+encodeURIComponent(person):'');
-  stocks=await safeError(await fetch(url,{headers:groupHeaders(),cache:'no-store'}));
+  stocks=await safeError(await fetch(url,{headers:groupHeaders(),cache:'no-store',signal:AbortSignal.timeout(15000)}));
  }catch(error){betsError=failText(error,'Season-Wetten nicht erreichbar');}
 }
 function drawBets(){
@@ -395,7 +349,7 @@ async function placeBet(card){
  const phase=card.dataset.phase,show=betShows(selectedSeason()).find(x=>x.title===$('betShow').value);
  const [kind,target]=card.querySelector('[data-pick]').value.split(':'),stake=Math.round(Number(card.querySelector('[data-stake]').value)||0);
  if(!show||!person||!Identity.canAct(person))return;
- if(!confirm((phase==='early'?'3-Wochen-Wette':'Season-Ende-Wette')+' auf '+show.title+': '+targetLabel(kind,Number(target))+' mit '+stake+' Taler?'))return;
+ if(!(await askConfirm((phase==='early'?'3-Wochen-Wette':'Season-Ende-Wette')+' auf '+show.title+': '+targetLabel(kind,Number(target))+' mit '+stake+' Taler?','Wetten')))return;
  card.querySelector('[data-place]').disabled=true;
  try{
   const res=await fetch(api+'/stocks/bet',{method:'POST',headers:groupHeaders(true),body:JSON.stringify({season:yearSeason(selectedSeason()),person,type:'score',phase,stake,
@@ -412,7 +366,7 @@ for(const card of document.querySelectorAll('.club-bet-card')){
 }
 async function load(){
  if(updating)return;updating=true;
- status('Lade Gruppenspiele …');
+ showLoading($('clubStatus'),'cards','Lade Gruppenspiele …');
  clubConnected=false;clubConnectionError='';
  catalogFor(selectedSeason());scoreCache.clear();draft=null;stocks=null;
  drawDraft();drawBets();
@@ -426,7 +380,7 @@ async function load(){
  }catch(error){
   clubConnected=false;clubConnectionError=passing(error)?'Versuchs in einer Minute nochmal.':error.message;drawJar();drawDraft();drawBets();
   if(error.status===401){Identity.askSignIn($('clubAccess'),()=>load());status('Nicht angemeldet: oben anmelden.');}
-  else status(failText(error,'Gruppenspiele noch nicht erreichbar')+(error.status===404?' · Der Worker muss zuerst aktualisiert werden.':''));
+  else{status(failText(error,'Gruppenspiele noch nicht erreichbar')+(error.status===404?' · Der Worker muss zuerst aktualisiert werden.':''));if(passing(error))retrySoon($('clubStatus'),()=>load());}
   $('jarSave').disabled=true;drawDraft();
  }finally{updating=false;}
 }
@@ -441,10 +395,10 @@ async function setupPeople(prefetched){
   if(!['Sort','Slot','Anime Titel','Eng Anime Titel','Startdatum','Wo','Tag','Uhrzeit'].includes(name))
    (name==='MaRyo'?['Ryo','Marvin']:[name]).forEach(p=>members.add(p));
  for(const p of [...members].sort((a,b)=>a.localeCompare(b,'de'))) $('clubPerson').add(new Option(p,p));
- const candidates=Identity.myPeople();
- let own='';try{own=localStorage.getItem('ownPerson')||'';}catch{}
-  person=candidates[0]||own;
+ person=ownPersonIn([...members]);
  if(!members.has(person))person='';
+ // W8: nobody picked yet: a placeholder instead of an empty field
+ if(!person&&!$('clubPerson').querySelector('option[value=""]'))$('clubPerson').add(new Option('Wählen …',''),0);
  $('clubPerson').value=person;
  renderIdentity();
 }
@@ -493,9 +447,9 @@ $('jarForm').onsubmit=async event=>{
  if(!person||!Identity.canAct(person)){status('Bitte zuerst deine Person bestätigen.');return;}
  const picks=Object.fromEntries([...$('jarQuestions').querySelectorAll('select')].map(s=>[s.dataset.category,Number(s.value)]));
  if(Object.values(picks).some(v=>!v)){status('Bitte alle vier Fragen beantworten.');return;}
- if(!confirm('Die vier Vorhersagen für '+yearSeason(selectedSeason())+' versiegeln? Änderungen sind nur bis Season-Start möglich.'))return;
+ if(!(await askConfirm('Die vier Vorhersagen für '+yearSeason(selectedSeason())+' versiegeln? Änderungen sind nur bis Season-Start möglich.','Versiegeln')))return;
  $('jarSave').disabled=true;
- try{jar=await request('jar',{picks});try{localStorage.setItem('club.jar.own:'+selectedSeason()+':'+person,JSON.stringify(picks));}catch{}drawJar();status('Deine Vorhersagen wurden auf dem Server versiegelt.'+(jar?.earned>0?` +${jar.earned} Taler für dein Börsenkonto!`:''));}
+ try{jar=await request('jar',{picks});markSeasonDone('jar');try{localStorage.setItem('club.jar.own:'+selectedSeason()+':'+person,JSON.stringify(picks));}catch{}drawJar();status('Deine Vorhersagen wurden auf dem Server versiegelt.'+(jar?.earned>0?` +${jar.earned} Taler für dein Börsenkonto!`:''));}
  catch(error){status(failText(error,'Nicht gespeichert'));}finally{drawJar();}
 };
 $('draftTakeMinus').onclick=()=>{draftTake=Math.max(0,(draftTake??draftAllowed())-1);draftChanged();};

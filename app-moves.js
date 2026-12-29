@@ -1,4 +1,4 @@
-// Main page, part 6: loading the views, moving shows (moves.json), Nachholen and the catch-up planner.
+// Main page, part 6: loading the views, moving shows (moves.json), saving them, Nachholen and the editors (app-movedialog.js: the dialog and the catch-up planner).
 let weekLoadGeneration = 0;
 async function loadContent(refresh = false) {
   const generation = ++weekLoadGeneration;
@@ -392,42 +392,35 @@ config().then(c => {
     refreshEditor();
   }
 });
-let movesKey = '';
-movesKey = stash.get('movesKey') || '';
-// N61 Bearbeiter-Zugang: a trusted member moves shows with their own code instead of the owner's GitHub key.
-// The owner creates the codes (a link "#editor=…"); moves.json "editors" keeps only each code's SHA-256, and
-// the delays helper (v20+) checks it before it saves. Keys, editors and everything else stay owner-only.
-let editorCode = '',
-  editorName = '',
-  editorList = [];
-editorCode = stash.get('editorCode') || '';
-// a just-opened editor link says once whether it works (the address loses it at once)
-let editorLinkNew = false;
-if (location.hash.startsWith('#editor=')) {
-  editorLinkNew = true;
-  editorCode = decodeURIComponent(location.hash.slice(8)).trim();
-  stash.set('editorCode', editorCode);
-  history.replaceState(null, '', location.pathname + location.search);
-}
-const canMove = () => !!movesKey || (!!editorName && !!delaysUrl);
-const sha256Hex = async text =>
-  [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))]
-    .map(b => b.toString(16).padStart(2, '0'))
-    .join('');
+// moves.json "addedShows" (app-addshow.js: "Anime hinzufügen")
+let addedShows = [];
+// before v30 the owner kept a GitHub key here: it goes (nothing reads it any more)
+stash.drop('movesKey');
+// Bearbeitungsrechte: the owner (PLAN_OWNER) and the people in moves.json "editors" ({ person, at }) edit the Plan,
+// signed in with Discord, AniList or MyAnimeList (never a PIN). The delays helper (v30+) checks that sign-in on every
+// save, so nothing here is more than a hint; no GitHub key or editor link is needed for the Plan (PLAN_OWNER: common.js).
+let editorList = [],
+  planPerson = '';
+// an old editor link (before v30) means nothing any more: drop it from the address and the browser
+if (location.hash.startsWith('#editor=')) history.replaceState(null, '', location.pathname + location.search);
+stash.drop('editorCode');
+const editorPeople = () => editorList.filter(e => typeof e?.person === 'string');
+const canMove = () => !!planPerson && !!delaysUrl;
+const isPlanOwner = () => planPerson === PLAN_OWNER;
 async function refreshEditor() {
   const before = canMove();
-  let name = '';
+  let person = '';
   try {
-    if (editorCode && !movesKey) {
-      const hash = await sha256Hex(editorCode);
-      name = editorList.find(e => e?.hash === hash)?.name || '';
-    }
+    await Identity.ready;
+    person = Identity.myPeople().find(p => p === PLAN_OWNER || editorPeople().some(e => e.person === p)) || '';
   } catch {}
-  editorName = name;
+  planPerson = person;
   $('moveToggle').hidden = !canMove();
-  $('movesSetup').hidden = !movesKey && !editorCode;
   $('editorAccess').hidden = !canMove();
-  $('editorAccessButton').textContent = movesKey ? 'Eigentümer-Schlüssel aktiv' : 'Aktiv als ' + editorName;
+  $('addShowButton').hidden = !canMove();
+  $('movesSetup').hidden = !isPlanOwner();
+  for (const id of ['repairButton', 'deliveryButton', 'adventReviewLink']) $(id).hidden = !isPlanOwner();
+  $('editorAccessButton').textContent = isPlanOwner() ? 'Bearbeitungsrechte verwalten' : 'Aktiv als ' + planPerson;
   syncMoveEditor();
   if (before !== canMove() && lastWeekRender && view === 'week') render(...lastWeekRender, false, true);
 }
@@ -455,15 +448,6 @@ async function loadMoves() {
     );
   }
   applyMovesSnapshot(site);
-  if (editorLinkNew && site && !movesKey) {
-    editorLinkNew = false;
-    await refreshEditor();
-    notice(
-      editorName
-        ? `Bearbeiter-Zugang aktiv: du darfst als ${editorName} den Plan bearbeiten. Dafür oben „Edit“ einschalten.`
-        : 'Dieser Bearbeiter-Link gilt nicht (mehr). Frag nach einem neuen.'
-    );
-  }
 }
 // A save is on GitHub at once, on the site (moves.json, what everyone loads) a minute or two later: the 30 s
 // follow (followMoves) says when the site has it
@@ -487,8 +471,11 @@ function applyMovesSnapshot(site) {
   absentDays = Array.isArray(newest?.absent) ? newest.absent : [];
   absentRules = goodRules(newest?.absentRules);
   absentShows = goodShowAbsences(newest?.absentShows);
+  addedShows = (Array.isArray(newest?.addedShows) ? newest.addedShows : []).filter(
+    s => typeof s?.title === 'string' && s.title
+  );
   reasonList = goodReasons(newest?.reasons);
-  editorList = Array.isArray((site || newest)?.editors) ? (site || newest).editors : [];
+  editorList = Array.isArray(newest?.editors) ? newest.editors : [];
   refreshEditor();
 }
 function moveFor(show, monday) {
@@ -663,6 +650,7 @@ function describeMove(rows) {
   const r = rows.find(x => !x.extra) || rows[0];
   if (!r) return 'wieder in ihrem normalen Slot';
   if (r.skip) return 'geskippt' + (r.keepTime ? ' (Zeiten beibehalten)' : '');
+  if (isBlock(r)) return 'auf Abende aufgeteilt';
   if (r.extra) return 'als Nachholen eingetragen';
   return [r.tag && String(r.tag).slice(0, 2), r.time].filter(Boolean).join(' ') || 'verschoben';
 }
@@ -673,7 +661,7 @@ class MovesConflict extends Error {
         ? 'dauerhaft'
         : w === isoDay(weekStart(0))
           ? 'diese Woche'
-          : 'Woche ab ' + new Date(w + 'T12:00:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
+          : 'Woche ab ' + germanDate(new Date(w + 'T12:00:00'));
     const lines = conflicts.map(c => {
       const [, w] = c.key.split('|');
       const title = (c.theirs[0] || c.mine[0] || c.before[0])?.title || c.key.split('|')[0];
@@ -684,8 +672,117 @@ class MovesConflict extends Error {
     this.remote = remote;
   }
 }
-function saveMoves(next, changeDelays = null, reasons = null, absentNext = null, start = null) {
+// Shows that ride another show's Guckplan slot: someone wrote their name in the host's row (like "Apothecary
+// Diaries" in Tougen's row) and they have no time of their own. Host key → [{ key, title }].
+function slotRiders(sheets) {
+  const riders = new Map();
+  for (const sheet of sheets)
+    for (const host of sheet.shows) {
+      if (host.hidden) continue;
+      for (const v of Object.values(host.votes || {})) {
+        if (!v || /^(ja|vielleicht|nein|default|allein)$|^wenn belly/i.test(v)) continue;
+        const named = resolveName(sheet, v);
+        if (!named || named === host || named.time) continue;
+        const list = riders.get(norm(host.romaji)) || [];
+        if (!list.some(r => r.key === norm(named.romaji))) list.push({ key: norm(named.romaji), title: named.romaji });
+        riders.set(norm(host.romaji), list);
+      }
+    }
+  return riders;
+}
+// A rider that sat in its host's slot moves (or goes back to the Guckplan) with it, per week and for "Immer",
+// unless the same save already changes the rider itself (Zusammen verschieben, a swap, an undo). Skips and
+// Doppelt/Lang stay per show: the rider's group is a different one.
+function withRiders(before, next, sheets) {
+  const plain = m => !m.extra && m.show[0] !== '@';
+  const entry = (list, key, week) => list.find(m => plain(m) && m.show === key && (m.week || '') === week);
+  const place = m => (m ? canonJson([m.tag || '', m.time || '', !!m.skip]) : null);
+  // where a show is in a week: its own week entry, else its "Immer" entry, else (null) the Guckplan slot
+  const at = (list, key, week) => place(entry(list, key, week) || (week ? entry(list, key, '') : null));
+  for (const [host, riders] of slotRiders(sheets)) {
+    const weeks = new Set([...before, ...next].filter(m => plain(m) && m.show === host).map(m => m.week || ''));
+    for (const week of weeks) {
+      const was = entry(before, host, week),
+        now = entry(next, host, week);
+      if (place(was) === place(now) || was?.skip || now?.skip) continue;
+      for (const { key, title } of riders) {
+        const own = list =>
+          canonJson(
+            list
+              .filter(m => plain(m) && m.show === key)
+              .map(canonJson)
+              .sort()
+          );
+        if (own(before) !== own(next) || at(before, key, week) !== at(before, host, week)) continue;
+        next = next.filter(m => !(plain(m) && m.show === key && (m.week || '') === week));
+        if (now) next = next.concat({ show: key, title, tag: now.tag, time: now.time, week });
+        // back on the Guckplan (or the host's "Immer") while the rider keeps an "Immer" of its own: say where
+        else if (week && at(next, key, week) !== at(next, host, week)) {
+          const base = entry(next, host, '');
+          const slot = base || sheets.flatMap(s => s.shows).find(s => norm(s.romaji) === host);
+          if (slot) next = next.concat({ show: key, title, tag: slot.tag, time: slot.time, week });
+        }
+      }
+    }
+  }
+  return next;
+}
+// "Immer" entries a save deletes or changes, as lines for the question before saving
+function changedAlways(before, next) {
+  const plain = m => !m.extra && m.show[0] !== '@' && !m.week;
+  const slot = m => (m.skip ? 'geskippt' : [m.tag, m.time].filter(Boolean).join(' ') || 'kein Tag');
+  return before.filter(plain).flatMap(m => {
+    const now = next.find(n => plain(n) && n.show === m.show);
+    if (now && slot(now) === slot(m)) return [];
+    return [`${m.title || m.show}: ${slot(m)} → ${now ? slot(now) : 'Guckplan-Slot'}`];
+  });
+}
+// "Immer" entries of last season's shows that are over: not in this or the next plan, finished on AniList and without
+// an episode for four weeks. They go with the next save, as week entries do after 14 days. Anything unclear stays.
+async function withoutEndedAlways(list) {
+  try {
+    const tab = tabFor(tabs, watchEvening()),
+      before = tabs[tabs.indexOf(tab) + 1];
+    if (!before || !list.some(m => !m.week && !m.extra)) return list;
+    await streamsReady;
+    const [old, ...plans] = await Promise.all([before, ...tabs.slice(0, tabs.indexOf(tab) + 1)].map(sheetFor));
+    const titles = s => [s.romaji, s.english];
+    const since = Date.now() / 1000 - 28 * 86400;
+    const over = show => {
+      const status = Object.values(streamsDe?.status || {}).find(x => titleMatches(titles(show), x.titles || []));
+      return (
+        status?.airingStatus?.status === 'FINISHED' &&
+        ![...(status.airings || []), ...(status.next ? [status.next] : [])].some(a => a.at >= since)
+      );
+    };
+    const ended = new Set(
+      old.shows
+        .filter(s => !plans.some(plan => plan.shows.some(n => titleMatches(titles(n), titles(s)))) && over(s))
+        .map(s => norm(s.romaji || s.english))
+    );
+    return list.filter(m => m.week || m.extra || !ended.has(m.show));
+  } catch {
+    return list;
+  }
+}
+// confirmed: no question (an undo, or a retry of a save already asked about)
+function saveMoves(next, changeDelays = null, reasons = null, absentNext = null, start = null, confirmed = false) {
   next = next.filter(m => !m.week || Date.parse(m.week) > Date.now() - 14 * 86400000);
+  if (!changeDelays && lastWeekRender)
+    next = withRiders(moves, next, [...new Set(lastWeekRender[2].values())].filter(Boolean));
+  // an "Immer" entry is meant to last: deleting or overwriting one (also by a show that moves along) is asked first
+  const lost = changeDelays || start || confirmed ? [] : changedAlways(moves, next);
+  if (lost.length)
+    return askConfirm(
+      `${lost.length === 1 ? 'Dieser Immer-Eintrag ändert sich' : 'Diese Immer-Einträge ändern sich'}: ${lost.join(' · ')}. Trotzdem speichern?`,
+      'Speichern'
+    ).then(ok => {
+      if (!ok) throw new Error('Abgebrochen, nichts geändert.');
+      return saveMovesChecked(next, changeDelays, reasons, absentNext, start);
+    });
+  return saveMovesChecked(next, changeDelays, reasons, absentNext, start);
+}
+function saveMovesChecked(next, changeDelays, reasons, absentNext, start) {
   const before = { moves, absentDays, absentRules };
   if (!changeDelays) {
     moves = next;
@@ -725,131 +822,48 @@ function saveMoves(next, changeDelays = null, reasons = null, absentNext = null,
     }
   );
 }
-let movesWritten = null;
-async function saveMovesNow(next, changeDelays, reasons, absentNext, start) {
-  if (!movesKey) return saveMovesAsEditor(next, changeDelays || reasons || absentNext, start);
-  const headers = { Authorization: `Bearer ${movesKey}`, Accept: 'application/vnd.github+json' };
-  for (let attempt = 0; attempt < 4; attempt++) {
-    if (attempt) await new Promise(r => setTimeout(r, 800 * attempt));
-    const current = await fetch(MOVES_API + '?ref=main&_=' + Date.now(), { headers, cache: 'no-store' });
-    if (absentNext && !current.ok)
-      throw new Error('Der aktuelle Kalender konnte nicht geladen werden. Bitte erneut versuchen.');
-    let meta = current.ok ? await current.json() : null;
-    let remote = {};
-    try {
-      if (meta?.content) remote = JSON.parse(decodeURIComponent(escape(atob(meta.content.replace(/\s/g, '')))));
-    } catch (e) {
-      if (absentNext)
-        throw new Error('Der gespeicherte Kalender konnte nicht gelesen werden. Es wurde nichts überschrieben.');
-    }
-    if (absentNext && !meta?.sha) throw new Error('Der aktuelle Kalender fehlt. Es wurde nichts überschrieben.');
-    if (meta?.sha && movesWritten && meta.sha === movesWritten.replaced) {
-      remote = movesWritten.file;
-      meta = { sha: movesWritten.sha };
-    }
-    const base = baseFor(start);
-    const merged = changeDelays ? null : mergeMoves(base, next, remote.moves || [], start.force);
-    if (merged?.conflicts.length) throw new MovesConflict(merged.conflicts, remote);
-    let nextDelays = remote.delays || [];
-    if (changeDelays) nextDelays = changeDelays(nextDelays);
-    nextDelays = nextDelays.filter(d => Date.parse(d.day) > Date.now() - 2 * 86400000);
-    const remoteReasons = goodReasons(remote.reasons);
-    const mergedAway = absentNext ? mergeAwayState(remote, absentNext) : null;
-    const nextAbsent = (mergedAway?.days || (Array.isArray(remote.absent) ? remote.absent : [])).filter(
-      x => Date.parse(x.day) > Date.now() - 2 * 86400000 && x.people?.length
-    );
-    // rules that ended more than two days ago go, like single days
-    const nextRules = goodRules(mergedAway ? mergedAway.rules : remote.absentRules).filter(
-      r => !r.end || Date.parse(r.end) > Date.now() - 2 * 86400000
-    );
-    const nextShows = (absentNext?.shows || [])
-      .reduce(applyShowAbsences, goodShowAbsences(remote.absentShows))
-      .filter(x => Date.parse(x.day) > Date.now() - 2 * 86400000);
-    const file = {
-      updated: new Date().toISOString(),
-      moves: changeDelays ? remote.moves || next : merged.moves,
-      ...(nextDelays.length && { delays: nextDelays }),
-      ...(nextAbsent.length && { absent: nextAbsent }),
-      ...(nextRules.length && { absentRules: nextRules }),
-      ...(nextShows.length && { absentShows: nextShows }),
-      ...(Array.isArray(remote.editors) && remote.editors.length && { editors: remote.editors }),
-      reasons: reasons || (remoteReasons.length ? remoteReasons : DELAY_REASONS)
-    };
-    const content = btoa(unescape(encodeURIComponent(JSON.stringify(file, null, 1) + '\n')));
-    const res = await fetch(MOVES_API, {
-      method: 'PUT',
-      headers,
-      body: JSON.stringify({
-        message: reasons ? 'Verspätungsgründe' : absentNext ? 'Abwesend' : changeDelays ? 'Verspätung' : 'Move shows',
-        content,
-        branch: 'main',
-        ...(meta?.sha && { sha: meta.sha })
-      })
-    });
-    if (res.ok) {
-      const sha = (await res.json().catch(() => null))?.content?.sha;
-      movesWritten = sha && meta?.sha ? { replaced: meta.sha, sha, file } : null;
-      noteWrite(changeDelays ? groupMoves(remote.moves || []) : base, file.moves);
-      const later = movesPending > 1;
-      if (!later) {
-        moves = file.moves;
-        absentDays = nextAbsent;
-        absentRules = nextRules;
-        absentShows = nextShows;
-      }
-      delays = nextDelays;
-      reasonList = file.reasons;
-      movesSeen = movesStamp();
-      keepOwnSave(file);
-      return;
-    }
-    if (res.status !== 409 && res.status !== 422)
-      throw new Error(
-        res.status === 401 || res.status === 403
-          ? 'der GitHub-Schlüssel darf hier nicht schreiben'
-          : `GitHub antwortet ${res.status}`
-      );
-  }
-  throw new Error('gerade gleichzeitig gespeichert, bitte nochmal versuchen');
+// Plan changes (and the owner's delay reasons) go through the delays helper, which checks the sign-in
+function saveMovesNow(next, changeDelays, reasons, absentNext, start) {
+  return saveMovesAsEditor(next, reasons, start, !reasons && (changeDelays || absentNext));
 }
-// N61: an editor's moves go through the delays helper, which checks the code
-async function saveMovesAsEditor(next, other, start) {
-  if (other || !editorName || !delaysUrl) throw new Error('kein Bearbeitungszugang');
-  // the newest saved list (public), so only this editor's own changes go out; without it, as before
+async function saveMovesAsEditor(next, reasons, start, other) {
+  if (other || !canMove() || (reasons && !isPlanOwner())) throw new Error('keine Bearbeitungsrechte');
+  // the newest saved list, so only this editor's own changes go out: public (60 reads an hour), else through the
+  // helper; without it nothing is sent, the own list alone would undo what others saved meanwhile
   const base = baseFor(start);
   let send = next;
-  try {
-    const current = await fetch(MOVES_API + '?ref=main&_=' + Date.now(), {
-      headers: { Accept: 'application/vnd.github+json' },
-      cache: 'no-store'
-    });
-    if (current.ok) {
-      const remote = JSON.parse(decodeURIComponent(escape(atob((await current.json()).content.replace(/\s/g, '')))));
-      const merged = mergeMoves(base, next, remote.moves || [], start.force);
-      if (merged.conflicts.length) throw new MovesConflict(merged.conflicts, remote);
-      send = merged.moves;
-    }
-  } catch (e) {
-    if (e instanceof MovesConflict) throw e;
+  if (!reasons) {
+    const url = MOVES_API + '?ref=main&_=' + Date.now();
+    let current = await fetch(url, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' }).catch(
+      () => null
+    );
+    if (!current?.ok) current = await githubCall(url, {}, planPerson);
+    if (!current.ok) throw new Error(githubRefused(current.status, 'der neueste Stand ist gerade nicht lesbar'));
+    const remote = JSON.parse(decodeURIComponent(escape(atob((await current.json()).content.replace(/\s/g, '')))));
+    const merged = mergeMoves(base, next, remote.moves || [], start.force);
+    if (merged.conflicts.length) throw new MovesConflict(merged.conflicts, remote);
+    send = await withoutEndedAlways(merged.moves);
   }
   const res = await fetch(delaysUrl, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ editor: editorCode, moves: send })
+    headers: headersAs(planPerson, { 'Content-Type': 'application/json' }),
+    body: JSON.stringify(reasons ? { reasons } : { moves: send })
   });
   const file = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (res.status === 403 && /Bearbeiter/.test(file.error || '')) {
-      editorName = '';
+    if (res.status === 403 && /Bearbeitungsrechte/.test(file.error || '')) {
+      editorList = editorList.filter(e => e?.person !== planPerson);
       refreshEditor();
     }
-    const old = Number(res.headers?.get?.('X-Helper-Version')) < 20;
+    const old = Number(res.headers?.get?.('X-Helper-Version')) < 30;
     throw new Error(
       old
-        ? 'der Speicher-Dienst kann noch keine Bearbeiter (Version 20 nötig)'
+        ? 'der Speicher-Dienst ist veraltet, Ryo muss ihn aktualisieren (v30)'
         : file.error || `Speicher-Dienst antwortet ${res.status}`
     );
   }
+  if (reasons) reasonList = goodReasons(file.reasons);
+  editorList = Array.isArray(file.editors) ? file.editors : [];
   if (movesPending <= 1) {
     moves = file.moves || [];
     absentDays = Array.isArray(file.absent) ? file.absent : [];
@@ -890,164 +904,77 @@ async function followMoves() {
   if (fresh?.length) notice(fresh.map(d => `Verspätung: +${d.minutes} Min. ab ${d.title || d.show}`).join(' · '));
 }
 setInterval(followMoves, 30000);
-$('movesSetup').hidden = !movesKey && !editorCode;
 $('moveToggle').hidden = !canMove();
 syncMoveEditor();
 function openKeyDialog() {
-  $('keyInput').value = '';
-  $('keyMsg').textContent = movesKey ? 'In diesem Browser ist ein Schlüssel gespeichert.' : '';
+  $('editorMsg').textContent = '';
   drawEditorBoxes();
   $('keyDlg').showModal();
 }
 $('movesSetup').onclick = $('editorAccessButton').onclick = openKeyDialog;
-// N61: the owner's list of editors (name, date); an editor sees their own access
-function drawEditorBoxes() {
-  $('editorAdmin').hidden = !movesKey;
-  $('editorSelf').hidden = !!movesKey || !editorCode;
-  // an editor needs no GitHub key: the owner's key form would only suggest otherwise
-  $('keyOwner').hidden = !movesKey && !!editorCode;
-  $('editorSelfText').textContent = editorName
-    ? `Du darfst als ${editorName} Serien verschieben.` +
-      (delaysUrl ? '' : ' Der Speicher-Dienst ist gerade nicht erreichbar.')
-    : 'Dieser Bearbeiter-Link gilt nicht (mehr). Frag nach einem neuen.';
-  $('editorList').innerHTML = editorList.length
-    ? editorList
-        .map(
-          e =>
-            `<li><b>${esc(e.name)}</b><span>seit ${esc(new Date(e.at).toLocaleDateString('de-DE'))} <button type="button" class="pill" data-editor-remove="${esc(e.hash)}">Entfernen</button></span></li>`
-        )
-        .join('')
-    : '<li class="muted">Noch niemand.</li>';
+// everyone in "Wer ist wer" (MaRyo's column is two people), the owner first
+async function rightsPeople() {
+  let names = [];
+  try {
+    names = Object.keys(await Identity.profiles).flatMap(n => (n === 'MaRyo' ? ['Marvin', 'Ryo'] : [n]));
+  } catch {}
+  for (const e of editorPeople()) names.push(e.person);
+  return [PLAN_OWNER, ...[...new Set(names)].filter(n => n !== PLAN_OWNER).sort((x, y) => x.localeCompare(y, 'de'))];
 }
-// the owner changes the editors in moves.json directly (GitHub key); nothing else in the file changes
-async function saveEditors(change) {
-  const headers = { Authorization: `Bearer ${movesKey}`, Accept: 'application/vnd.github+json' };
-  for (let attempt = 0; attempt < 4; attempt++) {
-    const current = await fetch(MOVES_API + '?ref=main&_=' + Date.now(), { headers, cache: 'no-store' });
-    const meta = current.ok ? await current.json() : null;
-    let file = { moves: [] };
-    try {
-      if (meta?.content) file = JSON.parse(decodeURIComponent(escape(atob(meta.content.replace(/\s/g, '')))));
-    } catch {}
-    const editors = change(Array.isArray(file.editors) ? file.editors : []);
-    const next = { ...file, updated: new Date().toISOString(), editors };
-    if (!editors.length) delete next.editors;
-    const content = btoa(unescape(encodeURIComponent(JSON.stringify(next, null, 1) + '\n')));
-    const res = await fetch(MOVES_API, {
-      method: 'PUT',
-      headers,
-      body: JSON.stringify({ message: 'Bearbeiter', content, branch: 'main', ...(meta?.sha && { sha: meta.sha }) })
-    });
-    if (res.ok) {
-      editorList = editors;
-      movesWritten = null;
-      stash.set('movesOwn', JSON.stringify(next));
-      return;
-    }
-    if (res.status !== 409 && res.status !== 422)
-      throw new Error(
-        res.status === 401 || res.status === 403
-          ? 'der GitHub-Schlüssel darf hier nicht schreiben'
-          : `GitHub antwortet ${res.status}`
-      );
-  }
-  throw new Error('gerade gleichzeitig gespeichert, bitte nochmal versuchen');
+// the owner switches each person's right; an editor sees their own; anyone else how to get it
+async function drawEditorBoxes() {
+  const owner = isPlanOwner();
+  $('editorAdmin').hidden = !owner;
+  $('editorSelf').hidden = owner || !planPerson;
+  const since = editorPeople().find(e => e.person === planPerson)?.at;
+  $('editorSelfText').textContent =
+    `Du darfst als ${planPerson} den Plan bearbeiten.` +
+    (since ? ` ${PLAN_OWNER} hat es am ${germanDate(new Date(since))} freigeschaltet.` : '') +
+    (delaysUrl ? '' : ' Der Speicher-Dienst ist gerade nicht erreichbar.');
+  if (!owner) return;
+  const people = await rightsPeople();
+  $('editorList').innerHTML = people
+    .map(name => {
+      const e = editorPeople().find(x => x.person === name),
+        self = name === PLAN_OWNER;
+      const sub = self ? 'Du · darf alles' : e ? `darf seit ${germanDate(new Date(e.at))}` : '';
+      return `<label class="rights-row"><span><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><input type="checkbox" role="switch" data-editor="${esc(name)}"${self || e ? ' checked' : ''}${self ? ' disabled' : ''} aria-label="${esc(name)} darf bearbeiten"></label>`;
+    })
+    .join('');
 }
-$('editorAdd').onclick = async () => {
-  const name = $('editorNameInput').value.trim().replace(/[<>]/g, '').slice(0, 40);
-  if (!name) {
-    $('editorMsg').textContent = 'Erst einen Namen eintragen.';
-    return;
-  }
-  const bytes = crypto.getRandomValues(new Uint8Array(24));
-  const code = btoa(String.fromCharCode(...bytes))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-  const hash = await sha256Hex(code);
-  $('editorAdd').disabled = true;
+// the owner's new list of editors, through the delays helper (it checks the owner's sign-in)
+$('editorList').addEventListener('change', async e => {
+  const box = e.target.closest('[data-editor]');
+  if (!box) return;
+  const name = box.dataset.editor;
+  const next = editorPeople()
+    .map(x => x.person)
+    .filter(p => p !== name)
+    .concat(box.checked ? [name] : []);
+  // one at a time: each save sends the whole list
+  for (const b of $('editorList').querySelectorAll('[data-editor]')) b.disabled = true;
   $('editorMsg').textContent = 'Wird gespeichert …';
   try {
-    await saveEditors(list => list.filter(e => e.name !== name).concat({ name, hash, at: new Date().toISOString() }));
-    const link = location.origin + location.pathname + '#editor=' + encodeURIComponent(code);
-    let copied = false;
-    try {
-      await navigator.clipboard.writeText(link);
-      copied = true;
-    } catch {}
-    $('editorMsg').textContent =
-      (copied
-        ? 'Link kopiert, nur diese eine Person schicken (z. B. per Discord-DM): '
-        : 'Diesen Link nur dieser einen Person schicken (z. B. per Discord-DM): ') + link;
-    $('editorNameInput').value = '';
-    drawEditorBoxes();
-  } catch (e) {
-    $('editorMsg').textContent = notSaved(e);
-  } finally {
-    $('editorAdd').disabled = false;
-  }
-};
-$('editorList').addEventListener('click', async e => {
-  const b = e.target.closest('[data-editor-remove]');
-  if (!b) return;
-  b.disabled = true;
-  try {
-    await saveEditors(list => list.filter(x => x.hash !== b.dataset.editorRemove));
-    $('editorMsg').textContent = 'Entfernt; der Link gilt nicht mehr.';
-    drawEditorBoxes();
+    const res = await fetch(delaysUrl, {
+      method: 'POST',
+      headers: headersAs(PLAN_OWNER, { 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ editors: next })
+    });
+    const file = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(file.error || `Speicher-Dienst antwortet ${res.status}`);
+    editorList = Array.isArray(file.editors) ? file.editors : [];
+    if (Array.isArray(file.moves)) keepOwnSave(file);
+    $('editorMsg').textContent = box.checked ? `${name} darf jetzt bearbeiten.` : `${name} darf nicht mehr bearbeiten.`;
   } catch (err) {
-    $('editorMsg').textContent = 'Nicht entfernt: ' + err.message;
-    b.disabled = false;
+    box.checked = !box.checked;
+    $('editorMsg').textContent = notSaved(err);
   }
-});
-$('editorLeave').onclick = () => {
-  editorCode = '';
-  editorName = '';
-  stash.drop('editorCode');
-  refreshEditor();
   drawEditorBoxes();
-  $('keyMsg').textContent = 'Bearbeiter-Zugang aus diesem Browser entfernt.';
-};
+});
 if (location.hash === '#moves') {
   history.replaceState(null, '', location.pathname + location.search);
   openKeyDialog();
 }
-$('keySave').onclick = async () => {
-  const key = $('keyInput').value.trim();
-  if (!key) return;
-  $('keyMsg').textContent = 'Wird geprüft…';
-  try {
-    const res = await fetch('https://api.github.com/repos/RyoTsushigawa/anime-schedule', {
-      headers: { Authorization: `Bearer ${key}` }
-    });
-    const repo = res.ok ? await res.json() : null;
-    if (!repo?.permissions?.push)
-      throw new Error(res.ok ? 'dieser Schlüssel kann die Seite nicht ändern' : `GitHub antwortet ${res.status}`);
-    movesKey = key;
-    stash.set('movesKey', key);
-    $('movesSetup').hidden =
-      $('moveToggle').hidden =
-      $('repairButton').hidden =
-      $('deliveryButton').hidden =
-      $('adventReviewLink').hidden =
-        false;
-    syncMoveEditor();
-    drawEditorBoxes();
-    $('keyMsg').textContent = 'Gespeichert.';
-    load(true);
-  } catch (e) {
-    $('keyMsg').textContent = `Nicht gespeichert: ${e.message}`;
-  }
-};
-$('keyRemove').onclick = () => {
-  movesKey = '';
-  $('repairButton').hidden = $('deliveryButton').hidden = $('adventReviewLink').hidden = true;
-  refreshEditor();
-  drawEditorBoxes();
-  stash.drop('movesKey');
-  $('keyMsg').textContent = 'Aus diesem Browser entfernt.';
-  load(true);
-};
 let moving = null,
   moveScope = 'week';
 const syncMoveDialog = () => {
@@ -1068,1249 +995,140 @@ const setMoveScope = scope => {
         const monday = weekStart(weekOffset + n),
           sunday = new Date(monday);
         sunday.setDate(monday.getDate() + 6);
-        return new Option(
-          `bis ${sunday.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })} (${n + 1} Wochen)`,
-          String(n)
-        );
+        return new Option(`bis ${germanDate(sunday)} (${n + 1} Wochen)`, String(n));
       })
     );
-  if (moving?.schedule) refreshWholeSlotActions();
 };
 $('moveWeek').onclick = () => setMoveScope('week');
 $('moveAlways').onclick = () => setMoveScope('always');
 $('moveUntil').onclick = () => setMoveScope('until');
-// U61 / U63: warnings while choosing the new slot, without stopping the move: another show with the same people
-// at that time, or a slot before this week's episode is out
-function normalizeMoveTime(raw) {
-  const value = String(raw || '').trim();
-  if (!value) return '';
-  const match =
-    value.match(/^(\d{1,2})[:.](\d{2})$/) || value.match(/^(\d{1,2})(\d{2})$/) || value.match(/^(\d{1,2})$/);
-  if (!match) return null;
-  const hour = Number(match[1]),
-    minute = Number(match[2] || 0);
-  if (hour > 29 || minute > 59) return null;
-  return `${String(hour % 24).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
-}
-function shiftedMoveTime(by) {
-  const value = normalizeMoveTime($('moveTime').value);
-  if (!value) return null;
-  const [h, m] = value.split(':').map(Number),
-    at = (h < NIGHT_UNTIL ? h + 24 : h) * 60 + m + by;
-  if (at < NIGHT_UNTIL * 60 || at >= (24 + NIGHT_UNTIL) * 60) return null;
-  return `${String(Math.floor(at / 60) % 24).padStart(2, '0')}:${String(at % 60).padStart(2, '0')}`;
-}
-function syncMoveTimeSteps() {
-  for (const [id, by] of [
-    ['moveEarlier', -30],
-    ['moveLater', 30]
-  ])
-    $(id).disabled = shiftedMoveTime(by) === null || !!$('moveDlg').saveToken;
-}
-for (const [id, by] of [
-  ['moveEarlier', -30],
-  ['moveLater', 30]
-])
-  $(id).onclick = () => {
-    const value = shiftedMoveTime(by);
-    if (value === null || $('moveDlg').saveToken) return;
-    $('moveTime').value = value;
-    syncMoveTimeSteps();
-    drawMoveWarnings();
-  };
-$('moveTime').addEventListener('input', syncMoveTimeSteps);
-$('moveTime').addEventListener('blur', () => {
-  const value = normalizeMoveTime($('moveTime').value);
-  if (value !== null) $('moveTime').value = value;
-  syncMoveTimeSteps();
-  drawMoveWarnings();
-});
-function moveWarnings() {
-  if (!moving || !lastWeekRender) return '';
-  const rows = editorGroupRows().filter(r => !r.pause),
-    key = moving.key;
-  const mine = rows.find(r => r.show && norm(r.show.romaji || r.show.english) === key);
-  const day = weekStart(weekOffset);
-  day.setDate(day.getDate() + DAY_TAGS.indexOf($('moveTag').value));
-  const hm = parseTime(normalizeMoveTime($('moveTime').value));
-  const out = [];
-  if (hm) {
-    const at = new Date(day);
-    at.setHours(hm[0] < NIGHT_UNTIL ? hm[0] + 24 : hm[0], hm[1], 0, 0);
-    const people = new Set(mine?.who || []);
-    const clash = rows.filter(
-      r =>
-        r.show &&
-        norm(r.show.romaji || r.show.english) !== key &&
-        r.watchAt === at.getTime() &&
-        (!people.size || (r.who || []).some(p => people.has(p)))
-    );
-    for (const r of clash) {
-      const shared = (r.who || []).filter(p => people.has(p));
-      out.push(
-        `⚠ Um ${$('moveTime').value.trim()} läuft schon ${r.show.english || r.show.romaji}${shared.length ? ' (mit ' + shared.join(', ') + ')' : ''}.`
-      );
-    }
-    if (mine?.when && at < new Date(mine.when))
-      out.push(
-        `⚠ Die Folge kommt erst ${new Date(mine.when).toLocaleString('de-DE', { weekday: 'short', hour: '2-digit', minute: '2-digit' })} raus.`
-      );
-  } else if (mine?.when) {
-    const end = new Date(day);
-    end.setHours(23, 59, 0, 0);
-    if (end < new Date(mine.when))
-      out.push(
-        `⚠ Die Folge kommt erst ${new Date(mine.when).toLocaleString('de-DE', { weekday: 'short', hour: '2-digit', minute: '2-digit' })} raus.`
-      );
-  }
-  return out.join(' ');
-}
-const drawMoveWarnings = () => {
-  try {
-    $('moveWarn').textContent = moveWarnings();
-  } catch {
-    $('moveWarn').textContent = '';
-  }
-};
-$('moveTag').addEventListener('change', drawMoveWarnings);
-$('moveTime').addEventListener('input', drawMoveWarnings);
-$('list').addEventListener('click', e => {
-  const b = e.target.closest('.move');
-  if (!b || document.body.dataset.suppressMoveClick) return;
-  if (b.dataset.extra) {
-    const x = moves.find(m => m.extra && m.show === b.dataset.extra && m.week === isoDay(weekStart(weekOffset)));
-    if (x) openPlan(x);
-    return;
-  }
-  openMoveDialog(b);
-});
-function openMoveDialog(b, destination = null) {
-  if (!canMove() || !b) return;
-  moving = {
-    key: norm(b.dataset.moveTitle),
-    name: b.dataset.moveName,
-    tag: b.dataset.tag,
-    time: b.dataset.time,
-    fromTag: b.dataset.fromTag,
-    fromTime: b.dataset.fromTime
-  };
-  $('moveDlg').addEventListener(
-    'close',
-    () => {
-      if (b.isConnected && !$('moveDlg').open) b.focus({ preventScroll: true });
-    },
-    { once: true }
-  );
-  const week = isoDay(weekStart(weekOffset));
-  const mv =
-    moves.find(m => m.show === moving.key && m.week === week) || moves.find(m => m.show === moving.key && !m.week);
-  // the name on the card (AniList's), not the Guckplan's that the move is saved under
-  $('moveName').textContent = b.closest('.row')?.querySelector('.title a')?.textContent.trim() || moving.name;
-  const thisWeek = moves.find(m => m.show === moving.key && m.week === week);
-  const series = mv?.week ? moveSeries(moving.key, week) : [];
-  const until =
-    series.length > 1
-      ? (() => {
-          const d = new Date(series.at(-1).week + 'T12:00:00');
-          d.setDate(d.getDate() + 6);
-          return d.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
-        })()
-      : '';
-  $('moveFrom').textContent = thisWeek?.skip
-    ? 'Diese Woche geskippt; „Zurücksetzen“ holt sie zurück.'
-    : mv
-      ? `Verschoben ${!mv.week ? 'ab jetzt immer' : until ? 'bis ' + until : 'für diese Woche'}; „Zurücksetzen“ setzt sie ${until ? 'ab dieser Woche ' : ''}in den Guckplan-Slot zurück.`
-      : `Guckplan: ${slotLabel({ tag: b.dataset.tag, time: b.dataset.time })}`;
-  if ((thisWeek?.skip ? thisWeek : mv)?.by)
-    $('moveFrom').textContent += ` Zuletzt geändert von ${(thisWeek?.skip ? thisWeek : mv).by}.`;
-  $('moveTag').value = b.dataset.tag || 'Mo.';
-  $('moveTime').value = b.dataset.time || '';
-  setMoveScope(mv && !mv.week ? 'always' : 'week');
-  $('moveReset').hidden = !mv;
-  $('moveMsg').textContent = '';
-  $('moveSkip').hidden = !!thisWeek?.skip;
-  $('keepSkipOption').hidden = !!thisWeek?.skip;
-  $('keepSkipTime').checked = false;
-  moving.mates = [...(b.closest('.parallel-slot')?.querySelectorAll('.move:not([data-extra])') || [])]
-    .filter(x => x !== b)
-    .map(x => ({ key: norm(x.dataset.moveTitle), name: x.dataset.moveName }));
-  const all = [moving.name, ...moving.mates.map(m => m.name)].join(', ');
-  $('moveBoth').hidden = !moving.mates.length;
-  $('moveBoth').title = `Zusammen verschieben: ${all}`;
-  $('skipBoth').hidden = !moving.mates.length || !!thisWeek?.skip;
-  const schedule = (moving.schedule = groupSlotEntries());
-  moving.groupSlot = schedule.find(entry => entry.key === moving.key);
-  moving.swaps = schedule
-    .filter(entry => entry.key !== moving.key && !entry.extra && !entry.paused)
-    .sort((a, b) => Number(sameGroupSlot(moving.groupSlot, a)) - Number(sameGroupSlot(moving.groupSlot, b)));
-  $('moveSwapRow').hidden = !moving.swaps.length || !moving.groupSlot || moving.groupSlot.paused;
-  $('moveSwap').replaceChildren(
-    ...moving.swaps.map((entry, i) => new Option(`${slotLabel(entry)} · ${entry.name}`, i))
-  );
-  refreshWholeSlotActions(schedule);
-  $('skipBoth').title = `Zusammen skippen: ${all}`;
-  // the less used actions are folded away; open when this week already has a double or long episode
-  $('moveMore').open = !!(thisWeek?.double || thisWeek?.long);
-  $('moveDouble').setAttribute('aria-pressed', String(!!thisWeek?.double));
-  $('moveLong').setAttribute('aria-pressed', String(!!thisWeek?.long));
-  syncMoveDialog();
-  $('moveUntilWeek').replaceChildren();
-  if (destination) {
-    $('moveTag').value = destination.tag;
-    $('moveTime').value = destination.time;
-    setMoveScope('week');
-    $('moveMsg').textContent = destination.parallel ? 'Sie teilt sich dann den Slot mit der Zielserie.' : '';
-  }
-  openEditorDraft('moveDlg', moving.key);
-  drawMoveWarnings();
-  syncMoveTimeSteps();
-  $('moveDlg').showModal();
-}
-let movesUndo = null,
-  delayUndo = null,
-  lastMoveFocus = {};
-function focusMoveControl({ key, tag }, origin) {
-  if ((!key && !tag) || view !== 'week' || document.querySelector('dialog[open]')) return;
-  const active = document.activeElement;
-  if (active && active !== document.body && active !== origin && active.id !== 'noticeUndo') return;
-  const button = key
-    ? [...document.querySelectorAll('#list .move[data-move-title]')].find(b => norm(b.dataset.moveTitle) === key)
-    : [...document.querySelectorAll('#list [data-day-edit]')].find(b => b.closest('.day')?.dataset.moveDay === tag);
-  (button || $('editSchedule'))?.focus();
-}
-// others: the shows that move one slot on after it ({ title, fromTag, fromTime, to }), saved and undone together
-async function placeByDrag(b, to, others = []) {
-  const thisWeek = isoDay(weekStart(weekOffset)),
-    before = moves;
-  const week = editScope === 'week' ? thisWeek : '';
-  let next = moves;
-  const self = { title: b.dataset.moveTitle, fromTag: b.dataset.fromTag, fromTime: b.dataset.fromTime, to };
-  for (const { title, fromTag, fromTime, to: place } of [self, ...others]) {
-    const key = norm(title);
-    const home = place.tag === fromTag && place.time === clockOf(fromTime);
-    const was = week ? next.find(m => m.show === key && m.week === thisWeek) : null;
-    const double = !!(was?.double || was?.long);
-    next = next.filter(m => !(m.show === key && (m.week === week || (!week && m.week === thisWeek))));
-    if (!home || double || (week && next.some(m => m.show === key && !m.week)))
-      next = next.concat({
-        show: key,
-        title,
-        tag: place.tag,
-        time: place.time,
-        week,
-        ...(was?.double && { double: true }),
-        ...(was?.long && { long: true })
-      });
-  }
-  try {
-    await saveMoves(next);
-  } catch (e) {
-    notice(notSaved(e, 'Nicht verschoben'));
-    return;
-  }
-  notice(
-    `${b.dataset.moveName}: ${slotLabel(to)}${to.parallel ? ' (daneben)' : ''}, ${week ? 'diese Woche' : 'ab jetzt'}.` +
-      (others.length
-        ? ` ${others.length === 1 ? '1 Serie rückt' : others.length + ' Serien rücken'} einen Slot weiter.`
-        : ''),
-    true
-  );
-  movesUndo = before;
-  lastMoveFocus = { key: norm(b.dataset.moveTitle) };
-  load(true);
-}
-// movesUndo: the whole list before, or a function that undoes only its own entries on the newest list
-async function undoMove() {
-  const before = movesUndo;
-  const origin = document.activeElement,
-    target = lastMoveFocus;
-  try {
-    await saveMoves(typeof before === 'function' ? before(moves) : before);
-    notice('Rückgängig gemacht.');
-    before.after?.();
-    await load(true).catch(() => {});
-    focusMoveControl(target, origin);
-  } catch (e) {
-    notice(`Nicht rückgängig gemacht: ${e.message}`);
-  }
-}
 
-// An Esc by accident must not throw away what was picked (the Edit dialog and the day editor keep drafts instead,
-// openEditorDraft): with changes, the first Esc only says so, a second one (within 4 s) closes. Changes = values and pressed buttons differ from when the dialog opened.
-function keepOnEsc(dialogId, messageId) {
-  const dialog = $(dialogId),
-    state = () =>
-      JSON.stringify([
-        ...[...dialog.querySelectorAll('input, select, textarea')].map(el =>
-          el.type === 'checkbox' ? el.checked : el.value
-        ),
-        ...[...dialog.querySelectorAll('[aria-pressed]')].map(el => el.getAttribute('aria-pressed'))
-      ]);
-  let opened = '',
-    warned = 0;
-  new MutationObserver(() => {
-    if (dialog.open) ((opened = state()), (warned = 0));
-  }).observe(dialog, { attributes: true, attributeFilter: ['open'] });
-  dialog.addEventListener('cancel', e => {
-    if (e.defaultPrevented || state() === opened || Date.now() - warned < 4000) return;
-    e.preventDefault();
-    warned = Date.now();
-    $(messageId).textContent = 'Nicht gespeichert. Noch einmal Esc verwirft die Änderungen.';
-  });
-}
-keepOnEsc('delayDlg', 'delayMsg');
-// Keep a pending save attached to the editor that started it.
-function beginEditorSave(dialogId, messageId) {
-  const dialog = $(dialogId),
-    message = $(messageId);
-  const token = Symbol('editor-save');
-  dialog.saveToken = token;
-  const controls = [...dialog.querySelectorAll('input, select, textarea, button')].map(el => [el, el.disabled]);
-  controls.forEach(([el]) => {
-    el.disabled = true;
-  });
-  dialog.setAttribute('aria-busy', 'true');
-  message.setAttribute('role', 'status');
-  message.textContent = 'Speichert…';
-  const cancel = e => e.preventDefault();
-  dialog.addEventListener('cancel', cancel);
-  const finish = () => {
-    if (dialog.saveToken !== token) return;
-    controls.forEach(([el, disabled]) => {
-      el.disabled = disabled;
-    });
-    dialog.removeAttribute('aria-busy');
-    dialog.removeEventListener('cancel', cancel);
-    dialog.removeEventListener('close', finish);
-    delete dialog.saveToken;
-  };
-  dialog.addEventListener('close', finish, { once: true });
-  return {
-    active: () => dialog.saveToken === token && dialog.open,
-    finish,
-    failed: error => {
-      if (dialog.saveToken === token) message.textContent = notSaved(error) + ' Deine Eingaben bleiben erhalten.';
-    }
-  };
-}
-let refreshingViews = 0;
-async function withRefreshFeedback(refresh, action) {
-  const visible = refresh && !!document.querySelector('#list .row');
-  let badge = document.getElementById('refreshFeedback');
-  if (visible) {
-    if (!badge) {
-      badge = document.createElement('span');
-      badge.id = 'refreshFeedback';
-      badge.setAttribute('role', 'status');
-      document.body.append(badge);
-    }
-    refreshingViews++;
-    badge.hidden = false;
-    badge.textContent = 'Wird aktualisiert…';
-  }
-  try {
-    return await action();
-  } finally {
-    if (visible && --refreshingViews === 0) badge.hidden = true;
-  }
-}
-async function load(refresh = false) {
-  return withRefreshFeedback(refresh, () => loadContent(refresh));
-}
-async function loadCatchup(refresh = false) {
-  return withRefreshFeedback(refresh, () => loadCatchupContent(refresh));
-}
-
-async function storeMoves(next, done, dlg = 'moveDlg', msg = 'moveMsg', undoable = false) {
-  if ($(dlg).saveToken) return;
-  const before = moves;
-  const target = { key: dlg === 'moveDlg' ? moving?.key : null, tag: dlg === 'dayDlg' ? dayEdit?.tag : null };
-  const origin = document.activeElement;
-  const editor = beginEditorSave(dlg, msg);
-  $(msg).textContent = 'Speichert…';
-  try {
-    await saveMoves(next);
-    if (editor.active()) {
-      clearEditorDraft(dlg);
-      $(dlg).close();
-    }
-    notice(`${done} Alle sehen es in etwa einer Minute.`, undoable);
-    if (undoable)
-      movesUndo = latest => {
-        const reversed = mergeMoves(next, before, latest);
-        if (reversed.conflicts.length) throw new Error('Der Slot wurde inzwischen erneut geändert.');
-        return reversed.moves;
-      };
-    lastMoveFocus = target;
-    await load(true).catch(() => {});
-    focusMoveControl(target, origin);
-  } catch (e) {
-    editor.failed(e);
-  } finally {
-    editor.finish();
-  }
-}
-$('moveTag').addEventListener('change', syncMoveDialog);
-for (const id of ['moveDouble', 'moveLong'])
-  $(id).onclick = () => {
-    $(id).setAttribute('aria-pressed', String($(id).getAttribute('aria-pressed') !== 'true'));
-    syncMoveDialog();
-  };
-const namesOf = shows => shows.map(s => s.name).join(' und ');
-// a "Bis …" series: this week's move and the following weeks with the same day and time, without a gap
-function moveSeries(key, week) {
-  const first = moves.find(m => m.show === key && m.week === week && !m.skip && !m.extra);
-  if (!first) return [];
-  const out = [first];
-  for (let d = new Date(week + 'T12:00:00'); ; ) {
-    d.setDate(d.getDate() + 7);
-    const next = moves.find(
-      m =>
-        m.show === key &&
-        m.week === isoDay(d) &&
-        !m.skip &&
-        !m.extra &&
-        m.tag === first.tag &&
-        (m.time || '') === (first.time || '') &&
-        !m.double &&
-        !m.long
+// B10: what changed for one day, read on demand from moves.json's own history (every save is one commit; since #607
+// the commit message ends with " (Person)"). For who may edit, through the delays helper (its GitHub key, not 60 calls an hour).
+const MOVES_COMMITS = 'https://api.github.com/repos/RyoTsushigawa/anime-schedule/commits?path=moves.json&per_page=100';
+const HISTORY_DAYS = 14;
+const movesVersions = new Map();
+function movesAt(sha) {
+  if (!movesVersions.has(sha))
+    movesVersions.set(
+      sha,
+      githubCall(MOVES_API + '?ref=' + sha, { headers: { Accept: 'application/vnd.github.raw+json' } }, planPerson)
+        .then(r => (r.ok ? r.json() : Promise.reject(new Error('GitHub ' + r.status))))
+        .catch(e => {
+          movesVersions.delete(sha);
+          throw e;
+        })
     );
-    if (!next) return out;
-    out.push(next);
-  }
+  return movesVersions.get(sha);
 }
-const moveShows = shows => {
-  const double = $('moveDouble').getAttribute('aria-pressed') === 'true';
-  const long = $('moveLong').getAttribute('aria-pressed') === 'true';
-  const time = normalizeMoveTime($('moveTime').value);
-  if (time === null) {
-    $('moveMsg').textContent = 'Gültige Uhrzeit wie 1930 oder 19:30, oder leer für den nächsten freien Slot.';
-    $('moveTime').focus();
-    return;
-  }
-  $('moveTime').value = time;
-  const keys = shows.map(s => s.key);
-  // "Bis …": one move per week up to the chosen one; afterwards the Guckplan slot counts again by itself
-  if (moveScope === 'until' && !double && !long) {
-    const n = Number($('moveUntilWeek').value) || 1;
-    const weeks = Array.from({ length: n + 1 }, (_, i) => isoDay(weekStart(weekOffset + i)));
-    const next = moves
-      .filter(m => !(keys.includes(m.show) && weeks.includes(m.week)))
-      .concat(
-        weeks.flatMap(week => shows.map(s => ({ show: s.key, title: s.name, tag: $('moveTag').value, time, week })))
-      );
-    const last = weekStart(weekOffset + n);
-    last.setDate(last.getDate() + 6);
-    reviewEditorMoves(
-      next,
-      `${namesOf(shows)} auf ${slotLabel({ tag: $('moveTag').value, time })} bis ${last.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}.`
-    );
-    return;
-  }
-  const week = moveScope === 'week' || double || long ? isoDay(weekStart(weekOffset)) : '';
-  const next = moves
-    .filter(m => !(keys.includes(m.show) && m.week === week))
-    .concat(
-      shows.map(s => ({
-        show: s.key,
-        title: s.name,
-        tag: $('moveTag').value,
-        time,
-        week,
-        ...(double && { double: true }),
-        ...(long && { long: true })
-      }))
-    );
-  reviewEditorMoves(
-    next,
-    `${namesOf(shows)}${double ? ' mit Doppelfolge' : long ? ' mit langer Folge' : ''} auf ${slotLabel({ tag: $('moveTag').value, time })}${week ? ' (diese Woche)' : ''}.`
-  );
-};
-$('moveSave').onclick = () => moveShows([moving]);
-// Use the unfiltered group timeline and the planned clock, before skips and delays.
-function groupSlotEntries() {
-  if (!lastWeekRender || +lastWeekRender[1] !== +weekStart(weekOffset)) return [];
-  return slotEntries(editorGroupRows());
+// the entries of one moves.json version that concern a day: id -> [kind, entry]
+// keys: the shows whose Guckplan slot is on that weekday (a move away from the day counts too)
+function dayHistoryEntries(file, iso, tag, week, keys) {
+  const out = new Map();
+  for (const m of file?.moves || [])
+    if (m.show === PAUSES_KEPT ? m.day === iso : (!m.week || m.week === week) && (m.tag === tag || keys.has(m.show)))
+      out.set('m' + m.show + '|' + (m.week || '') + '|' + (m.day || ''), ['move', m]);
+  for (const d of file?.delays || []) if (d.day === iso) out.set('d' + d.id, ['delay', d]);
+  for (const a of file?.absent || []) if (a.day === iso) out.set('a' + JSON.stringify(a), ['absent', a]);
+  for (const r of goodRules(file?.absentRules)) if (ruleCovers(r, iso)) out.set('r' + r.id, ['rule', r]);
+  for (const s of goodShowAbsences(file?.absentShows))
+    if (s.day === iso) out.set('s' + s.person + '|' + s.show, ['show', s]);
+  return out;
 }
-function slotEntries(rows) {
-  return rows.flatMap(row => {
-    const key = row.extra?.show || norm(row.show?.romaji || row.show?.english);
-    const planned = row.plannedAt ?? row.watchAt;
-    if (!key || row.slot?.alone || !Number.isFinite(planned)) return [];
-    const date = new Date(planned);
-    const from = row.slot?.from || row.slot;
+// one line per change: [what, detail]
+function historyLine([kind, x], removed, tag) {
+  const title = shortShow(x.title || x.show);
+  if (kind === 'move' && x.show === PAUSES_KEPT) return [removed ? 'Zeiten beibehalten aus' : 'Zeiten beibehalten', ''];
+  if (kind === 'move') {
+    const scope = x.week ? 'nur diese Woche' : 'dauerhaft';
+    if (removed) return [`${title} wieder nach Guckplan`, scope];
+    if (x.skip) return [`${title} übersprungen`, scope];
+    const where = [x.tag && x.tag !== tag ? x.tag : '', x.time].filter(Boolean).join(' ');
     return [
-      {
-        key,
-        tag: DAY_TAGS[(row.date.getDay() + 6) % 7],
-        time: date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
-        name: row.show?.english || row.show?.romaji || row.extra?.title || row.m?.title?.english || key,
-        fromTag: from?.tag,
-        fromTime: from?.time,
-        extra: row.extra,
-        paused: !!row.pause,
-        row
-      }
+      `${title}${where ? ' auf ' + where : ''}${x.double ? ' doppelt' : x.long ? ' lang' : ''}`,
+      [scope, x.keepTime ? 'Zeit bleibt' : ''].filter(Boolean).join(' · ')
     ];
-  });
+  }
+  if (kind === 'delay')
+    return removed
+      ? ['Verspätung entfernt', '']
+      : [`Verspätung +${x.minutes} Min.${x.at ? ' ab ' + x.at : ''}`, x.reason ? 'Grund: ' + x.reason : ''];
+  if (kind === 'absent')
+    return [
+      `${removed ? 'Abwesenheit entfernt' : 'Abwesend'}: ${(x.people || []).join(', ')}`,
+      removed ? '' : awayCond(x)
+    ];
+  if (kind === 'rule')
+    return [
+      `${removed ? 'Wöchentlich abwesend beendet' : 'Wöchentlich abwesend'}: ${x.person}`,
+      removed ? '' : awayCond(x)
+    ];
+  return [`${x.person} ${removed ? 'doch bei' : 'nicht bei'} ${title}`, ''];
 }
-function sameGroupSlot(a, b) {
-  return !!a && !!b && a.tag === b.tag && a.time === b.time;
+// commits: newest first, each { sha, parent, at, who }; versions: sha -> file
+function dayHistory(commits, versions, iso, keys) {
+  const date = new Date(iso + 'T12:00:00');
+  const tag = DAY_TAGS[(date.getDay() + 6) % 7];
+  const week = isoDay(new Date(date.getFullYear(), date.getMonth(), date.getDate() - ((date.getDay() + 6) % 7)));
+  const lines = [];
+  for (const c of commits) {
+    if (!versions.has(c.parent)) continue;
+    const after = dayHistoryEntries(versions.get(c.sha), iso, tag, week, keys),
+      before = dayHistoryEntries(versions.get(c.parent), iso, tag, week, keys);
+    for (const [id, entry] of after)
+      if (JSON.stringify(entry) !== JSON.stringify(before.get(id)))
+        lines.push({ ...c, line: historyLine(entry, false, tag) });
+    for (const [id, entry] of before) if (!after.has(id)) lines.push({ ...c, line: historyLine(entry, true, tag) });
+  }
+  return lines;
 }
-function refreshWholeSlotActions(schedule = moving.schedule) {
-  const source = moving?.groupSlot;
-  const target = moving?.swaps?.[$('moveSwap').value];
-  moving.slotMembers = source ? schedule.filter(entry => sameGroupSlot(source, entry)) : [];
-  moving.targetMembers = schedule.filter(entry => sameGroupSlot(target, entry));
-  $('moveBoth').hidden = moving.slotMembers.length < 2;
-  $('moveBoth').textContent = 'Ganzen Slot verschieben';
-  $('moveBoth').title = moving.slotMembers.map(entry => entry.name).join(', ');
-  $('moveSwapWhole').disabled = !target || sameGroupSlot(source, target);
-  $('moveSwapWhole').title = [...moving.slotMembers, ...moving.targetMembers].map(entry => entry.name).join(', ');
-  $('moveSwapSave').disabled = !target || (moveScope !== 'always' && sameGroupSlot(source, target));
-}
-$('moveSwap').onchange = () => refreshWholeSlotActions();
-function replaceWeeklySlots(list, assignments, week) {
-  const keys = new Set(assignments.map(([entry]) => entry.key));
-  return list
-    .filter(m => !(keys.has(m.show) && m.week === week))
-    .concat(
-      assignments.map(([entry, to]) => {
-        const prior =
-          list.find(m => m.show === entry.key && m.week === week) || list.find(m => m.show === entry.key && !m.week);
-        if (entry.extra) {
-          const date = new Date(week + 'T12:00:00');
-          date.setDate(date.getDate() + DAY_TAGS.indexOf(to.tag));
-          return { ...entry.extra, day: isoDay(date), time: to.time };
-        }
-        return { ...prior, show: entry.key, title: prior?.title || entry.name, tag: to.tag, time: to.time, week };
+async function openDayHistory(iso) {
+  const list = $('historyList'),
+    msg = $('historyMsg');
+  const date = new Date(iso + 'T12:00:00');
+  $('historyTitle').textContent = `Änderungen am ${dayName(date)}, ${germanDate(date)}`;
+  list.replaceChildren();
+  msg.textContent = 'Lädt …';
+  $('historyDlg').showModal();
+  const tag = DAY_TAGS[(date.getDay() + 6) % 7];
+  const keys = new Set();
+  if (lastWeekRender)
+    for (const d of render(...lastWeekRender, true))
+      for (const r of d.rows || [])
+        if (r.show && (r.slot?.from || r.slot)?.tag === tag) keys.add(norm(r.show.romaji || r.show.english || ''));
+  try {
+    const since = new Date(date.getTime() - HISTORY_DAYS * 864e5).toISOString(),
+      until = new Date(date.getTime() + 864e5).toISOString();
+    const res = await githubCall(`${MOVES_COMMITS}&since=${since}&until=${until}`, {}, planPerson);
+    if (!res.ok) throw new Error('GitHub ' + res.status);
+    const commits = (await res.json()).map(c => ({
+      sha: c.sha,
+      parent: c.parents?.[0]?.sha,
+      at: new Date(c.commit.committer?.date || c.commit.author?.date),
+      who: /\(([^()]+)\)\s*$/.exec(c.commit.message.split('\n')[0])?.[1] || ''
+    }));
+    const shas = [...new Set(commits.flatMap(c => [c.sha, c.parent]).filter(Boolean))];
+    const versions = new Map();
+    for (let i = 0; i < shas.length; i += 8)
+      await Promise.all(shas.slice(i, i + 8).map(async sha => versions.set(sha, await movesAt(sha))));
+    const lines = dayHistory(commits, versions, iso, keys);
+    const recent = at => Date.now() - at < 6 * 864e5;
+    list.replaceChildren(
+      ...lines.map(({ at, who, line: [what, detail] }) => {
+        const li = document.createElement('li');
+        li.innerHTML = `<time datetime="${at.toISOString()}">${recent(at) ? shortDayName(at) + '.' : germanDate(at)} ${clockHM.format(at)}</time><b>${esc(who || '?')}</b><span>${esc(what)}${detail ? ` <small>· ${esc(detail)}</small>` : ''}</span>`;
+        return li;
       })
     );
-}
-function swapMoves(list, a, b, scope, weeks) {
-  const usual = entry =>
-    list.find(m => m.show === entry.key && !m.week) || {
-      tag: entry.fromTag || entry.tag,
-      time: entry.fromTime || entry.time
-    };
-  const pairs =
-    scope === 'always'
-      ? [
-          [a, usual(b)],
-          [b, usual(a)]
-        ]
-      : [
-          [a, b],
-          [b, a]
-        ];
-  return (scope === 'always' ? [''] : weeks).reduce((next, week) => replaceWeeklySlots(next, pairs, week), list);
-}
-function checkWholeSlots(source, target) {
-  const current = groupSlotEntries();
-  const signature = members =>
-    JSON.stringify(members.map(entry => [entry.key, entry.tag, entry.time, entry.paused, entry.extra]).sort());
-  if (
-    !source.length ||
-    signature(source) !== signature(current.filter(entry => sameGroupSlot(source[0], entry))) ||
-    (target &&
-      (!target.length || signature(target) !== signature(current.filter(entry => sameGroupSlot(target[0], entry)))))
-  ) {
-    $('moveMsg').textContent = 'Der Plan hat sich geändert. Bitte den Editor neu öffnen.';
-    return false;
+    msg.textContent = lines.length
+      ? `Aus dem Speicherverlauf, bis ${HISTORY_DAYS} Tage vor dem Tag.` +
+        (commits.length >= 100 ? ' Nur die letzten 100 Speicherungen.' : '')
+      : `Keine Änderungen für diesen Tag in den ${HISTORY_DAYS} Tagen davor.`;
+  } catch (e) {
+    msg.textContent = notSaved(e, 'Verlauf nicht geladen');
   }
-  return true;
-}
-$('moveSwapWhole').onclick = () => {
-  const { slotMembers, targetMembers, groupSlot } = moving;
-  const other = moving.swaps[$('moveSwap').value];
-  if (!other || sameGroupSlot(groupSlot, other) || !checkWholeSlots(slotMembers, targetMembers)) return;
-  const assignments = [...slotMembers.map(entry => [entry, other]), ...targetMembers.map(entry => [entry, groupSlot])];
-  const week = isoDay(weekStart(weekOffset));
-  reviewEditorMoves(
-    replaceWeeklySlots(moves, assignments, week),
-    'Ganze Slots getauscht (diese Woche).',
-    'moveDlg',
-    'moveMsg',
-    true
-  );
-};
-$('moveSwapSave').onclick = () => {
-  const source = moving.groupSlot,
-    other = moving.swaps?.[$('moveSwap').value];
-  if (!source || !other || !checkWholeSlots(moving.slotMembers, moving.targetMembers)) return;
-  if (moveScope !== 'always' && sameGroupSlot(source, other)) return;
-  const n = moveScope === 'until' ? Number($('moveUntilWeek').value) || 1 : 0;
-  const weeks = Array.from({ length: n + 1 }, (_, i) => isoDay(weekStart(weekOffset + i)));
-  const span = moveScope === 'always' ? ' ab jetzt' : moveScope === 'until' ? ` für ${n + 1} Wochen` : ' (diese Woche)';
-  reviewEditorMoves(
-    swapMoves(moves, source, other, moveScope, weeks),
-    `${source.name} und ${other.name} getauscht${span}.`,
-    'moveDlg',
-    'moveMsg',
-    true
-  );
-};
-$('moveBoth').onclick = () => {
-  const members = moving.slotMembers,
-    time = normalizeMoveTime($('moveTime').value);
-  if (!checkWholeSlots(members)) return;
-  if (!time) {
-    $('moveMsg').textContent = 'Bitte eine gemeinsame Uhrzeit für den ganzen Slot eingeben.';
-    $('moveTime').focus();
-    return;
-  }
-  const week = isoDay(weekStart(weekOffset)),
-    to = { tag: $('moveTag').value, time };
-  reviewEditorMoves(
-    replaceWeeklySlots(
-      moves,
-      members.map(entry => [entry, to]),
-      week
-    ),
-    'Ganzer Slot verschoben (diese Woche).',
-    'moveDlg',
-    'moveMsg',
-    true
-  );
-};
-const skipShows = shows => {
-  const week = isoDay(weekStart(weekOffset)),
-    keys = shows.map(s => s.key);
-  const next = moves
-    .filter(m => !(keys.includes(m.show) && m.week === week))
-    .concat(
-      shows.map(s => {
-        const current =
-          moves.find(m => m.show === s.key && m.week === week) || moves.find(m => m.show === s.key && !m.week);
-        return {
-          show: s.key,
-          title: s.name,
-          tag: current?.tag || '',
-          time: current?.time || '',
-          week,
-          skip: true,
-          ...($('keepSkipTime').checked && { keepTime: true })
-        };
-      })
-    );
-  storeMoves(next, `${namesOf(shows)} ${shows.length > 1 ? 'werden' : 'wird'} diese Woche geskippt.`);
-};
-$('moveSkip').onclick = () => skipShows([moving]);
-$('skipBoth').onclick = () => skipShows([moving, ...moving.mates]);
-$('moveReset').onclick = () => {
-  const week = isoDay(weekStart(weekOffset));
-  const own = m => m.week === week || !m.week;
-  const mine =
-    moves.find(m => m.show === moving.key && m.week === week) || moves.find(m => m.show === moving.key && !m.week);
-  const same = m =>
-    mine &&
-    m.week === mine.week &&
-    m.tag === mine.tag &&
-    m.time === mine.time &&
-    !!m.skip === !!mine.skip &&
-    !!m.keepTime === !!mine.keepTime;
-  const shows = [moving, ...moving.mates.filter(s => moves.some(m => m.show === s.key && same(m)))],
-    keys = shows.map(s => s.key);
-  // a "Bis …" move: the following weeks of the series go too
-  const later = new Set(shows.flatMap(s => moveSeries(s.key, week).slice(1)));
-  storeMoves(
-    moves.filter(m => !(keys.includes(m.show) && own(m)) && !later.has(m)),
-    `${namesOf(shows)}: zurück im Guckplan-Slot${later.size ? ' (auch in den folgenden Wochen)' : ''}.`
-  );
-};
-let catchupById = new Map(),
-  planning = null;
-function openPlan(source) {
-  if (!canMove()) return;
-  const x = source.extra ? source : null;
-  const r = x ? null : source;
-  const m = x ? x.media : r.m;
-  const first = x ? x.first : r.first,
-    out = x ? x.out : r.out;
-  planning = { m: x ? x.media : slimMedia(m), first, out, old: x };
-  const name = m.title.english || m.title.romaji;
-  $('planName').textContent = `Einplanen · ${name}`;
-  $('planFrom').textContent = x ? 'Nachholen, diese Woche.' : `Offen ab Folge ${first}.`;
-  const today = watchEvening();
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const d = weekStart(0);
-    d.setDate(d.getDate() + i);
-    return d;
-  }).filter(d => d >= today);
-  $('planDay').innerHTML = days
-    .map(d => `<option value="${isoDay(d)}">${esc(nearDayName(d) || dayName(d))}, ${esc(germanDate(d))}</option>`)
-    .join('');
-  if (x && days.some(d => isoDay(d) === x.day)) $('planDay').value = x.day;
-  $('planTime').value = x?.time || '';
-  const count = Math.max(1, out - first + 1);
-  $('planCount').innerHTML = Array.from(
-    { length: count },
-    (_, i) => `<option value="${i + 1}">${i ? `Folgen ${first}–${first + i}` : `Folge ${first}`}</option>`
-  ).join('');
-  $('planCount').value = String(x ? x.last - x.first + 1 : 1);
-  $('planRemove').hidden = !x;
-  $('planSave').textContent = x ? 'Speichern' : 'Einplanen';
-  $('planMsg').textContent = '';
-  $('planDlg').showModal();
 }
 $('list').addEventListener('click', e => {
-  const b = e.target.closest('[data-plan]');
-  const r = b && catchupById.get(Number(b.dataset.plan));
-  if (r) openPlan(r);
-});
-$('planSave').onclick = () => {
-  const time = $('planTime').value.trim();
-  if (time && !parseTime(time)) {
-    $('planMsg').textContent = 'Uhrzeit wie 21:00, oder leer für den nächsten freien Slot.';
-    return;
-  }
-  const day = $('planDay').value;
-  if (!day) {
-    $('planMsg').textContent = 'Diese Woche ist kein Tag mehr übrig.';
-    return;
-  }
-  const { m, first, out, old } = planning;
-  const week = isoDay(weekStart(0)),
-    key = `extra:${m.id}`,
-    last = first + Number($('planCount').value || 1) - 1;
-  const name = m.title.english || m.title.romaji;
-  const entry = {
-    show: key,
-    title: name,
-    extra: true,
-    media: m,
-    first,
-    last,
-    out,
-    day,
-    time,
-    week
-  };
-  const next = moves.filter(x => !(x.show === key && x.week === week) && x !== old).concat(entry);
-  const label = new Date(day + 'T12:00').toLocaleDateString('de-DE', { weekday: 'short' });
-  storeMoves(
-    next,
-    `${name} (${last > first ? `Folgen ${first}–${last}` : `Folge ${first}`}) eingeplant: ${label}${time ? ' ' + time : ''}.`,
-    'planDlg',
-    'planMsg'
-  );
-};
-// Smart catch-up planner: spreads the open episodes over this week's remaining evenings as "Nachholen"
-// entries (one per show and week, time empty = next free slot). Shows whose next episode comes soonest go
-// first, each on the least busy evening before that episode if possible; leftovers wait for next week.
-const slimMedia = m => ({
-  id: m.id,
-  title: { romaji: m.title.romaji, english: m.title.english },
-  coverImage: { medium: m.coverImage?.medium || '' },
-  siteUrl: m.siteUrl,
-  episodes: m.episodes || null,
-  duration: m.duration || null,
-  externalLinks: (m.externalLinks || []).map(l => ({ site: l.site, url: l.url }))
-});
-// N80: budgets { day: minutes } limit each evening by time too (episode length from AniList, else 24 min);
-// a day without a budget is limited only by the number of episodes
-const episodeMinutes = m => m?.duration || 24;
-function autoCatchupPlan(rows, days, max, week, existing = [], budgets = null) {
-  const ids = new Set(rows.map(r => `extra:${r.m.id}`));
-  const load = new Map(days.map(d => [d, 0])),
-    minutes = new Map(days.map(d => [d, 0]));
-  for (const x of existing)
-    if (x.extra && x.week === week && !ids.has(x.show) && load.has(x.day)) {
-      load.set(x.day, load.get(x.day) + x.last - x.first + 1);
-      minutes.set(x.day, minutes.get(x.day) + (x.last - x.first + 1) * episodeMinutes(x.media));
-    }
-  const room = (d, length) =>
-    Math.min(max - load.get(d), budgets?.[d] ? Math.floor((budgets[d] - minutes.get(d)) / length) : Infinity);
-  const order = rows
-    .filter(r => !r.missing && r.out >= r.first)
-    .sort((a, b) => (a.nextAt || Infinity) - (b.nextAt || Infinity) || a.out - a.first - (b.out - b.first));
-  const entries = [];
-  let left = 0;
-  for (const r of order) {
-    const open = r.out - r.first + 1,
-      length = episodeMinutes(r.m);
-    const free = days.filter(d => room(d, length) > 0);
-    const before = r.nextAt ? free.filter(d => new Date(d + 'T23:59').getTime() / 1000 < r.nextAt) : free;
-    const pick = (before.length ? before : free).sort((a, b) => load.get(a) - load.get(b) || a.localeCompare(b))[0];
-    if (!pick) {
-      left += open;
-      continue;
-    }
-    const count = Math.min(open, room(pick, length));
-    load.set(pick, load.get(pick) + count);
-    minutes.set(pick, minutes.get(pick) + count * length);
-    left += open - count;
-    const m = slimMedia(r.m);
-    entries.push({
-      show: `extra:${m.id}`,
-      title: m.title.english || m.title.romaji,
-      extra: true,
-      media: m,
-      first: r.first,
-      last: r.first + count - 1,
-      out: r.out,
-      day: pick,
-      time: '',
-      week
-    });
-  }
-  return { entries, left, minutes: Object.fromEntries(minutes) };
-}
-let autoPlan = null;
-// time budget per weekday (0 = Mo … 6 = So), remembered in this browser; none = only the episode limit
-const AUTO_BUDGETS = [0, 30, 45, 60, 90, 120, 180];
-let autoBudgets = {};
-autoBudgets = stash.json('autoPlanBudgets', {});
-const budgetWeekday = d => (new Date(d + 'T12:00').getDay() + 6) % 7;
-const planClock = ms =>
-  new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-// when the evening's own plan ends: the last regular slot (not catch-up) plus one slot
-function eveningEnd(day) {
-  const found = typeof discordDay === 'function' ? discordDay(day) : null;
-  const times = (found?.groups || [])
-    .flat()
-    .filter(r => !r.extra && Number.isFinite(r.watchAt))
-    .map(r => r.watchAt);
-  return times.length ? Math.max(...times) + SLOT_MINUTES * 60000 : null;
-}
-function drawAutoPlan() {
-  const max = Number($('autoPlanMax').value);
-  const days = [...document.querySelectorAll('#autoPlanDays input:checked')].map(i => i.value);
-  const week = isoDay(weekStart(0));
-  const budgets = Object.fromEntries(days.map(d => [d, Number(autoBudgets[budgetWeekday(d)]) || 0]));
-  autoPlan = autoCatchupPlan([...catchupById.values()], days, max, week, moves, budgets);
-  const byDay = days.map(d => [d, autoPlan.entries.filter(e => e.day === d)]);
-  const budgetPick = d =>
-    `<select class="auto-plan-budget" data-budget-day="${budgetWeekday(d)}" aria-label="Zeit zum Nachholen">${AUTO_BUDGETS.map(v => `<option value="${v}"${v === budgets[d] ? ' selected' : ''}>${v ? v + ' Min.' : 'Zeit offen'}</option>`).join('')}</select>`;
-  const timing = d => {
-    const end = eveningEnd(d),
-      used = autoPlan.minutes[d] || 0;
-    const parts = [
-      end ? 'ab ' + planClock(end) : 'Abend ohne Plan',
-      used && end ? 'bis ca. ' + planClock(end + used * 60000) : '',
-      budgets[d] ? `${used} von ${budgets[d]} Min.` : used ? `${used} Min.` : ''
-    ];
-    return `<small class="auto-plan-time">${esc(parts.filter(Boolean).join(' · '))}</small>`;
-  };
-  $('autoPlanPreview').innerHTML = !days.length
-    ? '<div class="muted">Mindestens einen Abend wählen.</div>'
-    : byDay
-        .map(
-          ([d, list]) =>
-            `<div class="auto-plan-day"><b>${esc(new Date(d + 'T12:00').toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' }))}</b><span>${
-              list.length
-                ? list
-                    .map(e => `${esc(e.title)} <small>${e.last > e.first ? `${e.first}–${e.last}` : e.first}</small>`)
-                    .join(' · ')
-                : '<span class="muted">nichts</span>'
-            }<br>${timing(d)}</span>${budgetPick(d)}</div>`
-        )
-        .join('') +
-      (autoPlan.left
-        ? `<div class="muted">${autoPlan.left} ${autoPlan.left === 1 ? 'Folge bleibt' : 'Folgen bleiben'} für nächste Woche.</div>`
-        : '');
-  $('autoPlanSave').disabled = !autoPlan.entries.length;
-}
-$('autoPlanPreview').addEventListener('change', e => {
-  const pick = e.target.closest('[data-budget-day]');
-  if (!pick) return;
-  autoBudgets[pick.dataset.budgetDay] = Number(pick.value);
-  stash.set('autoPlanBudgets', JSON.stringify(autoBudgets));
-  drawAutoPlan();
-});
-$('list').addEventListener('click', e => {
-  if (!e.target.closest('#autoPlanOpen')) return;
-  const today = watchEvening();
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const d = weekStart(0);
-    d.setDate(d.getDate() + i);
-    return d;
-  }).filter(d => d >= today);
-  $('autoPlanDays').innerHTML = days
-    .map(
-      d =>
-        `<label class="auto-plan-check"><input type="checkbox" value="${isoDay(d)}" checked> ${esc(nearDayName(d) || shortDayName(d))}</label>`
-    )
-    .join('');
-  try {
-    $('autoPlanMax').value = localStorage.getItem('autoPlanMax') || '2';
-  } catch {}
-  $('autoPlanMsg').textContent = '';
-  drawAutoPlan();
-  $('autoPlanDlg').showModal();
-});
-$('autoPlanMax').onchange = () => {
-  stash.set('autoPlanMax', $('autoPlanMax').value);
-  drawAutoPlan();
-};
-$('autoPlanDays').onchange = drawAutoPlan;
-$('autoPlanSave').onclick = () => {
-  if (!autoPlan?.entries.length) return;
-  const week = isoDay(weekStart(0)),
-    keys = new Set(autoPlan.entries.map(e => e.show));
-  const next = moves.filter(x => !(keys.has(x.show) && x.week === week)).concat(autoPlan.entries);
-  const count = autoPlan.entries.reduce((n, e) => n + e.last - e.first + 1, 0);
-  storeMoves(
-    next,
-    `${count} ${count === 1 ? 'Folge' : 'Folgen'} zum Nachholen eingeplant.`,
-    'autoPlanDlg',
-    'autoPlanMsg'
-  );
-};
-$('planRemove').onclick = () => {
-  const { m, old } = planning;
-  storeMoves(
-    moves.filter(x => x !== old),
-    `${m.title.english || m.title.romaji}: Nachholen entfernt.`,
-    'planDlg',
-    'planMsg'
-  );
-};
-
-// Use one group snapshot for the editor, with a separate projection for the proposed edit.
-let editorSnapshot;
-function editorGroupRows() {
-  if (!lastWeekRender || +lastWeekRender[1] !== +weekStart(weekOffset)) return [];
-  const stamp = JSON.stringify([moves, delays, absentDays, absentRules, absentShows]);
-  if (editorSnapshot?.render === lastWeekRender && editorSnapshot.stamp === stamp) return editorSnapshot.rows;
-  const rows = editorRows(lastWeekRender);
-  editorSnapshot = { render: lastWeekRender, stamp, rows };
-  return rows;
-}
-function editorRows(source) {
-  return render(...source, true).flatMap(day => day.rows.map(row => ({ ...row, date: day.date })));
-}
-const editorRevision = () =>
-  JSON.stringify([
-    isoDay(weekStart(weekOffset)),
-    moves,
-    delays,
-    absentDays,
-    absentRules,
-    absentShows,
-    slotEntries(editorGroupRows()).map(({ key, tag, time, paused, row }) => [
-      key,
-      tag,
-      time,
-      paused,
-      row.when,
-      row.watchAt,
-      row.who
-    ])
-  ]);
-const editorDrafts = new Map();
-const draftBanner = dlg => $(dlg === 'moveDlg' ? 'moveDraft' : 'dayDraft');
-const pressed = id => $(id).getAttribute('aria-pressed') === 'true';
-function readEditorFields(dlg) {
-  if (dlg === 'moveDlg')
-    return {
-      tag: $('moveTag').value,
-      time: $('moveTime').value,
-      scope: moveScope,
-      until: $('moveUntilWeek').value,
-      double: pressed('moveDouble'),
-      long: pressed('moveLong'),
-      keep: $('keepSkipTime').checked,
-      swap: moving.swaps?.[$('moveSwap').value]?.key || ''
-    };
-  return {
-    text: $('dayText').value,
-    scope: dayEdit.scope,
-    keep: $('dayKeepTime').checked,
-    missing: Object.fromEntries(
-      [...$('dayMissing').querySelectorAll('.day-missing')].map(row => [
-        row.dataset.key,
-        { tag: row.querySelector('select').value, time: row.querySelector('input').value }
-      ])
-    )
-  };
-}
-function restoreMissingDraft() {
-  const list = editorDrafts.get('dayDlg')?.missing;
-  if (!list) return;
-  for (const row of $('dayMissing').querySelectorAll('.day-missing')) {
-    const slot = list[row.dataset.key];
-    if (slot) {
-      row.querySelector('select').value = slot.tag;
-      row.querySelector('input').value = slot.time;
-    }
-  }
-}
-function applyDraft(dlg, fields) {
-  if (dlg === 'moveDlg') {
-    if (DAY_TAGS.includes(fields.tag)) $('moveTag').value = fields.tag;
-    $('moveTime').value = fields.time;
-    if (fields.double || fields.long || fields.swap !== moving.swaps[0]?.key) $('moveMore').open = true;
-    for (const id of ['moveDouble', 'moveLong'])
-      $(id).setAttribute('aria-pressed', String(!!fields[id === 'moveDouble' ? 'double' : 'long']));
-    $('keepSkipTime').checked = !!fields.keep;
-    setMoveScope(fields.scope);
-    if (fields.until) $('moveUntilWeek').value = fields.until;
-    const swap = moving.swaps.findIndex(entry => entry.key === fields.swap);
-    if (swap >= 0) $('moveSwap').value = String(swap);
-    refreshWholeSlotActions();
-    syncMoveDialog();
-    syncMoveTimeSteps();
-    drawMoveWarnings();
-  } else {
-    $('dayText').value = fields.text;
-    setDayScope(fields.scope);
-    $('dayKeepTime').checked = !!fields.keep;
-    editorDrafts.get(dlg).missing = fields.missing;
-  }
-}
-function openEditorDraft(dlg, subject) {
-  const key = 'editDraft:v1:' + SHEET_ID + ':' + dlg + ':' + isoDay(weekStart(weekOffset)) + ':' + subject;
-  const revision = editorRevision(),
-    base = readEditorFields(dlg),
-    saved = stash.json(key, null),
-    box = draftBanner(dlg);
-  const session = { key, revision, base, blocked: false };
-  editorDrafts.set(dlg, session);
-  box.hidden = true;
-  box.replaceChildren();
-  if (!saved?.fields) return;
-  const stale = saved.revision !== revision;
-  session.blocked = stale;
-  const label = document.createElement('span');
-  label.textContent = stale
-    ? 'Der Plan hat sich seit deinem Entwurf geändert. Du kannst ihn öffnen und vor dem Speichern prüfen.'
-    : 'Entwurf wiederhergestellt.';
-  const discard = document.createElement('button');
-  discard.type = 'button';
-  discard.className = 'pill';
-  discard.textContent = 'Entwurf verwerfen';
-  discard.onclick = () => {
-    stash.drop(key);
-    session.blocked = false;
-    session.missing = null;
-    applyDraft(dlg, base);
-    box.hidden = true;
-  };
-  if (stale) {
-    const load = document.createElement('button');
-    load.type = 'button';
-    load.className = 'pill';
-    load.textContent = 'Entwurf laden';
-    load.onclick = () => {
-      session.blocked = false;
-      applyDraft(dlg, saved.fields);
-      label.textContent = 'Entwurf geladen. Bitte die Änderungen prüfen.';
-      load.remove();
-    };
-    box.append(label, load, discard);
-  } else {
-    applyDraft(dlg, saved.fields);
-    box.append(label, discard);
-  }
-  box.hidden = false;
-}
-function saveEditorDraft(dlg) {
-  const session = editorDrafts.get(dlg);
-  if (!session || session.blocked || $(dlg).saveToken) return;
-  const fields = readEditorFields(dlg);
-  if (dlg === 'dayDlg' && !Object.keys(fields.missing).length && session.missing) fields.missing = session.missing;
-  if (JSON.stringify(fields) === JSON.stringify(session.base)) {
-    stash.drop(session.key);
-    return;
-  }
-  stash.set(session.key, JSON.stringify({ revision: session.revision, fields, savedAt: Date.now() }));
-  try {
-    const drafts = Object.keys(localStorage).filter(key => key.startsWith('editDraft:v1:') && key !== session.key);
-    if (drafts.length >= 24)
-      storageDraftOrder(drafts)
-        .slice(23)
-        .forEach(key => stash.drop(key));
-  } catch {}
-}
-function storageDraftOrder(keys) {
-  return keys
-    .map(key => ({ key, time: stash.json(key, null)?.savedAt || 0 }))
-    .sort((a, b) => b.time - a.time)
-    .map(entry => entry.key);
-}
-function clearEditorDraft(dlg) {
-  const session = editorDrafts.get(dlg);
-  if (session) stash.drop(session.key);
-  editorDrafts.delete(dlg);
-}
-for (const dlg of ['moveDlg', 'dayDlg']) {
-  $(dlg).addEventListener('input', () => saveEditorDraft(dlg));
-  $(dlg).addEventListener('change', () => saveEditorDraft(dlg));
-  $(dlg).addEventListener('click', () => queueMicrotask(() => saveEditorDraft(dlg)));
-  $(dlg).addEventListener('close', () => {
-    saveEditorDraft(dlg);
-    editorDrafts.delete(dlg);
-  });
-}
-addEventListener('pagehide', () => {
-  for (const dlg of editorDrafts.keys()) saveEditorDraft(dlg);
-});
-
-function reviewedSlot(entry) {
-  if (!entry) return 'Nicht im Wochenplan';
-  const time = entry.row.watchAt;
-  const clock = Number.isFinite(time)
-    ? new Date(time).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-    : entry.time;
-  return [entry.tag, clock, entry.row.skipped ? 'übersprungen' : entry.paused ? 'Pause' : ''].filter(Boolean).join(' ');
-}
-function editorPreviewWarnings(before, projected, changed, assignments) {
-  const warnings = new Set();
-  const duration = r => (r.long || (r.double && r.episodes?.length > 1) ? 60 : 30);
-  for (const key of changed) {
-    const prior = before.get(key),
-      entry = projected.get(key);
-    if (!prior || prior.paused) continue;
-    const when = prior.row.when && +new Date(prior.row.when);
-    const assignment = assignments.get(key);
-    const day =
-      assignment && (assignment.day ? new Date(assignment.day + 'T12:00:00') : new Date(weekStart(weekOffset)));
-    if (day && !assignment.day) day.setDate(day.getDate() + DAY_TAGS.indexOf(assignment.tag));
-    const intended = day && assignment.time ? delayClock(day, assignment.time) : null;
-    const at = entry?.row.watchAt ?? intended;
-    // the time asked for, not where the Plan then puts it (a move for one week before the release stays on that day)
-    const asked = intended ?? at;
-    if (when && asked != null && asked < when)
-      warnings.add(
-        `${prior.name} · Die aktuelle Folge erscheint erst ${shortDayName(new Date(when))} ${clockHM.format(new Date(when))}.`
-      );
-    if (entry?.row.missing?.length) warnings.add(entry.name + ' · Abwesend: ' + entry.row.missing.join(', ') + '.');
-    if (!entry || entry.paused) continue;
-    const who = new Set(entry.row.who || []);
-    const end = at + duration(entry.row) * 60000;
-    for (const other of projected.values()) {
-      if (
-        other.key === key ||
-        other.paused ||
-        other.row.watchAt >= end ||
-        other.row.watchAt + duration(other.row) * 60000 <= at
-      )
-        continue;
-      const shared = (other.row.who || []).filter(person => who.has(person));
-      if (shared.length)
-        warnings.add(
-          [entry.name, other.name].sort().join(' und ') + ' überschneiden sich für ' + shared.sort().join(', ') + '.'
-        );
-    }
-    const midnight = new Date(entry.row.date);
-    midnight.setHours(0, 0, 0, 0);
-    const minute = (at - midnight.getTime()) / 60000;
-    const away = [...who].filter(person => awayAt(isoDay(entry.row.date), person, minute, key));
-    if (away.length) warnings.add(entry.name + ' · Abwesend: ' + away.join(', ') + '.');
-  }
-  return [...warnings];
-}
-let pendingEditorPreview = null;
-function reviewEditorMoves(next, done, dlg = 'moveDlg', msg = 'moveMsg', undoable = false) {
-  if ($(dlg).saveToken || $('editPreview').open) return;
-  const existing = groupMoves(moves),
-    proposed = groupMoves(next),
-    assignments = new Map(),
-    changed = new Set(),
-    scopes = new Set();
-  const week = isoDay(weekStart(weekOffset));
-  for (const key of new Set([...existing.keys(), ...proposed.keys()])) {
-    if (sameRows(existing.get(key), proposed.get(key))) continue;
-    const entry = proposed.get(key)?.[0] || existing.get(key)?.[0];
-    changed.add(entry.show);
-    scopes.add(entry.week || '');
-    if (!assignments.has(entry.show) || entry.week === week) assignments.set(entry.show, entry);
-  }
-  if (!changed.size) {
-    $(msg).textContent = 'Der Plan bleibt unverändert.';
-    return;
-  }
-  const before = new Map(groupSlotEntries().map(entry => [entry.key, entry]));
-  let after = before;
-  if (lastWeekRender && +lastWeekRender[1] === +weekStart(weekOffset)) {
-    const original = moves;
-    try {
-      moves = next;
-      after = new Map(slotEntries(editorRows(lastWeekRender)).map(entry => [entry.key, entry]));
-    } finally {
-      moves = original;
-    }
-  }
-  const effects = new Set([
-    ...changed,
-    ...[...new Set([...before.keys(), ...after.keys()])].filter(
-      key => reviewedSlot(before.get(key)) !== reviewedSlot(after.get(key))
-    )
-  ]);
-  const routes = new Map();
-  for (const key of effects) {
-    const old = before.get(key),
-      entry = after.get(key),
-      target = assignments.get(key);
-    const name = old?.name || entry?.name || target?.title || key;
-    const label = reviewedSlot(old) + ' → ' + reviewedSlot(entry);
-    const detail =
-      target && changed.has(key) && target.week !== week && reviewedSlot(old) === reviewedSlot(entry)
-        ? ' · ' + (target.day || slotLabel(target))
-        : '';
-    const direct = changed.has(key);
-    const route = JSON.stringify([label + detail, direct]);
-    if (!routes.has(route)) routes.set(route, { names: [], label: label + detail, direct });
-    routes.get(route).names.push(name);
-  }
-  const rows = [...routes.values()].map(
-    ({ names, label, direct }) =>
-      '<li><b>' + esc(names.join(' + ')) + '</b><span>' + esc(label + (direct ? '' : ' · rückt mit')) + '</span></li>'
-  );
-  const dates = [...scopes].filter(Boolean).sort();
-  const weekLabel = date =>
-    new Date(date + 'T12:00:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
-  const scope = [
-    scopes.has('') ? 'jede Woche' : '',
-    dates.length === 1
-      ? dates[0] === week
-        ? 'nur diese Woche'
-        : 'Woche ab ' + weekLabel(dates[0])
-      : dates.length > 1
-        ? dates.length + ' Wochen · ' + weekLabel(dates[0]) + ' bis ' + weekLabel(dates.at(-1))
-        : ''
-  ]
-    .filter(Boolean)
-    .join(' und ');
-  const warnings = editorPreviewWarnings(before, after, changed, assignments);
-  $('editPreviewSummary').textContent = done;
-  $('editPreviewScope').textContent = 'Gilt für: ' + scope;
-  $('editPreviewChanges').innerHTML = rows.join('');
-  $('editPreviewWarnings').innerHTML = warnings.map(w => '<li>' + esc(w) + '</li>').join('');
-  $('editPreviewWarnings').hidden = !warnings.length;
-  $('editPreviewStatus').hidden = true;
-  $('editPreviewSave').disabled = false;
-  pendingEditorPreview = { next, done, dlg, msg, undoable, revision: editorRevision(), opener: document.activeElement };
-  $('editPreview').showModal();
-}
-$('editPreviewSave').onclick = () => {
-  const edit = pendingEditorPreview;
-  if (!edit || !canMove() || !$('editPreview').open) return;
-  if (edit.revision !== editorRevision()) {
-    $('editPreviewStatus').textContent = 'Der Plan hat sich geändert. Geh zurück und prüfe die aktualisierte Vorschau.';
-    $('editPreviewStatus').hidden = false;
-    $('editPreviewSave').disabled = true;
-    return;
-  }
-  pendingEditorPreview = null;
-  $('editPreview').close();
-  storeMoves(edit.next, edit.done, edit.dlg, edit.msg, edit.undoable);
-};
-$('editPreview').addEventListener('close', () => {
-  if ($('editPreview').open) return;
-  const canceled = pendingEditorPreview;
-  pendingEditorPreview = null;
-  if (canceled?.opener?.isConnected) canceled.opener.focus({ preventScroll: true });
-});
-
-$('list').addEventListener('click', event => {
-  const button = event.target.closest('[data-shift-time]');
-  if (!button) return;
-  const { from, to, reasons } = JSON.parse(button.dataset.shiftTime);
-  $('shiftInfoTimes').textContent = from + ' → ' + to;
-  $('shiftInfoReasons').replaceChildren(
-    ...reasons.map(text => Object.assign(document.createElement('li'), { textContent: text }))
-  );
-  if (!$('shiftInfo').open) $('shiftInfo').showModal();
+  const b = e.target.closest('[data-day-history]');
+  if (b) openDayHistory(b.closest('.day').dataset.date);
 });

@@ -1,36 +1,43 @@
 <!doctype html>
 <html lang="de">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://anime-season-preview-votes.shigeruhagano.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://*.anilist.co https://anime-season-preview-votes.shigeruhagano.workers.dev; connect-src 'self' https://graphql.anilist.co https://anime-season-preview-votes.shigeruhagano.workers.dev wss://anime-season-preview-votes.shigeruhagano.workers.dev https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script src="frame-guard.js"></script><script defer src="return-links.js"></script><script src="game-guard.js"></script><script src="tool-theme.js" data-accent></script>
 <title>Jeopardy · Simulcast-Plan</title>
+<meta name="description" content="Eure eigene Anime-Spielshow: Boards bauen und gemeinsam spielen."><meta property="og:type" content="website"><meta property="og:site_name" content="Simulcast-Plan"><meta property="og:title" content="Jeopardy"><meta property="og:description" content="Eure eigene Anime-Spielshow: Boards bauen und gemeinsam spielen."><meta property="og:image" content="https://ryotsushigawa.github.io/anime-schedule/icon-512.png">
 <link rel="icon" type="image/png" href="icon-72.png">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="jeopardy.css">
+<link rel="stylesheet" href="jeopardy-studio.css">
 <script defer src="common.js"></script><script defer src="identity.js"></script>
 <script defer src="notify-core.js"></script>
 <script defer src="announcements.js"></script>
 </head>
 <body class="jeo-page">
 <header><div class="bar">
-<a class="tool-back pill" href="games.html" data-return><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Spiele</a>
+<a class="tool-back pill" href="games.html" data-return><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><use href="icons.svg#back"/></svg>Spiele</a>
 <div class="brand"><h1>Jeopardy</h1></div>
 </div></header>
 
-<main class="jeo">
-<!-- Library: every board saved in this browser -->
+<main class="jeo page-wide">
+<!-- Library: every board of this browser, signed in also those of one's other devices -->
 <section id="viewLibrary" class="jeo-view" hidden>
-  <div class="jeo-intro"><div><h2>Eure Spielshow</h2><p>Boards bauen oder eine PowerPoint einlesen, dann am Spieleabend den Bildschirm in Discord teilen und moderieren. Die Boards bleiben in diesem Browser; zum Weitergeben als Datei exportieren.</p></div></div>
+  <div class="jeo-intro"><div><h2>Eure Spielshow</h2><p>Boards bauen oder eine PowerPoint einlesen, dann am Spieleabend moderieren: Mit dem Buzzer sehen alle Brett, Fragen und Punkte auf ihrem eigenen Gerät, ohne teilst du den Bildschirm in Discord. Angemeldet werden deine Boards online gesichert und zwischen deinen Geräten abgeglichen, nur für dich sichtbar; zum Weitergeben als Datei exportieren.</p></div></div>
   <div class="jeo-actions">
     <button id="libNew" class="pill primary" type="button">Neues Board</button>
+    <span class="jeo-year"><select id="libYearOf" class="pill" aria-label="Board über welche Zeit"></select><button id="libYear" class="pill" type="button" title="Ein fertiges Board aus eurem Guckplan, jedes Mal mit anderen Fragen">Als Board spielen</button></span>
+    <a class="pill" href="#buzz" title="Dein eigener Buzzer, wenn jemand anderes moderiert">Mitspielen (Buzzer)</a>
+    <a class="pill" href="#fragen" title="Heimlich eigene Fragen für den nächsten Spieleabend">Fragen einreichen</a>
     <label class="pill jeo-file">PowerPoint einlesen<input id="libPptx" type="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden></label>
     <label class="pill jeo-file">Board-Datei öffnen<input id="libJson" type="file" accept=".json,application/json" hidden></label>
   </div>
   <p id="libStatus" class="jeo-status" role="status" aria-live="polite"></p>
   <ul id="libList" class="jeo-list"></ul>
+  <div class="jeo-actions"><span id="libSync" class="jeo-muted" role="status"></span><button id="libBackups" class="pill" type="button" title="Ältere Stände und gelöschte Boards" hidden>Sicherungen</button></div>
+  <div id="libSyncWho"></div>
   <div id="libDrop" class="jeo-drop">Oder eine .pptx- bzw. Board-Datei hierher ziehen</div>
 </section>
 
@@ -43,6 +50,7 @@
     <button id="editExport" class="pill" type="button">Exportieren</button>
     <button id="editPlay" class="pill primary" type="button">Spielen</button>
   </div>
+  <p id="editSync" class="jeo-status error" role="status" hidden></p>
   <p id="editHint" class="jeo-hint"></p>
   <div class="jeo-board-wrap"><div id="editBoard" class="jeo-board jeo-edit-board"></div></div>
   <div class="jeo-actions"><button id="editAddCat" class="pill" type="button">+ Kategorie</button><button id="editAddRow" class="pill" type="button">+ Zeile</button></div>
@@ -55,6 +63,7 @@
       <div class="jeo-img-field" data-img="finalQImg"></div>
       <label>Antwort <textarea id="finalA" rows="2"></textarea></label>
       <div class="jeo-img-field" data-img="finalAImg"></div>
+      <div id="finalWhy" class="jeo-hint-edit"></div>
     </div>
   </section>
 </section>
@@ -66,39 +75,153 @@
     <p class="jeo-muted">Spieler oder Teams eintragen. Du moderierst: Feld anklicken, Frage vorlesen, Antwort zeigen, Punkte vergeben.</p>
     <div id="setupPlayers" class="jeo-setup-players"></div>
     <div class="jeo-actions"><button id="setupAdd" class="pill" type="button">+ Spieler</button></div>
+    <label class="jeo-check"><input id="setupTeams" type="checkbox"> Teams <span>(die Punkte gehen ans Team, alle behalten ihren eigenen Buzzer)</span></label>
+    <div id="setupTeamBox" class="jeo-setup-teams" hidden>
+      <div id="setupTeamNames" class="jeo-setup-players"></div>
+      <div class="jeo-actions"><button id="setupTeamAdd" class="pill" type="button">+ Team</button><button id="setupTeamDraw" class="pill" type="button">Teams auslosen</button></div>
+    </div>
     <label class="jeo-check"><input id="setupNegative" type="checkbox" checked> Falsche Antwort kostet die Punkte</label>
+    <label class="jeo-check"><input id="setupBuzz" type="checkbox"> Buzzer <span>(alle spielen auf ihrem eigenen Handy oder PC mit und sehen dort auch das Brett)</span></label>
+    <div id="setupBuzzInfo" class="jeo-buzz-info" hidden><div id="setupBuzzWho" class="identity-box"></div><span id="setupBuzzText" class="jeo-muted" role="status" aria-live="polite"></span><button id="setupBuzzCopy" class="pill" type="button">Link zum Mitspielen kopieren</button></div>
+    <label id="setupAskRow" class="jeo-check" hidden><input id="setupAsk" type="checkbox"> Fragen von euch <span id="setupAskText"></span></label>
+    <label class="jeo-check jeo-second">Zweite Runde <select id="setupSecond" class="pill"></select> <span>(zählt doppelt, das Finale kommt danach)</span></label>
+    <label class="jeo-check jeo-second">Daily Double <select id="setupDoubles" class="pill"><option value="">wie im Board</option><option value="1">1 zufällig</option><option value="2">2 zufällig</option><option value="3">3 zufällig</option></select> <span>(je Runde, auch du siehst vorher nicht, wo)</span></label>
+    <p id="setupStatus" class="jeo-status error" role="alert" hidden></p>
     <div id="setupResume" class="jeo-resume" hidden><span>Es gibt einen angefangenen Spielstand.</span><button id="setupContinue" class="pill primary" type="button">Weiterspielen</button></div>
     <div class="jeo-actions"><button id="setupStart" class="pill primary" type="button">Los geht's</button><button id="setupBack" class="pill" type="button">Zurück</button></div>
   </div>
   <div id="playStage" class="jeo-stage" hidden>
-    <div class="jeo-play-head">
-      <b id="playTitle"></b><span id="playLeft" class="jeo-muted"></span>
-      <span class="jeo-grow"></span>
-      <button id="playUndo" class="pill" type="button" title="Letzte Punktevergabe zurücknehmen">Rückgängig</button>
-      <button id="playFinal" class="pill" type="button" hidden>Final Jeopardy</button>
-      <button id="playEnd" class="pill" type="button">Ergebnis</button>
-      <button id="playFull" class="pill" type="button" title="Vollbild (zum Bildschirm teilen)">Vollbild</button>
-      <button id="playQuit" class="pill" type="button">Beenden</button>
+    <div class="jeo-set" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><b></b><u></u></div>
+    <div class="jeo-frame">
+      <div class="jeo-play-head"><svg class="jeo-logo" viewBox="0 0 44 34" aria-hidden="true"><path d="M5 30 13 4M18 30 26 4M31 30 39 4"/></svg><b id="playTitle"></b><span id="playTurn" class="jeo-turn"></span></div>
+      <div class="jeo-wall">
+        <div id="playBulbs" class="jeo-bulbs" role="img"></div>
+        <div class="jeo-screen">
+          <div id="playBoard" class="jeo-board jeo-play-board"></div>
+          <!-- The categories one by one, before the first field of a round -->
+          <div id="playIntro" class="jeo-show" hidden></div>
+          <!-- One clue, over the board -->
+          <div id="clue" class="jeo-clue" hidden role="region" aria-labelledby="clueHead">
+            <div id="clueHead" class="jeo-clue-head"></div>
+            <div id="clueWager" class="jeo-wager" hidden></div>
+            <div id="clueBody" class="jeo-clue-body">
+              <div class="jeo-clue-ask" hidden></div>
+              <div class="jeo-clue-text"></div>
+              <div class="jeo-pic"><img class="jeo-clue-img" alt="" hidden></div>
+              <div class="jeo-clue-hint" hidden></div>
+              <div class="jeo-answer" hidden><div class="jeo-solved-by"></div><div class="jeo-clue-text jeo-answer-text"></div><img class="jeo-clue-img" alt="" hidden></div>
+              <div class="jeo-why" hidden></div>
+            </div>
+            <div class="jeo-clue-foot">
+              <div id="clueSaid" class="jeo-said" role="status" hidden></div>
+              <div id="clueGuess" class="jeo-guess" hidden></div>
+              <div id="clueNames" class="jeo-names" hidden></div>
+              <p id="clueAway" class="jeo-muted" role="status"></p>
+              <p id="clueOwn" class="jeo-muted" role="status"></p>
+              <div class="jeo-banner"><div id="clueBuzzText" class="jeo-buzzed" role="status" aria-live="assertive"></div><div id="clueTime" class="jeo-time" role="timer" hidden></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="playScores" class="jeo-podiums"></div>
     </div>
-    <div class="jeo-board-wrap"><div id="playBoard" class="jeo-board jeo-play-board"></div></div>
-    <div id="playScores" class="jeo-scores"></div>
-    <p class="jeo-keys">Tasten: <kbd>Leertaste</kbd> Antwort zeigen · <kbd>1</kbd>–<kbd>9</kbd> richtig für Spieler 1–9 · <kbd>⇧</kbd>+Zahl falsch · <kbd>Esc</kbd> zurück zum Brett</p>
-  </div>
-  <!-- One clue, full screen -->
-  <div id="clue" class="jeo-clue" hidden role="dialog" aria-modal="true" aria-labelledby="clueHead">
-    <div class="jeo-clue-head"><span id="clueHead"></span><button id="clueClose" class="pill" type="button">Zum Brett (Esc)</button></div>
-    <div id="clueWager" class="jeo-wager" hidden></div>
-    <div id="clueBody" class="jeo-clue-body">
-      <div id="clueQ" class="jeo-clue-text"></div>
-      <img id="clueQImg" class="jeo-clue-img" alt="" hidden>
-      <div id="clueAWrap" class="jeo-answer" hidden><div id="clueA" class="jeo-clue-text jeo-answer-text"></div><img id="clueAImg" class="jeo-clue-img" alt="" hidden></div>
-    </div>
-    <div class="jeo-clue-foot">
-      <button id="clueReveal" class="pill primary" type="button">Antwort zeigen (Leertaste)</button>
-      <div id="clueAward" class="jeo-award"></div>
+    <p id="playSync" class="jeo-muted" role="status" hidden></p>
+    <!-- everything only the host needs, out of the picture until opened -->
+    <div class="jeo-regie">
+      <div class="jeo-regie-panel">
+        <p id="clueBuzzInfo" class="jeo-muted" role="status"></p>
+        <button id="clueReveal" class="pill primary" type="button">Antwort zeigen (Leertaste)</button>
+        <button id="clueBuzzOpen" class="pill primary" type="button"></button>
+        <button id="clueHintShow" class="pill" type="button" hidden>Tipp zeigen, danach halbe Punkte (T)</button>
+        <button id="clueBack" class="pill" type="button">Letzte Wertung zurück</button>
+        <button id="clueClose" class="pill" type="button">Zum Brett (Esc)</button>
+        <button id="playNext" class="pill" type="button" hidden>Runde 2</button>
+        <button id="playFinal" class="pill" type="button" hidden>Final Jeopardy</button>
+        <button id="playUndo" class="pill" type="button" title="Letzte Punktevergabe zurücknehmen">Rückgängig</button>
+        <button id="playEnd" class="pill" type="button">Ergebnis</button>
+        <button id="playSound" class="pill" type="button" title="Töne für Buzzer und Ergebnis" hidden>Ton an</button>
+        <button id="playFull" class="pill" type="button" title="Vollbild (zum Bildschirm teilen)">Vollbild</button>
+        <button id="playQuit" class="pill" type="button">Beenden</button>
+        <div id="playBuzz" class="jeo-buzz-info" hidden></div>
+        <p class="jeo-keys">Punkte: <kbd>1</kbd>–<kbd>9</kbd> richtig, mit <kbd>⇧</kbd> falsch. Alle Tasten: <kbd>?</kbd></p>
+      </div>
+      <button class="jeo-regie-toggle" type="button">Regie</button>
     </div>
   </div>
 </section>
+
+<!-- A player's own buzzer (#buzz) -->
+<section id="viewBuzz" class="jeo-view jeo-buzz-view" hidden>
+  <div id="buzzWho" class="identity-box"></div>
+  <div id="mirror" class="jeo-mirror" hidden>
+    <div class="jeo-set" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><b></b><u></u></div>
+    <div class="jeo-play-head"><svg class="jeo-logo" viewBox="0 0 44 34" aria-hidden="true"><path d="M5 30 13 4M18 30 26 4M31 30 39 4"/></svg><b id="mirrorTitle"></b><span id="mirrorTurn" class="jeo-turn"></span></div>
+    <div class="jeo-wall">
+      <div id="mirrorBulbs" class="jeo-bulbs" role="img"></div>
+      <div class="jeo-screen">
+        <div id="mirrorBoard" class="jeo-board jeo-play-board"></div>
+        <div id="mirrorClue" class="jeo-clue jeo-mirror-clue" aria-live="polite" hidden>
+          <div id="mirrorHead" class="jeo-clue-head"></div>
+          <div id="mirrorBody" class="jeo-clue-body">
+            <div class="jeo-clue-ask" hidden></div>
+            <div class="jeo-clue-text"></div>
+            <div class="jeo-pic"><img class="jeo-clue-img" alt="" hidden></div>
+            <div class="jeo-clue-hint" hidden></div>
+            <div class="jeo-answer" hidden><div class="jeo-solved-by"></div><div class="jeo-clue-text jeo-answer-text"></div><img class="jeo-clue-img" alt="" hidden></div>
+              <div class="jeo-why" hidden></div>
+          </div>
+          <div class="jeo-clue-foot">
+            <div id="mirrorSaid" class="jeo-said"></div>
+            <div class="jeo-banner"><div id="mirrorBuzzed" class="jeo-buzzed"></div><div id="mirrorTime" class="jeo-time" aria-hidden="true" hidden></div></div>
+          </div>
+        </div>
+        <div id="mirrorIntro" class="jeo-show" aria-live="polite" hidden></div>
+        <div id="mirrorEnd" class="jeo-end" hidden></div>
+      </div>
+    </div>
+    <div id="mirrorScores" class="jeo-podiums"></div>
+  </div>
+  <div class="jeo-dock">
+  <div id="sabotage" class="jeo-sabotage" hidden></div>
+  <button id="buzzer" class="jeo-buzzer" type="button" data-state="wait">Verbinde …</button>
+  <p id="buzzTime" class="jeo-time" role="timer" hidden></p>
+  <p id="buzzText" class="jeo-buzz-text" role="status" aria-live="assertive"></p>
+  <form id="finalForm" class="jeo-final" hidden>
+    <h2 id="finalHead"></h2>
+    <p id="finalAsk" class="jeo-buzz-text"></p>
+    <p id="finalTime" class="jeo-time" role="timer" hidden></p>
+    <label id="finalField"><span id="finalLabel"></span><input id="finalInput" autocomplete="off"></label>
+    <div id="finalVotes" class="jeo-votes" hidden></div>
+    <button id="finalSend" class="pill primary">Abgeben</button>
+    <p id="finalNote" class="jeo-muted" role="status"></p>
+  </form>
+  </div>
+  <p id="buzzHelp" class="jeo-muted">Drücken, sobald der Knopf leuchtet: antippen, am PC auch Leertaste. Zu früh gedrückt sperrt ihn eine halbe Sekunde. Gemessen wird auf deinem Gerät, eine langsame Leitung kostet dich also nichts. Wer dran ist, hat 7 Sekunden zum Antworten. Verlässt du die Seite, während eine Frage offen ist, sieht das die Spielleitung. Wer zuerst drückt, dessen Ton hören alle; dafür musst du die Seite vorher einmal angetippt haben. Liegst du ganz hinten, darfst du einmal pro Spiel jemandem den Buzzer für eine Frage sperren (ab drei Leuten).</p>
+  <div class="jeo-actions"><button id="buzzSound" class="pill" type="button"></button><button id="buzzFull" class="pill" type="button">Vollbild</button><a class="pill" href="#">Zurück</a></div>
+</section>
+
+<!-- "Fragen von euch": everyone's own secret questions (#fragen) -->
+<section id="viewAsk" class="jeo-view jeo-ask" hidden>
+  <div class="jeo-intro"><h2>Fragen von euch</h2><p>Reich bis zu zwei eigene Jeopardy-Fragen ein. Am Spieleabend werden sie zu einer eigenen Kategorie. Bis dahin sieht sie außer dir niemand auf der Seite, auch Ryo nicht.</p><p>Bei deiner eigenen Frage ist dein Buzzer gesperrt. Löst sie jemand anderes, bekommst du die halben Punkte, löst sie niemand, gibt es nichts. Von wem sie war, steht erst nach der Antwort da. Ins Spiel kommen von allen gleich viele Fragen, und jede zählt 300 Punkte.</p><p>Ist die Antwort eine Zahl, auf die man nur schätzen kann, setz den Haken bei „Schätzfrage“. Dann tippen alle anderen heimlich eine Schätzung, und wer am nächsten dran ist, bekommt die Punkte. Deine halben Punkte gibt es nur, wenn jemand nah genug dran war (Vorschlag: höchstens 15 % daneben, bei Jahreszahlen 2 Jahre). Das letzte Wort hat die Spielleitung.</p><p>Bei „Wrong answers only“ setz den Haken bei „Lustigste Antwort gewinnt“. Alle anderen schreiben gleichzeitig eine Antwort, 45 Sekunden lang. Danach stimmen sie ohne Namen ab, nur nicht für die eigene. Die meisten Stimmen gewinnen die Punkte, bei Gleichstand entscheidet die Spielleitung. Wer denselben Witz schreibt, teilt sich die Punkte. Deine halben Punkte gibt es, wenn der Sieger mindestens die Hälfte der Stimmen hat. Trägst du die richtige Antwort ein, fliegt raus, wer sie aus Versehen schreibt.</p></div>
+  <div id="askWho" class="identity-box"></div>
+  <form id="askForm" class="jeo-ask-form" hidden>
+    <div id="askList" class="jeo-ask-form"></div>
+    <div class="jeo-actions"><button id="askSave" class="pill primary">Speichern</button><a class="pill" href="#">Zurück</a></div>
+  </form>
+  <p id="askStatus" class="jeo-status" role="status" aria-live="polite"></p>
+  <p id="askCounts" class="jeo-muted"></p>
+</section>
+
+<!-- Earlier versions and deleted boards, from the helper -->
+<dialog id="backupDlg" class="dlg jeo-dlg" aria-labelledby="backupHead">
+  <form method="dialog" class="jeo-dlg-form">
+    <h3 id="backupHead">Sicherungen</h3>
+    <p class="jeo-muted">Ein älterer Stand kommt als eigenes Board in die Liste, dein jetziges bleibt. Gelöschte Boards stehen hier 30 Tage.</p>
+    <ul id="backupList" class="jeo-list"></ul>
+    <p id="backupMsg" class="jeo-status" role="status" aria-live="polite"></p>
+    <div class="jeo-dlg-nav"><span class="jeo-grow"></span><button class="pill primary" value="close">Schließen</button></div>
+  </form>
+</dialog>
 
 <!-- Editing one clue -->
 <dialog id="clueDlg" class="dlg jeo-dlg" aria-labelledby="clueDlgHead">
@@ -106,11 +229,31 @@
     <h3 id="clueDlgHead"></h3>
     <label>Frage <textarea id="dlgQ" rows="4" placeholder="Was wird vorgelesen?"></textarea></label>
     <div class="jeo-img-field" data-img="qImg"></div>
+    <button id="dlgHintAdd" class="pill" type="button"></button>
+    <div id="dlgHintBox" class="jeo-hint-edit">
+      <label>Tipp <textarea id="dlgHint" rows="2" placeholder="Zeigst du, wenn es niemand weiß. Danach dürfen alle nochmal, für halbe Punkte."></textarea></label>
+      <div class="jeo-img-field" data-img="hintImg"></div>
+    </div>
     <label>Antwort <textarea id="dlgA" rows="2" placeholder="Was ist die richtige Antwort?"></textarea></label>
     <div class="jeo-img-field" data-img="aImg"></div>
+    <div id="dlgWhy" class="jeo-hint-edit"></div>
+    <button id="dlgPartsAdd" class="pill" type="button">+ Namen zum Abhaken, Punkte anteilig</button>
+    <div id="dlgPartsBox" class="jeo-hint-edit">
+      <label>Namen zum Abhaken, einer pro Zeile <textarea id="dlgParts" rows="4" placeholder="Jeder Name zählt seinen Anteil der Punkte, und nur einmal."></textarea></label>
+    </div>
     <div class="jeo-dlg-row">
       <label>Punkte <input id="dlgValue" type="number" step="50" min="0" inputmode="numeric"></label>
       <label class="jeo-check"><input id="dlgDD" type="checkbox"> Daily Double <span>(einer setzt, nur er antwortet)</span></label>
+    </div>
+    <div class="jeo-hint-edit">
+      <span id="dlgBgFor"></span>
+      <div class="jeo-img-field" data-img="bg"></div>
+      <label class="jeo-check"><input id="dlgBig" type="checkbox"> Dieses Feld ohne Hintergrund <span>(das Bild wird so groß wie möglich)</span></label>
+    </div>
+    <button id="dlgFakeAdd" class="pill" type="button">+ Fake-Out vor der Frage</button>
+    <div id="dlgFakeBox" class="jeo-hint-edit">
+      <label>Fake-Out <textarea id="dlgFake" rows="2" placeholder="Steht zuerst da, wie bei den anderen Feldern. Mit der Leertaste kommt dann die echte Frage."></textarea></label>
+      <div class="jeo-img-field" data-img="fakeImg"></div>
     </div>
     <div class="jeo-dlg-nav">
       <button id="dlgPrev" class="pill" type="button" value="prev">← Vorheriges</button>
@@ -122,15 +265,22 @@
   </form>
 </dialog>
 
-<dialog id="endDlg" class="dlg jeo-dlg" aria-labelledby="endHead">
-  <form method="dialog" class="jeo-dlg-form">
-    <h3 id="endHead">Ergebnis</h3>
-    <ol id="endList" class="jeo-end-list"></ol>
+<dialog id="endDlg" class="jeo-end-dlg" aria-labelledby="endHead">
+  <div class="jeo-set" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><b></b><u></u></div>
+  <div class="jeo-frame"><div id="endStage" class="jeo-end" tabindex="-1" autofocus></div></div>
+  <form method="dialog" class="jeo-regie">
+    <div class="jeo-regie-panel">
+      <div id="endCupRow" class="jeo-cup" hidden><span id="endCupText"></span><button id="endCup" class="pill" type="button"></button></div>
+      <button id="endCertificate" class="pill" type="button">Siegerurkunde speichern</button>
+      <button id="endCopy" class="pill" type="button">Für Discord kopieren</button>
+      <button class="pill primary" value="close">Zum Brett (Esc)</button>
+    </div>
     <p id="endMsg" class="jeo-status" role="status" aria-live="polite"></p>
-    <div class="jeo-dlg-nav"><button id="endCopy" class="pill" type="button">Für Discord kopieren</button><span class="jeo-grow"></span><button class="pill primary" value="close">Schließen</button></div>
+    <button class="jeo-regie-toggle" type="button">Regie</button>
   </form>
 </dialog>
 </main>
+<template id="toolKeys"><div><dt><kbd>Leertaste</kbd> <kbd>Enter</kbd></dt><dd>Antwort zeigen</dd></div><div><dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>Richtig für Team 1 bis 9</dd></div><div><dt><kbd>⇧</kbd> + <kbd>1</kbd>–<kbd>9</kbd></dt><dd>Falsch für Team 1 bis 9</dd></div><div><dt><kbd>B</kbd></dt><dd>Buzzer freigeben oder sperren (offenes Feld)</dd></div><div><dt><kbd>T</kbd></dt><dd>Tipp zeigen, danach halbe Punkte (offenes Feld)</dd></div><div><dt><kbd>N</kbd></dt><dd>Namensliste nur für die Spielleitung öffnen (Feld mit Namen zum Abhaken)</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Feld schließen, Vorstellung der Kategorien überspringen</dd></div><div><dt><kbd>+</kbd> <kbd>-</kbd></dt><dd>100 Punkte mehr oder weniger für das zuletzt gewertete Team</dd></div><div><dt><kbd>R</kbd></dt><dd>Regie auf- oder zuklappen</dd></div><div><dt><kbd>F</kbd></dt><dd>Vollbild</dd></div><div><dt><kbd>?</kbd></dt><dd>Diese Liste</dd></div></template>
 <script type="module" src="jeopardy.mjs"></script>
 </body>
 </html>

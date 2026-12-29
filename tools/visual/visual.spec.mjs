@@ -41,7 +41,9 @@ test('the Anime Cover Quiz plays through five rounds without overflow',async({pa
 
 // Buttons: their content always in the middle (CLAUDE.md). Icon-only buttons are measured against their edge,
 // text buttons against their padding box; text may sit up to 1.5 px off vertically (the font's own ascent/descent).
-for(const view of ['week.html','settings.html','catchup.html','boerse.html','season-club.html','games.html','profil.html'])test('buttons are centred: '+view,async({page})=>{
+// V53/V54: every tool page too, with the site's own data files (outside hosts are cut off, so they show their offline state)
+const TOOL_PAGES=['awards.html','tierlist.html','troddl.html','strichliste.html','shop.html','museum.html','jeopardy.html','scout.html','tarot.html','trivia.html','synopsis.html','score-duel.html','cover-game.html','season-preview.html','planner.html','wrapped.html','advent.html','wordle-solver.html'];
+for(const view of ['week.html','settings.html','catchup.html','boerse.html','season-club.html','games.html','profil.html',...TOOL_PAGES])test('buttons are centred: '+view,async({page})=>{
  await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
  await page.addInitScript(()=>{try{localStorage.setItem('previewGroupCode','visual');}catch{}});
  await page.goto('/'+view);await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(400);
@@ -63,14 +65,85 @@ for(const view of ['week.html','settings.html','catchup.html','boerse.html','sea
  expect(off).toEqual([]);
 });
 
-// Accessibility (axe-core, WCAG 2 A/AA): labels, names, roles, keyboard use fail the check. Contrast is only listed
-// for now: the dimmed day strip and a few muted texts sit below 4.5:1, and changing them is a design decision.
-for(const view of ['week.html','settings.html','catchup.html','delay.html','boerse.html','season-club.html','games.html','profil.html'])test('accessible: '+view,async({page})=>{
+// Accessibility (axe-core, WCAG 2 A/AA): labels, names, roles, keyboard use and text contrast below 4.5:1 fail the check.
+for(const view of ['week.html','settings.html','catchup.html','delay.html','boerse.html','season-club.html','games.html','profil.html',...TOOL_PAGES])test('accessible: '+view,async({page})=>{
  await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
  await page.addInitScript(()=>{try{localStorage.setItem('previewGroupCode','visual');}catch{}});
+ const blocked=[];page.on('console',m=>{if(/Content Security Policy/.test(m.text()))blocked.push(m.text());});
  await page.goto('/'+view);await page.waitForTimeout(400);
+ // V67: style-src has no 'unsafe-inline'; the Plan fixtures are scriptless DOM snapshots, their style attributes come from CSSOM
+ if(!['week.html','settings.html','catchup.html','delay.html'].includes(view))expect(blocked).toEqual([]);
  const {violations}=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa']).analyze();
- const contrast=violations.filter(v=>v.id==='color-contrast').flatMap(v=>v.nodes.map(n=>n.target.join(' ')));
- if(contrast.length)test.info().annotations.push({type:'contrast',description:contrast.length+' below 4.5:1: '+contrast.slice(0,5).join(', ')});
- expect(violations.filter(v=>v.id!=='color-contrast').map(v=>`${v.id} (${v.impact}): ${v.nodes.slice(0,3).map(n=>n.target.join(' ')).join(', ')}`)).toEqual([]);
+ expect(violations.map(v=>`${v.id} (${v.impact}): ${v.nodes.slice(0,3).map(n=>n.target.join(' ')).join(', ')}`)).toEqual([]);
+});
+
+// V53: no tool page scrolls sideways, and each keeps a screenshot for review
+for(const view of ['boerse.html','season-club.html','games.html','profil.html',...TOOL_PAGES])test('fits the width: '+view,async({page})=>{
+ await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+ await page.addInitScript(()=>{try{localStorage.setItem('previewGroupCode','visual');}catch{}});
+ const broken=[];page.on('pageerror',e=>broken.push(e.message));
+ await page.goto('/'+view);await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(400);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ // a script that names something its page never loads (museum.js before common.js, a helper lost in a refactor):
+ // the pages catch it and show the message, so it is looked for in the text as well
+ const shown=await page.evaluate(()=>document.body.innerText.match(/[^\n]*\b(?:is not defined|is not a function)\b[^\n]*/g)||[]);
+ expect([...broken,...shown]).toEqual([]);
+ await page.screenshot({path:test.info().outputPath(view.replace('.html','.png')),fullPage:true});
+});
+
+// K6: the three everyday flows in a real browser (layout, real clicks, dialogs), with the same fake AniList,
+// Sheet, helper and site files as the jsdom tests (tests/fake-site.mjs): tick an episode until it is saved,
+// enter an absence, move a show for this week.
+import {fakeSite,NOW} from '../../tests/fake-site.mjs';
+async function fakeServices(page,opts){
+ const site=fakeSite(opts);
+ await page.clock.setFixedTime(NOW);
+ await page.addInitScript(storage=>{if(sessionStorage.getItem('k6'))return;sessionStorage.setItem('k6','1');
+  localStorage.setItem('welcomeSeen','1');localStorage.setItem('planScore','0');for(const [k,v] of Object.entries(storage))localStorage.setItem(k,v);},opts.storage||{});
+ await page.route('**/*',async route=>{
+  const req=route.request(),url=req.url(),local=new URL(url).hostname==='127.0.0.1';
+  // the page's own code and styles from the server; data and outside services from the fake
+  if(local&&!/\.json(\?|$)/.test(url))return route.continue();
+  let res;
+  try{res=await site.fetch(url,{method:req.method(),body:req.postData()??undefined,headers:req.headers()});}
+  catch{return local?route.continue():route.abort();}
+  return route.fulfill({status:res.status,contentType:'application/json',body:await res.text()});
+ });
+ return site;
+}
+const coreFlow=(name,fn)=>test('core flow: '+name,async({page},info)=>{
+ test.skip(info.project.name==='phone-light','dark phone and desktop are enough');
+ await fn(page);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+coreFlow('tick an episode until it is saved',async page=>{
+ const anilist=[{name:'Tester',token:'fixture-only'}];
+ const site=await fakeServices(page,{storage:{anilistAccounts:JSON.stringify(anilist),anilistActive:'Tester',anilistUser:'Tester',soloPerson:'MaRyo'},list:{1:{status:'CURRENT',progress:3}}});
+ await page.goto('/index.html');
+ const watch=page.locator('#list .row',{hasText:'Alpha EN'}).locator('.watch');
+ await watch.click();
+ await expect(watch).toHaveClass(/done/);
+ expect(site.list[1].progress).toBe(4);
+});
+coreFlow('enter an absence',async page=>{
+ const site=await fakeServices(page,{storage:{'personPin:MaRyo':'1234'},config:{delaysUrl:'https://schedule-delays.shigeruhagano.workers.dev/'},movesFile:{moves:[]},
+  delaysReply:op=>({moves:[],absent:op.absent||[],...(op.rules&&{absentRules:op.rules})})});
+ await page.goto('/index.html');
+ await page.locator('#awayButton').click();
+ await page.locator('#awayGrid [data-away-day="2026-10-29"]').click();
+ await page.locator('#awayPeople [data-away="Belly"]').click();
+ await page.locator('#awaySave').click();
+ await expect.poll(()=>site.state.delayPosts?.at(-1)?.absent?.find(x=>x.day==='2026-10-29')?.people).toEqual(['Belly']);
+});
+coreFlow('move a show for this week',async page=>{
+ // the owner, signed in with Discord: the move goes through the delays helper
+ const site=await fakeServices(page,{storage:{discordLogin:JSON.stringify({token:'discord-ryo',person:'Ryo',expires:4e12})},ownerHelper:true,config:{delaysUrl:'https://schedule-delays.shigeruhagano.workers.dev/'},movesFile:{moves:[]}});
+ await page.goto('/index.html');
+ await page.locator('#editSchedule').click();
+ await page.locator('#list button.move[data-move-name="Alpha EN"]').click();
+ await page.locator('#moveTag').selectOption('Do.');
+ await page.locator('#moveTime').fill('21:00');
+ await page.locator('#moveSave').click();
+ await page.locator('#editPreviewSave').click();
+ await expect.poll(()=>site.state.movesSaved?.moves?.some(m=>m.tag==='Do.'&&m.time==='21:00')).toBe(true);
 });

@@ -17,7 +17,7 @@ const RAW = 'https://raw.githubusercontent.com/RyoTsushigawa/anime-schedule/main
 // build-streams.mjs and everything it loads, the checks and the upload; weekly-run.mjs itself takes effect on the next run
 const FROM_GITHUB = ['build-streams.mjs', 'livechart-pages.mjs', 'fallback-links.mjs', 'check-sources.mjs', 'season-window.mjs',
   'release-lag.mjs', 'sheet-backup.mjs', 'season-covers.mjs', 'title-check.mjs', 'key-check.mjs', 'publish.mjs', 'secret-scan.mjs',
-  'slim.mjs', 'tab-list.mjs', 'weekly-run.mjs'];
+  'slim.mjs', 'tab-list.mjs', 'weekly-alert.mjs', 'weekly-run.mjs'];
 // 6, not 7: a run that starts a little earlier than last week's still counts the week as due
 const FRESH_DAYS = 6;
 const stamp = () => new Date().toISOString();
@@ -69,7 +69,7 @@ appendFileSync(LOG, `From GitHub: ${updated.join(', ') || 'nothing'}\n`);
 
 const out = openSync(LOG, 'a');
 let status = 0, failed = '';
-for (const script of ['build-streams.mjs', 'title-check.mjs', 'mal-check.mjs', 'key-check.mjs', 'publish.mjs']) {
+for (const script of ['build-streams.mjs', 'title-check.mjs', 'key-check.mjs', 'publish.mjs']) {
   // a retired check that was deleted from the PC is skipped, not a reason to stop before the upload
   if (!existsSync(here(script))) continue;
   status = spawnSync(process.execPath, [here(script)], { cwd: here('..'), stdio: ['ignore', out, out] }).status ?? 1;

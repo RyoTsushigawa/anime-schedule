@@ -63,7 +63,7 @@ test('the real backup: every season from 2020 on, the cases discussed sorted rig
   assert.ok(by['fall-2025'].plan.shows.length >= 55, 'Herbst 2025 with all its shows (rows with only the English title)');
   assert.ok(!c.seasons.some(s => (s.plan?.shows || []).some(x => /^(\d+|amount)$/i.test(x.title))), 'count rows are not shows');
   assert.equal(by['fall-2020'].plan.source, 'grid');assert.ok(by['fall-2020'].plan.shows.some(s => s.title === 'Jujutsu Kaisen' && s.weekday === 'fr'));
-  assert.equal(by['winter-2027'].plan, null);
+  assert.equal(by['winter-2027'].plan.tab, 'Guckplan Winter 2027', 'the Winter plan tab exists since 20 December');
   for (const s of c.seasons) for (const part of [s.plan, s.catalog].filter(Boolean)) for (const show of part.shows) assert.equal(show.e?.length ?? 0, show.e ? part.people.length : 0, s.key);
   assert.ok(c.excluded.some(x => x.tab === 'Winter 2026 MAG' && /andere Gruppe/.test(x.reason)));
   assert.ok(!c.seasons.some(s => [s.plan?.tab, s.catalog?.tab].some(t => /MAG|Kopie von|Scuff|Seasonpläne/.test(t || ''))));

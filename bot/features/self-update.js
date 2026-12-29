@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 
 export const UPDATE_SENDER = 'bot-update';
 // The webhook's name is set per message and visible without the Message Content Intent
-export const isUpdateSignal = (message, channelId) => !!channelId && message.channelId === channelId && !!message.webhookId && message.author?.username === UPDATE_SENDER;
+export const isUpdateSignal = (message, channelId) =>
+	!!channelId && message.channelId === channelId && !!message.webhookId && message.author?.username === UPDATE_SENDER;
 
 const dir = fileURLToPath(new URL('..', import.meta.url));
 // the restart notice says when an update came this way (settings.js): proof that the signal arrives
@@ -18,7 +19,9 @@ export function listenForUpdates(client, channelId) {
 	if (process.platform === 'win32' || !existsSync(dir + 'auto-update.sh')) return;
 	client.on('messageCreate', message => {
 		if (!isUpdateSignal(message, channelId)) return;
-		try { writeFileSync(SIGNAL_MARK, new Date().toISOString()); } catch {}
+		try {
+			writeFileSync(SIGNAL_MARK, new Date().toISOString());
+		} catch {}
 		// nohup in the background: update.sh restarts the bot with pm2, which would also stop a direct child
 		spawn('bash', ['-c', 'nohup bash auto-update.sh > /dev/null 2>&1 &'], { cwd: dir, detached: true, stdio: 'ignore' }).unref();
 		console.log('Update signal: checking for the new version now');

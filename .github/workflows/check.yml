@@ -25,42 +25,74 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4.4.0, pinned: a moved tag can't change what runs
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v4.4.0, pinned
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, pinned: a moved tag can't change what runs
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0, pinned
         with:
           node-version: 22
       # the workflows themselves: a wrong expression only shows up when GitHub starts the run (13 December: failure() in
       # env broke the Morgenlauf). Built from source with Go's checksum database; shellcheck's style notes left out
       - name: Check the workflows (actionlint)
         run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 -shellcheck= -pyflakes=
-      # the Plan's scripts stay in one layout (README: Prettier after editing), so a diff shows only real changes
+      # all page scripts stay in one layout (README: Prettier after editing), so a diff shows only real changes;
+      # .prettierignore lists the few not formatted yet
       - name: Check the formatting (Prettier)
-        run: npx -y prettier@3.8.1 --check common.js 'app*.js'
+        run: npx -y prettier@3.8.1 --check '*.js' '*.mjs'
+      # V56: the Plan's scripts share one scope; a name nobody defines (a typo) fails here instead of on a click
+      - name: Check the Plan for undefined names (ESLint no-undef)
+        run: node tools/lint-plan.mjs
+      # C18: functions no script, page or test names (a report, never fails)
+      - name: Unused functions
+        run: node tools/js-unused.mjs
+      # V61: a page that loads more than 50 KB above tools/page-sizes.json gets a warning (not a failure)
+      - name: Page sizes
+        run: node tools/page-sizes.mjs
+      # K2: no new font size, radius or breakpoint outside the steps of the visual language (tools/design-lint.json)
+      - name: Design rules
+        run: node tools/design-lint.mjs
       - name: Install the headless browser
         run: |
-          npm install --no-save --no-package-lock playwright@1.49.1
+          npm install --no-save --no-package-lock playwright@1.66.0
           npx playwright install --with-deps chromium
       - name: Check the site
         run: node tools/check-site.mjs
       # every test in tests/ (a new test file runs without being listed here)
       - name: Install the test packages
         run: npm ci --prefix tests --ignore-scripts --no-audit --no-fund
+      # V59: the same run also measures which lines the tests reach (the root's page scripts), kept as an artifact
       - name: Run all tests
-        run: node --test 'tests/*.test.mjs' 'tests/*.test.cjs'
+        run: >-
+          node --test --experimental-test-coverage --test-coverage-exclude='tests/**' --test-coverage-exclude='**/node_modules/**'
+          --test-reporter=spec --test-reporter-destination=stdout
+          --test-reporter=lcov --test-reporter-destination=coverage.lcov
+          'tests/*.test.mjs' 'tests/*.test.cjs'
+      - name: Keep the test coverage
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2, pinned
+        with:
+          name: test-coverage
+          retention-days: 14
+          if-no-files-found: ignore
+          path: coverage.lcov
       # the Discord bot (bot/): its own tests, so a broken bot change shows up here before it can be released
       - name: Bot tests
         working-directory: bot
         run: |
           npm ci --no-audit --no-fund --ignore-scripts
           npm test
+      # C20: the bot's own formatting (tabs, bot/.prettierrc.json) and names nobody defines
+      - name: Bot formatting and undefined names
+        working-directory: bot
+        run: |
+          npx -y prettier@3.8.1 --check '*.js' 'features/*.js' 'tests/*.mjs'
+          npx -y eslint@10.17.0 --no-config-lookup -c eslint.config.mjs .
 
   # each view renders without errors or sideways scrolling; the pictures are kept for review, not compared
   visual:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4.4.0, pinned
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v4.4.0, pinned
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, pinned
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0, pinned
         with:
           node-version: 22
       - name: Install fixed test dependencies
@@ -74,7 +106,7 @@ jobs:
         run: npm test
       - name: Keep review images and differences
         if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2, pinned
         with:
           name: visual-review
           retention-days: 14

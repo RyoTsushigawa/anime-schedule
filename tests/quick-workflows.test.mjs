@@ -69,8 +69,8 @@ test('time nudges cross midnight in the same evening and respect its bounds',asy
  }finally{p.close();}
 });
 test('saving uses the normalized time and invalid input makes no change',async()=>{
- const p=await openPage();try{
-  p.run(`globalThis.savedMove=null;movesKey='fixture';storeMoves=next=>{savedMove=next};moving={key:'alpha',name:'Alpha'};`);
+ const p=await openPage({storage:{movesKey:'k'}});try{
+  p.run(`globalThis.savedMove=null;storeMoves=next=>{savedMove=next};moving={key:'alpha',name:'Alpha'};`);
   p.$('moveTime').value='1930';await p.click(p.$('moveSave')); await p.click(p.$('editPreviewSave'), 300);assert.equal(p.run('savedMove.at(-1).time'),'19:30');
   p.run('savedMove=null');p.$('moveTime').value='29:77';await p.click(p.$('moveSave'));assert.equal(p.run('savedMove'),null);assert.match(p.$('moveMsg').textContent,/Gültige/);
  }finally{p.close();}

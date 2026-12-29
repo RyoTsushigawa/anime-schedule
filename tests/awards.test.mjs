@@ -34,9 +34,15 @@ test('seasonal ballots isolate voters and seasons, persist choices, and share th
   window.testTabs = tabs;
   window.eval(`
     const $ = id => document.getElementById(id);
+    const markSeasonDone = () => {};
+    const ownPersonIn = people => (typeof Identity !== 'undefined' ? Identity.myPeople() : []).find(p => people.includes(p)) || '';
+    const flashCopied = () => {};
+    const retrySoon = () => {};
+    const showLoading = (box, shape, text) => { if (box) box.textContent = text; };
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const guckplanTabs = async () => testTabs;
+    ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
     const tabFor = tabs => tabs[0];
     const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
@@ -44,6 +50,8 @@ test('seasonal ballots isolate voters and seasons, persist choices, and share th
     ${read('common.js').match(/^const passing = [\s\S]*?^const notSaved = .*$/m)[0]}
     ${read('common.js').match(/^const memberLogin = [\s\S]*?^const isMember = .*$/m)[0]}
     const savedGroupCode = () => '';
+    ${read('common.js').match(/async function helperCall[\s\S]*?\n}\n/)[0]}
+    ${read('awards-core.js')}
     ${read('awards.js')}
   `);
   const tick = () => new Promise(resolve => setImmediate(resolve));
@@ -53,9 +61,10 @@ test('seasonal ballots isolate voters and seasons, persist choices, and share th
     field.value = value;
     field.dispatchEvent(new window.Event('change'));
   };
-  // 23 categories in groups, three places each; the choices are the visible shows
-  assert.equal(byId('awardsBallot').querySelectorAll('fieldset').length, 23);
+  // 29 categories in groups, three places each; the choices are the visible shows
+  assert.equal(byId('awardsBallot').querySelectorAll('fieldset').length, 29);
   assert.equal(byId('awardsBallot').querySelectorAll('[data-category="best"] .awards-points').length, 3);
+  assert.equal(byId('awardsBallot').querySelector('[data-category="group"] .awards-hint').textContent, 'Alle Figuren eines Anime zusammen');
   assert.deepEqual([...byId('awardsList-show').options].map(o => o.value), ['Beta EN', 'Solo EN', 'The Alpha'], 'hidden rows someone watched (Allein) count, all-Nein ones not');
   change(place('best'), 'The Alpha');
   // a dropdown of the eligible shows only; a show already on another place is not taken
@@ -64,7 +73,7 @@ test('seasonal ballots isolate voters and seasons, persist choices, and share th
   assert.ok(place('best', 1).classList.contains('bad'));
   change(place('best', 1), 'Beta EN');
   assert.ok(!place('best', 1).classList.contains('bad'));
-  assert.match(byId('awardsProgress').textContent, /1 von 23/);
+  assert.match(byId('awardsProgress').textContent, /1 von 29/);
   change(byId('awardsPerson'), 'Mia');
   assert.equal(place('best').value, '');
   change(byId('awardsPerson'), 'Ryo');
@@ -123,17 +132,26 @@ test('shared voting: who voted shows before Auflösen; then the Eurovision show 
     throw Error('unexpected ' + url);
   };
   window.confirm = () => true;
+  window.askConfirm = async () => true;
   window.eval(`
     const $ = id => document.getElementById(id);
+    const markSeasonDone = () => {};
+    const ownPersonIn = people => (typeof Identity !== 'undefined' ? Identity.myPeople() : []).find(p => people.includes(p)) || '';
+    const flashCopied = () => {};
+    const retrySoon = () => {};
+    const showLoading = (box, shape, text) => { if (box) box.textContent = text; };
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Herbst 2026' }];
+    ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
     const tabFor = tabs => tabs[0];
     const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['MaRyo', 'Mia', 'Rei'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }, { romaji: 'Beta', english: 'Beta EN' }, { romaji: 'Gamma', english: 'Gamma EN' }] });
     const memberHeaders = (own = {}) => own;
+    ${read('common.js').match(/async function helperCall[\s\S]*?\n}\n/)[0]}
+    ${read('awards-core.js')}
     ${read('awards.js')}
   `);
   const tick = async () => { for (let i = 0; i < 8; i++) await new Promise(r => setImmediate(r)); };
@@ -188,7 +206,18 @@ test('shared voting: who voted shows before Auflösen; then the Eurovision show 
   assert.equal(byId('awardsShowBoard').querySelectorAll('li').length, 3);
   assert.ok(byId('awardsShowBoard').querySelector('li.winner'));
   assert.equal(byId('awardsShowNext').textContent, 'Fertig');
+  // both tied shows have two 12s and one 10: the name decides, and the show says so
+  assert.match(byId('awardsShowLine').textContent, /Gleichstand mit 34 Punkten: Beta EN gewinnt nach dem Alphabet/);
   assert.ok(calls.includes('POST /awards/reveal'));
+  // a tie goes to more 12s in the show too, as in the results
+  ballots.clear();
+  ballots.set('Marvin', { person: 'Marvin', picks: { best: ['Gamma EN', 'Beta EN', 'The Alpha'] } });
+  ballots.set('Ryo', { person: 'Ryo', picks: { best: ['Gamma EN', 'Delta', 'The Alpha'] } });
+  ballots.set('Mia', { person: 'Mia', picks: { best: ['Beta EN', 'Delta', 'The Alpha'] } });
+  await window.eval('loadShared()'); await tick();
+  byId('awardsShowAll').click();
+  assert.equal(byId('awardsShowBoard').querySelector('li.winner').textContent, 'Gamma EN24');
+  assert.match(byId('awardsShowLine').textContent, /Gleichstand mit 24 Punkten: Gamma EN gewinnt mit mehr 12ern \(2 zu 0\)\./);
 });
 
 test('N84 Ruhmeshalle: only revealed seasons, their winners, and who picked winners most', async t => {
@@ -206,15 +235,23 @@ test('N84 Ruhmeshalle: only revealed seasons, their winners, and who picked winn
   window.fetch = async url => ({ ok: true, status: 200, json: async () => data[new URL(url).searchParams.get('season')] || { revealed: false, voters: [] } });
   window.eval(`
     const $ = id => document.getElementById(id);
+    const markSeasonDone = () => {};
+    const ownPersonIn = people => (typeof Identity !== 'undefined' ? Identity.myPeople() : []).find(p => people.includes(p)) || '';
+    const flashCopied = () => {};
+    const retrySoon = () => {};
+    const showLoading = (box, shape, text) => { if (box) box.textContent = text; };
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => [{ gid: '3', name: 'Guckplan Winter 2027' }, { gid: '2', name: 'Guckplan Herbst 2026' }];
+    ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
     const tabFor = tabs => tabs[0];
     const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['Ryo', 'Mia', 'Rei'], shows: [{ romaji: 'Frieren', english: 'Frieren' }] });
     const memberHeaders = (own = {}) => own;
+    ${read('common.js').match(/async function helperCall[\s\S]*?\n}\n/)[0]}
+    ${read('awards-core.js')}
     ${read('awards.js')}
   `);
   const tick = async () => { for (let i = 0; i < 8; i++) await new Promise(r => setImmediate(r)); };
@@ -249,10 +286,16 @@ test('only for yourself: your AniList login picks and confirms you; without AniL
   };
   window.eval(`
     const $ = id => document.getElementById(id);
+    const markSeasonDone = () => {};
+    const ownPersonIn = people => (typeof Identity !== 'undefined' ? Identity.myPeople() : []).find(p => people.includes(p)) || '';
+    const flashCopied = () => {};
+    const retrySoon = () => {};
+    const showLoading = (box, shape, text) => { if (box) box.textContent = text; };
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Herbst 2026' }];
+    ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
     const tabFor = tabs => tabs[0];
     const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
@@ -260,6 +303,8 @@ test('only for yourself: your AniList login picks and confirms you; without AniL
     const discordLogin = () => null;
     ${read('identity.js')}
     const memberHeaders = (own = {}) => own;
+    ${read('common.js').match(/async function helperCall[\s\S]*?\n}\n/)[0]}
+    ${read('awards-core.js')}
     ${read('awards.js')}
   `);
   const tick = async () => { for (let i = 0; i < 10; i++) await new Promise(r => setImmediate(r)); };
@@ -318,16 +363,24 @@ test('signed out: the page says how to sign in; name and PIN are remembered, the
   window.eval(`
     ${common.slice(common.indexOf('// The old group code of the votes helper'), common.indexOf('const esc = s =>'))}
     const $ = id => document.getElementById(id);
+    const markSeasonDone = () => {};
+    const ownPersonIn = people => (typeof Identity !== 'undefined' ? Identity.myPeople() : []).find(p => people.includes(p)) || '';
+    const flashCopied = () => {};
+    const retrySoon = () => {};
+    const showLoading = (box, shape, text) => { if (box) box.textContent = text; };
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Herbst 2026' }];
+    ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
     const tabFor = tabs => tabs[0];
     const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['Rei'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }] });
     ${common.match(/^const passing = [\s\S]*?^const notSaved = .*$/m)[0]}
     ${read('identity.js')}
+    ${read('common.js').match(/async function helperCall[\s\S]*?\n}\n/)[0]}
+    ${read('awards-core.js')}
     ${read('awards.js')}
   `);
   const tick = async () => { for (let i = 0; i < 12; i++) await new Promise(r => setImmediate(r)); };
@@ -361,15 +414,23 @@ test('U59 Auslassen and U54 deadline: skipped categories are sent apart; a close
   };
   window.eval(`
     const $ = id => document.getElementById(id);
+    const markSeasonDone = () => {};
+    const ownPersonIn = people => (typeof Identity !== 'undefined' ? Identity.myPeople() : []).find(p => people.includes(p)) || '';
+    const flashCopied = () => {};
+    const retrySoon = () => {};
+    const showLoading = (box, shape, text) => { if (box) box.textContent = text; };
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Herbst 2026' }];
+    ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
     const tabFor = tabs => tabs[0];
     const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['Rei'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }] });
     const memberHeaders = (own = {}) => own;
+    ${read('common.js').match(/async function helperCall[\s\S]*?\n}\n/)[0]}
+    ${read('awards-core.js')}
     ${read('awards.js')}
   `);
   const tick = async () => { for (let i = 0; i < 8; i++) await new Promise(r => setImmediate(r)); };
@@ -406,9 +467,15 @@ test('a 2-cour show counts in both seasons, like a split one: only Überraschung
   window.testTabs = [{ gid: '2', name: 'Guckplan Herbst 2026' }];
   window.eval(`
     const $ = id => document.getElementById(id);
+    const markSeasonDone = () => {};
+    const ownPersonIn = people => (typeof Identity !== 'undefined' ? Identity.myPeople() : []).find(p => people.includes(p)) || '';
+    const flashCopied = () => {};
+    const retrySoon = () => {};
+    const showLoading = (box, shape, text) => { if (box) box.textContent = text; };
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const guckplanTabs = async () => testTabs;
+    ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
     const tabFor = tabs => tabs[0];
     const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
@@ -416,6 +483,8 @@ test('a 2-cour show counts in both seasons, like a split one: only Überraschung
     ${read('common.js').match(/^const passing = [\s\S]*?^const notSaved = .*$/m)[0]}
     ${read('common.js').match(/^const memberLogin = [\s\S]*?^const isMember = .*$/m)[0]}
     const savedGroupCode = () => '';
+    ${read('common.js').match(/async function helperCall[\s\S]*?\n}\n/)[0]}
+    ${read('awards-core.js')}
     ${read('awards.js')}
     window.testHook = (titles, info) => { nominees = new Map(titles.map(t => [norm(t), t])); showInfo = new Map(info); return optionsFor; };
   `);
@@ -432,11 +501,12 @@ test('a 2-cour show counts in both seasons, like a split one: only Überraschung
   const chars = window.testHook(['Show'], [['Show', { stage: '', genres: [], chars: [
     { name: 'Hero', role: 'MAIN', gender: 'Male' }, { name: 'Heroine', role: 'MAIN', gender: 'Female' }, { name: 'Unknown', role: 'SUPPORTING' }] }]]);
   assert.deepEqual([...chars('char:Female')], ['Heroine (Show)', 'Unknown (Show)'], 'Best Waifu: everyone but AniList\'s "Male"');
+  assert.deepEqual([...chars('char:Male')], ['Hero (Show)', 'Unknown (Show)'], 'Best Husbando: everyone but AniList\'s "Female"');
   assert.deepEqual([...chars('char:MAIN')], ['Hero (Show)', 'Heroine (Show)']);
   assert.equal(chars('char').length, 3, 'Bester Bösewicht: every character');
 });
 
-test('yearly awards: Jahr 2026 gathers the year\'s Guckpläne, is open until the end of January and sends its own ballot', async t => {
+test('yearly awards: Jahr 2026 gathers the year\'s Guckpläne, is open until January 7 and sends its own ballot', async t => {
   const dom = new JSDOM(read('awards.html'), { url: 'https://schedule.example/awards.html', runScripts: 'outside-only' });
   const { window } = dom;
   t.after(() => window.close());
@@ -447,22 +517,31 @@ test('yearly awards: Jahr 2026 gathers the year\'s Guckpläne, is open until the
     const u = new URL(url, 'https://schedule.example/');
     const reply = data => ({ ok: true, status: 200, json: async () => data });
     if (u.host !== 'votes.test') return { ok: false, status: 404, json: async () => ({}) };
-    if (u.pathname === '/awards') return reply({ season: u.searchParams.get('season'), revealed: false, voters: [], closesAt: '2027-01-31T23:00:00.000Z', closed: false });
-    if (u.pathname === '/awards/ceddl') return reply({ candidates: [] });
+    if (u.pathname === '/awards') return reply({ season: u.searchParams.get('season'), revealed: false, voters: [], closesAt: '2027-01-07T23:00:00.000Z', closed: false });
+    if (u.pathname === '/awards/ceddl') return reply({ candidates: { 'Winter 2026': [{ id: 'w', name: 'Bär', anime: 'Alpha', by: 'Rei' }],
+      'Herbst 2026': [{ id: 'h', name: 'bär', anime: 'Alpha', by: 'Ryo' }, { id: 'i', name: 'Koch' }], 'Jahr 2026': [{ id: 'j', name: 'Hund' }] }[u.searchParams.get('season')] || [] });
     if (u.pathname === '/awards/ballot') { sent = JSON.parse(options.body); return reply({ ok: true }); }
     throw Error('unexpected ' + url);
   };
   window.eval(`
     const $ = id => document.getElementById(id);
+    const markSeasonDone = () => {};
+    const ownPersonIn = people => (typeof Identity !== 'undefined' ? Identity.myPeople() : []).find(p => people.includes(p)) || '';
+    const flashCopied = () => {};
+    const retrySoon = () => {};
+    const showLoading = (box, shape, text) => { if (box) box.textContent = text; };
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
-    const guckplanTabs = async () => ['Winter', 'Frühling', 'Sommer', 'Herbst'].map((s, i) => ({ gid: String(i + 1), name: 'Guckplan ' + s + ' 2026' }));
-    const tabFor = tabs => tabs[3];
+    const guckplanTabs = async () => [...['Frühling', 'Sommer', 'Herbst'].map((s, i) => ({ gid: String(i + 1), name: 'Guckplan ' + s + ' 2026' })), { gid: '4', name: 'Aniplan Winter 2026' }];
+    ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
+    const tabFor = tabs => tabs[2];
     const pickSeason = () => {};
-    const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
-    const loadPlan = async tab => ({ people: ['Rei'], shows: [{ romaji: 'Show ' + tab.gid, english: 'Show ' + tab.gid + ' EN' }] });
+    const tabSeason = t => String(t?.name || '').replace(/^(Guck|Ani)plan /, '');
+    const loadPlan = async tab => { if (tab.name.includes(window.failing || '-')) throw Error('offline'); return { people: ['Rei'], shows: [{ romaji: tab.name, english: tab.name + ' EN' }] }; };
     const memberHeaders = (own = {}) => own;
+    ${read('common.js').match(/async function helperCall[\s\S]*?\n}\n/)[0]}
+    ${read('awards-core.js')}
     ${read('awards.js')}
   `);
   const tick = async () => { for (let i = 0; i < 12; i++) await new Promise(r => setImmediate(r)); };
@@ -471,12 +550,126 @@ test('yearly awards: Jahr 2026 gathers the year\'s Guckpläne, is open until the
   assert.ok([...season.options].some(o => o.textContent === 'Jahr 2026'), 'the year is offered');
   season.value = 'year:2026'; season.dispatchEvent(new window.Event('change')); await tick();
   assert.equal(document.querySelector('h1').textContent, 'Jahres-Anime-Awards');
-  assert.match(byId('awardsGroup').textContent, /Abstimmen bis So\., 31\. Jan\./);
-  assert.deepEqual([...byId('awardsList-show').options].map(o => o.value).sort(), ['Show 1 EN', 'Show 2 EN', 'Show 3 EN', 'Show 4 EN'], 'every season of the year');
+  assert.match(byId('awardsGroup').textContent, /Abstimmen bis Do\., 7\. Jan\./);
+  assert.deepEqual([...byId('awardsList-show').options].map(o => o.value).sort(), ['Aniplan Winter 2026 EN', 'Guckplan Frühling 2026 EN', 'Guckplan Herbst 2026 EN', 'Guckplan Sommer 2026 EN'], 'every season of the year, Winter 2026 too (its tab is still called Aniplan)');
+  assert.doesNotMatch(byId('awardsStatus').textContent, /Nicht geladen/);
   const best = byId('awardsBallot').querySelector('[data-category="best"] .awards-place :is(input, select)');
-  best.value = 'Show 2 EN'; best.dispatchEvent(new window.Event('change'));
+  best.value = 'Guckplan Frühling 2026 EN'; best.dispatchEvent(new window.Event('change'));
   assert.equal(byId('awardsSubmit').disabled, false);
   byId('awardsSubmit').click(); await tick();
   assert.equal(sent.season, 'Jahr 2026');
-  assert.deepEqual(sent.picks, { best: ['Show 2 EN'] });
+  assert.deepEqual(sent.picks, { best: ['Guckplan Frühling 2026 EN'] });
+  // the Ceddl candidates of the year's seasons come along, each once; only the year's own can be removed here
+  assert.deepEqual([...byId('awardsList-ceddl').options].map(o => o.value).sort(), ['Hund', 'Koch', 'bär (Alpha)']);
+  assert.deepEqual([...document.querySelectorAll('[data-ceddl-remove]')].map(b => b.dataset.ceddlRemove), ['j']);
+  // a season that does not load is named, the others still count
+  window.failing = 'Sommer';
+  season.dispatchEvent(new window.Event('change')); await tick();
+  assert.match(byId('awardsStatus').textContent, /Nicht geladen: Sommer 2026\./);
+  assert.equal(byId('awardsList-show').options.length, 3);
+});
+
+test('yearly awards keep the rules: genre and new/sequel by title, shows without AniList data apart; typing searches a list', async t => {
+  const { window } = new JSDOM(read('awards.html'), { url: 'https://schedule.example/awards.html', runScripts: 'outside-only' });
+  t.after(() => window.close());
+  const { document } = window;
+  window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  window.HTMLDialogElement.prototype.close = function () { this.open = false; this.onclose?.(); };
+  window.fetch = async () => ({ ok: true, status: 200, json: async () => ({ status: {} }) });
+  window.failSeason = ''; window.failChars = false; window.requests = 0;
+  const show = (id, romaji, genres, prequel, more) => ({ id, startDate: { year: 2026, month: 1 }, episodes: 12, ...more, title: { romaji }, genres, relations: { edges: prequel ? [{ relationType: 'PREQUEL' }] : [] },
+    characters: { edges: [{ role: 'MAIN', node: { name: { full: 'Held ' + id } } }] } });
+  window.answer = { WINTER2026: [show(1, 'Kaiyuu no Hajimari', ['Action'], true), show(9, 'Serie Extra', ['Comedy'], false)], SUMMER2026: [show(2, 'Sommerliebe Anime', ['Romance'], false), show(5, 'Dauerlaeufer', ['Drama'], false, { startDate: { year: 2026, month: 10 }, episodes: 24 })],
+    FALL2025: [show(3, 'Vorjahr Laeufer', ['Comedy'], false), show(8, 'Nur im Vorjahr', ['Action'], false)] };
+  window.asked = [];
+  window.film = show(7, 'Kinofilm', ['Action'], false, { format: 'MOVIE', episodes: 1, startDate: { year: 2026, month: 8 } });
+  window.eval(`
+    const $ = id => document.getElementById(id);
+    const ownPersonIn = () => '';
+    const retrySoon = (box, load) => { window.retry = load; };
+    const showLoading = () => {};
+    const savedCovers = async () => [];
+    const SHEET_ID = 'test-sheet';
+    const norm = value => String(value).toLowerCase().replace(/[^a-z0-9]/g, '');
+    const anilist = async (q, v) => { requests++; if (!v) { if (failChars) throw Error('429'); return Object.fromEntries([...q.matchAll(/(m\\d+): Media/g)].map(([, k]) => [k, { characters: { edges: [{ role: 'SUPPORTING', node: { name: { full: 'Yuuji ' + k } } }] } }])); } if (v.season === failSeason) throw Error('weg'); if (v.from) { asked.push([v.from, v.to]); return { Page: { media: v.from < 20260900 ? [film] : [] } }; } return { Page: { pageInfo: {}, media: answer[v.season + v.year] || [] } }; };
+    const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Sommer 2026' }, { gid: '1', name: 'Guckplan Winter 2026' }];
+    ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
+    const tabFor = tabs => tabs[0];
+    const pickSeason = () => {};
+    const tabSeason = t => t.name.replace('Guckplan ', '');
+    const titles = { 1: ['Kaiyu no Hajimari', 'Vorjahr Laeufer', 'Unbekannt', 'Verschollen Season 2'], 2: ['Sommerliebe Anime'] };
+    const loadPlan = async tab => ({ people: ['Ryo'], shows: titles[tab.gid].map(romaji => ({ romaji })) });
+    ${read('awards-core.js')}
+    ${read('awards.js')}
+    window.draftKey = () => ballotKey();
+    window.forget = () => { infoParts.clear(); localStorage.clear(); };
+  `);
+  const tick = async () => { for (let i = 0; i < 20; i++) await new Promise(r => setTimeout(r)); };
+  await tick();
+  const season = document.getElementById('awardsSeason');
+  const open = async () => { season.value = 'year:2026'; season.dispatchEvent(new window.Event('change')); await tick(); };
+  const pick = id => document.querySelector(`[data-category="${id}"] .awards-place select`);
+  const choices = id => [...pick(id).options].filter(o => o.value).map(o => (o.parentElement.label ? '*' : '') + o.value).sort();
+  await open();
+  assert.deepEqual(choices('action'), ['*Kinofilm', '*Unbekannt', '*Verschollen Season 2', 'Kaiyu no Hajimari']);
+  assert.deepEqual(choices('romance'), ['*Unbekannt', '*Verschollen Season 2', 'Sommerliebe Anime']);
+  assert.deepEqual(choices('new'), ['*Dauerlaeufer', '*Kinofilm', '*Serie Extra', '*Unbekannt', 'Sommerliebe Anime'], 'not what began the year before');
+  assert.ok(choices('best').includes('Vorjahr Laeufer') && !choices('best').includes('*Nur im Vorjahr'), 'the season before only helps to recognise a show');
+  assert.ok(choices('finale').includes('Vorjahr Laeufer') && !choices('finale').includes('*Dauerlaeufer'), 'Bestes Finale: what ends this year');
+  assert.deepEqual([...pick('best').querySelectorAll('optgroup')].map(g => g.label), ['Filme', 'Weitere aus dem Jahr']);
+  assert.deepEqual([...window.asked[0]], [20260701, 20260932].map((d, i) => (i ? d : d - 1)), 'a season asks for its own films');
+  assert.deepEqual([...window.asked[1]], [20260100, 20261232]);
+  assert.deepEqual(choices('sequel'), ['*Unbekannt', 'Kaiyu no Hajimari', 'Verschollen Season 2']);
+
+  // typing on the field opens its list with the search; Enter takes the first hit
+  const field = pick('best'), search = document.getElementById('awardsPickSearch');
+  field.dispatchEvent(new window.KeyboardEvent('keydown', { key: 's' }));
+  assert.equal(search.value, 's');
+  search.value = 'anime sommer'; search.dispatchEvent(new window.Event('input'));
+  assert.deepEqual([...document.querySelectorAll('#awardsPickList [data-index]')].map(r => r.textContent), ['Sommerliebe Anime']);
+  search.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter' }));
+  assert.equal(field.value, 'Sommerliebe Anime');
+  assert.equal(document.getElementById('awardsPickDlg').open, false);
+  // a character is found by its anime too
+  pick('protagonist').closest('.awards-pick').click();
+  search.value = 'kaiyu'; search.dispatchEvent(new window.Event('input'));
+  assert.deepEqual([...document.querySelectorAll('#awardsPickList [data-index]')].map(r => r.textContent), ['Held 1']);
+
+  // AniList stops answering halfway: the rules of the seasons already there stay, and the page says so
+  window.forget(); window.failSeason = 'WINTER';
+  await open();
+  assert.match(document.getElementById('awardsStatus').textContent, /nicht alles geliefert/);
+  assert.ok(!choices('action').includes('Sommerliebe Anime') && choices('action').includes('*Kaiyu no Hajimari'));
+  assert.ok(!choices('best').includes('*Kinofilm'), 'the film is not there yet');
+  // picks from shows that didn't load stay as they are: not red, not in the way of "Stimme abgeben"
+  const draftKey = window.draftKey();
+  const bad = () => [...document.querySelectorAll('.awards-place.bad')].map(r => r.closest('fieldset').dataset.category);
+  window.localStorage.setItem(draftKey, JSON.stringify({ best: ['Kinofilm'], protagonist: ['Held 7 (Kinofilm)'], couple: ['Held 1 (Kaiyu no Hajimari) × Held 7 (Kinofilm)'] }));
+  await open();
+  assert.deepEqual(bad(), []);
+  assert.equal(pick('protagonist').value, 'Held 7 (Kinofilm)');
+  // the next try asks only for what is missing, and further characters that failed once come later
+  window.answer.SUMMER2026[0].characters.pageInfo = { hasNextPage: true };
+  window.forget(); window.failSeason = 'FALL'; window.failChars = true;
+  await open();
+  window.failSeason = ''; window.requests = 0;
+  await window.retry(); await tick();
+  assert.equal(window.requests, 2, 'the season before and the characters, not the seasons and films already here');
+  assert.ok(choices('best').includes('*Kinofilm'));
+  assert.match(document.getElementById('awardsStatus').textContent, /nicht alles geliefert/);
+  window.failChars = false;
+  await window.retry(); await tick();
+  assert.equal(document.getElementById('awardsStatus').textContent, '');
+  // everything is here now: only what really breaks a rule is red
+  window.localStorage.setItem(draftKey, JSON.stringify({ best: ['Kinofilm'], sequel: ['Kinofilm'], protagonist: ['Held 7 (Kinofilm)'] }));
+  await open();
+  assert.deepEqual(bad(), ['sequel']);
+  pick('villain').closest('.awards-pick').click();
+  search.value = 'yuji'; search.dispatchEvent(new window.Event('input'));
+  assert.deepEqual([...document.querySelectorAll('#awardsPickList [data-index]')].map(r => r.textContent), ['Yuuji m2'], 'long vowels are found either way');
+  document.getElementById('awardsPickDlg').close();
+  // everything is kept: opening the year again asks nothing
+  window.requests = 0;
+  await open();
+  assert.equal(window.requests, 0);
 });

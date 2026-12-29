@@ -1,12 +1,13 @@
 <!doctype html>
 <html lang="de">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
-img-src 'self'; connect-src 'self' https://graphql.anilist.co https://anime-season-preview-votes.shigeruhagano.workers.dev https://docs.google.com https://*.googleusercontent.com https://sheets.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self';
+img-src 'self'; connect-src 'self' https://graphql.anilist.co https://anime-season-preview-votes.shigeruhagano.workers.dev https://docs.google.com https://*.googleusercontent.com https://sheets.googleapis.com https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin"><script src="frame-guard.js"></script><script defer src="return-links.js"></script><script src="game-guard.js"></script><script src="tool-theme.js" data-accent></script>
 <title>Spiele · Simulcast-Plan</title>
+<meta name="description" content="Die Tagesspiele der Gruppe: Titel-Rätsel, Cover, Score-Duell, Inhalt und Quiz."><meta property="og:type" content="website"><meta property="og:site_name" content="Simulcast-Plan"><meta property="og:title" content="Spiele"><meta property="og:description" content="Die Tagesspiele der Gruppe: Titel-Rätsel, Cover, Score-Duell, Inhalt und Quiz."><meta property="og:image" content="https://ryotsushigawa.github.io/anime-schedule/icon-512.png">
 <link rel="icon" type="image/png" href="icon-72.png">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="game-rewards.css">
@@ -17,19 +18,18 @@ img-src 'self'; connect-src 'self' https://graphql.anilist.co https://anime-seas
 <body class="games-page">
 <header>
 <div class="bar">
-<a class="tool-back pill" href="./" data-return><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><img src="./icon-72.png" alt="" width="20" height="20">Zum Plan</a><div class="brand">
+<a class="tool-back pill" href="./" data-return><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><use href="icons.svg#back"/></svg><img src="./icon-72.png" alt="" width="20" height="20">Zum Plan</a><div class="brand">
 <h1>Spiele</h1>
 </div>
 </div>
 </header>
-<main class="game">
-<section id="gamesToday" class="games-today" aria-label="Heute"><div class="games-cards"><a class="games-card" href="#board"><b>Daily Wordle</b></a><a class="games-card" href="cover-game.html"><b>Cover-Rätsel</b></a><a class="games-card" href="synopsis.html"><b>Inhalts-Rätsel</b></a><a class="games-card" href="trivia.html"><b>Anime-Quiz</b></a><a class="games-card" href="score-duel.html"><b>Score-Duell</b></a></div></section>
-<section class="games-today games-more" aria-label="Weitere Spiele"><div class="games-today-head"><b>Weitere Spiele</b></div><div class="games-cards"><a class="games-card" href="ranker/"><b>Higher / Lower</b><em>Die eigene Liste neu bewerten, Serie gegen Serie</em></a><a class="games-card" href="jeopardy.html"><b>Jeopardy</b><em>Eure Spielshow für den gemeinsamen Abend</em></a><a id="privateSolverLink" class="games-card" href="wordle-solver.html" hidden><b>Wordle-Solver</b><em>Privat, nur für dich</em></a></div></section>
+<main class="game page-narrow">
+<section id="gamesToday" class="games-today" aria-label="Heute"><div class="games-cards"><a class="games-card" href="#board"><b>Titel-Rätsel</b></a><a class="games-card" href="cover-game.html"><b>Cover-Rätsel</b></a><a class="games-card" href="synopsis.html"><b>Inhalts-Rätsel</b></a><a class="games-card" href="trivia.html"><b>Anime-Quiz</b></a><a class="games-card" href="score-duel.html"><b>Score-Duell</b></a></div></section>
+<div class="game-head"><b id="gameNumber">Titel-Rätsel</b><span id="gameHint" class="game-hint"></span><button type="button" id="gameHelp" class="game-help" aria-label="So geht's" title="6 Versuche. Gesucht wird ein englisches Wort aus einem Anime-Titel: im Normalmodus aus dem Guckplan, im schweren Modus aus einer Gruppen-AniList oder den Top 500, im extremen aus allen Anime auf AniList. Raten darfst du mit jedem gängigen englischen Wort. Schwer und Extrem: nutze alle gelben/grünen Hinweise. Extrem: danach auch den richtigen Anime wählen. Endlos: nach jedem Rätsel weiterspielen.">?</button></div>
 <div class="game-options" aria-label="Rätsel-Modus">
 <label>Spielmodus <select id="gameMode" aria-label="Spielmodus"><option value="daily">Täglich</option><option value="endless">Endlos</option></select></label>
-<label>Schwierigkeit <select id="gameDifficulty" aria-label="Schwierigkeit"><option value="normal">Normal · Guckplan</option><option value="hard">Schwer · Gruppen-AniLists</option><option value="extreme">Extrem · alle Anime auf AniList</option></select></label>
+<label>Schwierigkeit <select id="gameDifficulty" aria-label="Schwierigkeit"><option value="normal">Einfach · Guckplan</option><option value="hard">Schwer · Gruppen-AniLists</option><option value="extreme">Extrem · alle Anime auf AniList</option></select></label>
 </div>
-<div class="game-head"><b id="gameNumber">Titel-Rätsel</b><span id="gameHint" class="game-hint"></span><button type="button" id="gameHelp" class="game-help" aria-label="So geht's" title="6 Versuche. Gesucht wird ein englisches Wort aus einem Anime-Titel: im Normalmodus aus dem Guckplan, im schweren Modus aus einer Gruppen-AniList oder den Top 500, im extremen aus allen Anime auf AniList. Raten darfst du mit jedem gängigen englischen Wort. Schwer und Extrem: nutze alle gelben/grünen Hinweise. Extrem: danach auch den richtigen Anime wählen. Endlos: nach jedem Rätsel weiterspielen.">?</button></div>
 <div id="board" class="board" role="grid" aria-label="Spielfeld"></div>
 <div id="gameTitlePick" class="game-title-pick" hidden><p>Gefunden! Aus welchem Anime ist <b id="gameTitleWord"></b>?</p><div id="gameTitleChoices" class="game-title-choices"></div></div>
 <div id="gameHardHints" class="game-hard-hints" hidden>
@@ -47,7 +47,9 @@ img-src 'self'; connect-src 'self' https://graphql.anilist.co https://anime-seas
 <div id="wordleReward" class="game-reward" hidden></div>
 </div>
 <div id="keyboard" class="keyboard" aria-label="Tastatur"></div>
+<section class="games-today games-more" aria-label="Weitere Spiele"><div class="games-today-head"><b>Weitere Spiele</b></div><div class="games-cards"><a class="games-card" href="ranker/"><b>Higher / Lower</b><em>Die eigene Liste neu bewerten, Serie gegen Serie</em></a><a class="games-card" href="jeopardy.html"><b>Jeopardy</b><em>Eure Spielshow für den gemeinsamen Abend</em></a><a id="privateSolverLink" class="games-card" href="wordle-solver.html" hidden><b>Wordle-Solver</b><em>Privat, nur für dich</em></a></div></section>
 </main>
+<template id="toolKeys"><div><dt>Buchstaben</dt><dd>Ins aktuelle Wort tippen</dd></div><div><dt><kbd>Enter</kbd></dt><dd>Wort prüfen</dd></div><div><dt><kbd>⌫</kbd></dt><dd>Letzten Buchstaben löschen</dd></div><div><dt><kbd>?</kbd></dt><dd>Diese Liste</dd></div></template>
 <script src="common.js"></script>
 <script src="identity.js"></script>
 <script type="module" src="solver-link.mjs"></script>

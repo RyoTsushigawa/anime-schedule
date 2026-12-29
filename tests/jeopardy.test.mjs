@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { parsePptx, unzip, valueOf } from '../jeopardy-pptx.mjs';
 import { newGame, normalizeGame, addCategory, removeCategory, moveCategory, addRow, removeRow, setRowValue, rowCount, fillState,
-  newPlay, award, mark, undo, resultFor, maxWager, clampWager, remaining, standings } from '../jeopardy-core.mjs';
+  newPlay, award, mark, undo, partsFound, partOwner, markPart, randomDoubles, withDoubles, resultFor, maxWager, clampWager, remaining, standings, everyone, isOf, saboteurs, credits, victory, solvers, whyOf, chooser, authorBonus } from '../jeopardy-core.mjs';
 import { sampleDeck, tableDeck, pictureDeck, pptx, zip } from './jeopardy-fixture.mjs';
 
 const { DOMParser } = new JSDOM('').window;
@@ -175,4 +175,142 @@ test('an answer slide that repeats the question keeps only the answer', async ()
   assert.equal(b.a, 'Names of the dogs');
   assert.equal(c.a, '12 Frames');
   assert.equal(d.a, 'Wo sind wir?');
+});
+
+test('a slide in between ("halbe Punkte") is the hint; the answer is on the slide after it', async () => {
+  const tile = (value, link, x, y) => ({ text: String(value), link, x, y, w: 8, h: 3 });
+  const deck = pptx([
+    { shapes: [{ text: 'Geo Guesser', x: 1, y: 1, w: 8, h: 2 }, { text: 'Zwei', x: 11, y: 1, w: 8, h: 2 }, tile(100, 2, 1, 5), tile(200, 5, 1, 9), tile(100, 7, 11, 5), tile(200, 9, 11, 9)] },
+    { shapes: [{ text: 'Wo sind wir?' }, { pic: 'teil.png' }] },
+    { shapes: [{ text: 'Vollständiges Bild – halbe Punkte' }, { pic: 'ganz.png' }] },
+    { shapes: [{ text: 'Antwort: Beispielstadt' }, { pic: 'ganz.png' }] },
+    { shapes: [{ text: 'Und hier?' }] }, { shapes: [{ text: 'Halbe Punkte: im Norden' }] },
+    { shapes: [{ text: 'F3' }] }, { shapes: [{ text: 'A3' }] },
+    { shapes: [{ text: 'F4' }] }, { shapes: [{ text: 'A4' }] }
+  ]);
+  const { games } = await parsePptx(deck, { DOMParser });
+  const [[a, b], [c]] = games[0].categories.map(x => x.clues);
+  assert.deepEqual([a.q, a.hint, a.a], ['Wo sind wir?', 'Vollständiges Bild – halbe Punkte', 'Beispielstadt']);
+  assert.ok(a.qImg && a.hintImg);
+  assert.deepEqual([b.hint, b.a], ['Halbe Punkte: im Norden', ''], 'no slide for the answer: it stays empty, so the editor shows it');
+  assert.deepEqual([c.a, 'hint' in c], ['A3', false]);
+  const clue = k => normalizeGame({ categories: [{ clues: [k] }] }).categories[0].clues[0];
+  assert.equal(clue({ q: 'q', hint: 'h' }).hint, 'h');
+  assert.ok(!('hint' in clue({ q: 'q', a: 'halbe Punkte' })), 'a saved board is not changed by itself');
+});
+
+test('choices that come in on click belong to the question; the answer slide marks the right one', async () => {
+  const tile = (value, link, x, y) => ({ text: String(value), link, x, y, w: 8, h: 3 });
+  const deck = pptx([
+    { shapes: [{ text: 'Eins', x: 1, y: 1, w: 8, h: 2 }, { text: 'Zwei', x: 11, y: 1, w: 8, h: 2 }, tile(100, 2, 1, 5), tile(200, 4, 1, 9), tile(100, 6, 11, 5), tile(200, 8, 11, 9)] },
+    { shapes: [{ text: 'Was ist erfunden?', y: 2 }, { text: 'A. eins', y: 6, animated: true }, { text: 'B. zwei', y: 9, animated: true }] },
+    { shapes: [{ text: 'Was ist erfunden?', y: 2 }, { text: 'A. eins', y: 6 }, { text: 'B. zwei', y: 9, color: 'FFFF00' }] },
+    { shapes: [{ text: 'Welche Farben?' }, { pic: 'a.png' }] }, { shapes: [{ text: 'Welche Farben?' }, { pic: 'b.png' }] },
+    { shapes: [{ text: 'F3' }] }, { shapes: [{ text: 'A3' }] },
+    { shapes: [{ text: 'F4' }] }, { shapes: [{ text: 'A4' }] }
+  ]);
+  const { games } = await parsePptx(deck, { DOMParser });
+  const [[a, b]] = games[0].categories.map(x => x.clues);
+  assert.deepEqual([a.q, a.a], ['Was ist erfunden?\nA. eins\nB. zwei', 'B. zwei']);
+  assert.equal(b.a, '', 'only the picture is new');
+  assert.ok(b.aImg);
+});
+
+test('points split by character: the rules slide says so, each one counts once', async () => {
+  const tile = (value, link, x, y) => ({ text: String(value), link, x, y, w: 8, h: 3 });
+  const deck = pptx([
+    { shapes: [{ text: 'Fusion', x: 1, y: 1, w: 8, h: 2 }, { text: 'Zwei', x: 11, y: 1, w: 8, h: 2 }, tile(100, 3, 1, 5), tile(200, 5, 1, 9), tile(100, 7, 11, 5), tile(200, 9, 11, 9)] },
+    { shapes: [{ text: 'Fusion - TUTORIAL' }, { text: 'Punkte sind Anteilig pro Charakter' }] },
+    { shapes: [{ pic: 'f1.png' }] }, { shapes: [{ text: 'A\n(Eins)', y: 2 }, { text: 'B', y: 5 }, { pic: 'a.png' }, { pic: 'b.png' }] },
+    { shapes: [{ pic: 'f2.png' }] }, { shapes: [{ text: 'C' }, { pic: 'c.png' }] },
+    { shapes: [{ text: 'F3' }] }, { shapes: [{ text: 'A3' }, { pic: 'd.png' }, { pic: 'e.png' }] },
+    { shapes: [{ text: 'F4' }] }, { shapes: [{ text: 'A4' }] }
+  ]);
+  const { games } = await parsePptx(deck, { DOMParser });
+  const clean = parts => normalizeGame({ categories: [{ clues: [{ parts }] }] }).categories[0].clues[0].parts;
+  assert.deepEqual(games[0].categories.map(c => c.clues.map(k => clean(k.parts))), [[['A (Eins)', 'B'], undefined], [undefined, undefined]]);
+  assert.deepEqual([clean(2), clean(1), clean('x'), clean(['nur einer', ' '])], [['Charakter 1', 'Charakter 2'], undefined, undefined, undefined]);
+  assert.equal(clean(99).length, 20);
+  const s = newPlay(newGame(), ['A', 'B']);
+  markPart(s, '0:0', 0, 0, 50); markPart(s, '0:0', 1, 1, 25, true); award(s, '0:0', 1, -50, -1);
+  assert.deepEqual([partsFound(s, '0:0'), partOwner(s, '0:0', 0), partOwner(s, '0:0', 1), s.players[1].score], [2, 0, 1, -25]);
+  markPart(s, '0:0', 0, 1, 50);
+  assert.deepEqual([partOwner(s, '0:0', 0), s.players[0].score, partsFound(s, '0:0')], [null, 0, 1], 'ticked again: taken back, never counted twice');
+});
+
+test('Daily Doubles by chance: fair fields only, one per category while there are enough', () => {
+  const k = (more = {}) => ({ value: 100, q: 'q', a: 'a', dd: true, ...more });
+  const g = { categories: [{ clues: [k(), k(), k()] }, { clues: [k(), k({ q: '' }), k({ parts: ['A', 'B'] })] }, { clues: [k(), k(), k({ guess: true })] }] };
+  for (let i = 0; i < 50; i++) {
+    const two = randomDoubles(g, 2).sort();
+    assert.ok(/^0-[12]$/.test(two[0]) && two[1] === '2-1', two.join(' '));
+  }
+  assert.equal(randomDoubles(g, 9).length, 3, 'no more than there are');
+  assert.deepEqual(withDoubles(g, ['2-1']).categories.map(c => c.clues.map(x => x.dd)), [[false, false, false], [false, false, false], [false, true, false]]);
+});
+
+test('a category keeps its background picture, and only a real one', () => {
+  const bg = 'data:image/png;base64,AA';
+  const g = normalizeGame({ categories: [{ name: 'A', bg, clues: [{}] }, { name: 'B', bg: 'javascript:1', clues: [{}] }] });
+  assert.deepEqual(g.categories.map(c => c.bg), [bg, undefined]);
+  assert.equal(withDoubles(g, []).categories[0].bg, bg);
+});
+
+test('a fake-out and the large picture are kept, and only when set', () => {
+  const g = normalizeGame({ categories: [{ name: 'A', clues: [{ fake: 'Who?', big: true }, {}] }] });
+  const [one, two] = g.categories[0].clues;
+  assert.deepEqual([one.fake, one.fakeImg, one.big], ['Who?', '', true]);
+  assert.ok(!('fake' in two) && !('big' in two));
+});
+
+test('teams: the points are the team\'s, sabotage and small titles go by person, the names stand on the certificate', () => {
+  const s = newPlay({ id: 'g', categories: [] }, [{ name: 'Rot', members: ['Marvin', 'Terra'] }, { name: 'Blau', members: ['Belly'] }]);
+  assert.deepEqual(everyone(s), [{ name: 'Marvin', i: 0 }, { name: 'Terra', i: 0 }, { name: 'Belly', i: 1 }]);
+  assert.ok(isOf(s.players[0], 'terra') && !isOf(s.players[0], 'Rot') && !isOf(s.players[0], undefined));
+  mark(s, '0-0', 0, 1, 300);
+  assert.deepEqual(saboteurs(s), ['Blau']);
+  mark(s, '0-1', 1, 1, 500);
+  assert.deepEqual(saboteurs(s), [], 'nobody would be left in the other team');
+  s.votes = { Terra: 2 };
+  assert.deepEqual(credits(s).find(c => c.title === 'Lustigste Antworten').who, 'Terra');
+  assert.equal(victory({ title: 'T' }, s).person, 'Blau (Belly)');
+  assert.deepEqual(newPlay({ id: 'g' }, ['A']).players, [{ name: 'A', score: 0 }]);
+});
+
+test('the studio: who had a field right, and the last one who was right picks the next', () => {
+  const s = newPlay({ id: 'g', categories: [] }, ['A', 'B', 'C']);
+  assert.equal(chooser(s), null);
+  mark(s, '0-0', 1, 1, 100);
+  mark(s, '0-1', 0, -1, 200);
+  assert.deepEqual([solvers(s, '0-0'), solvers(s, '0-1'), chooser(s)], [[1], [], 1], 'a wrong answer changes nothing');
+  mark(s, '0-1h', 2, 1, 100);
+  authorBonus(s, '0-1', 0, 100, true);
+  assert.deepEqual([solvers(s, '0-1'), chooser(s)], [[2], 2], 'also after the hint; the half points for the question do not count');
+  award(s, 'manual', 0, 100, 1);
+  mark(s, 'final', 0, 1, 100);
+  assert.equal(chooser(s), 2);
+});
+
+test('written categories: the text of a question comes apart into the lines of its document, and nothing of it gets lost', async () => {
+  // the module only looks for its page's elements when it draws
+  Object.assign(globalThis, {
+    document: { addEventListener() {}, getElementById: () => null, querySelectorAll: () => [] },
+    addEventListener() {},
+    ResizeObserver: class {}
+  });
+  const { docParts, docLook } = await import('../jeopardy-view.mjs');
+  assert.deepEqual(['Aus dem Gruppenchat', 'Bemerkungen im Zeugnis', 'Stellenanzeigen', 'Der Postillon', 'Etwas Neues'].map(docLook), ['chat', 'form', 'ad', 'news', 'note']);
+  assert.deepEqual(docParts('Zwei lesen vor:\nER (leise): Hallo: du.\nSIE: Ja.', 'script'), { lead: 'Zwei lesen vor:', stars: '',
+    lines: [{ who: 'ER', how: 'leise', text: 'Hallo: du.' }, { who: 'SIE', how: '', text: 'Ja.' }] });
+  assert.deepEqual(docParts('★☆☆☆☆ „Naja.“', 'review'), { lead: '', stars: '★☆☆☆☆', lines: [{ text: '„Naja.“' }] });
+  assert.deepEqual(docParts('„Hilfe: was tun?“\nHilfreichste Antwort: „Nichts.“', 'forum').lines, [{ text: '„Hilfe: was tun?“' }, { who: 'Hilfreichste Antwort', how: '', text: '„Nichts.“' }]);
+  assert.deepEqual(docParts('Betreff: Ausflug', 'letter').lines, [{ text: 'Betreff: Ausflug' }], 'only chats, scripts and forums have speakers');
+});
+
+test('explanations for the answer: also in boards of one\'s own and in the final, empty rows left out, quotation marks only once', () => {
+  assert.deepEqual(whyOf({ why: [['„mit Hut“', ' Der Hut. '], ['', ''], ['', 'Ohne Stelle.'], ['sagt „ja“', ''], 'x'] }),
+    { why: [['mit Hut', 'Der Hut.'], ['', 'Ohne Stelle.'], ['sagt „ja“', '']] });
+  assert.deepEqual([whyOf({ why: [['', ' ']] }), whyOf({ why: 'x' }), whyOf(null)], [{}, {}, {}]);
+  const g = normalizeGame({ categories: [{ name: 'A', clues: [{ q: 'Q', a: 'A', why: [['Q', 'weil']] }, { q: 'P', a: 'B', why: [] }] }], final: { q: 'F', why: [['F', 'darum']] } });
+  assert.deepEqual([g.categories[0].clues.map(k => k.why), g.final.why], [[[['Q', 'weil']], undefined], [['F', 'darum']]]);
 });

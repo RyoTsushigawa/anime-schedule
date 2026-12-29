@@ -7,7 +7,7 @@ run-name: ${{ github.event_name == 'push' && 'Aktualisierung' || (inputs.dry_run
 
 on:
   # GitHub's own timer starts runs hours late or not at all, so the Cloudflare helper starts this
-  # every day at 08:50 German time (its cron trigger, see README "Daily Discord post"); the script waits for 09:00.
+  # every day at 08:50 German time (its cron trigger, see docs/SETUP.md "Täglich auf Discord"); the script waits for 09:00.
   # At any other time the helper's timer sends "dry_run": the message only goes to this run's log (a rehearsal).
   # The rehearsal comes as its own event, discord-daily-rehearsal, which only this workflow listens to, so the
   # other morning jobs aren't started just to skip (7 empty runs a day). It still carries dry_run.
@@ -50,10 +50,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4.4.0, pinned: a moved tag can't change what runs
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, pinned: a moved tag can't change what runs
         with:
           ref: main   # the newest plan, also when this run waited behind another one
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v4.4.0, pinned
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0, pinned
         with:
           node-version: 22
       - name: Install the headless browser
@@ -70,8 +70,7 @@ jobs:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_SCHEDULE }}
           WAIT_FOR_NINE: ${{ github.event_name == 'repository_dispatch' }}
           DISCORD_WEBHOOK_LOGS: ${{ secrets.DISCORD_WEBHOOK_LOGS }}
-          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}   # optional: pins the post (see tools/discord-daily.mjs)
-          GITHUB_TOKEN: ${{ github.token }}   # reads whether the bot host fetched the current bot release ("Heute raus" button)
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}   # optional: posts as the bot with the "Heute raus" buttons and pins the post (see tools/discord-daily.mjs)
         run: node tools/discord-daily.mjs ${{ (inputs.dry_run || github.event.client_payload.dry_run) && !inputs.test_edit && '--dry-run' || '' }} ${{ (github.event_name == 'push' || inputs.update_only) && '--update' || '' }} ${{ inputs.test_edit && '--test-edit' || '' }}
       - name: Remember today's post
         if: ${{ !inputs.test_warning && !inputs.test_edit }}
@@ -80,7 +79,6 @@ jobs:
         run: |
           git add daily-post.json week-post.json 2>/dev/null || git add daily-post.json 2>/dev/null || exit 0
           git diff --cached --quiet && exit 0
-          week=$(git diff --cached --name-only -- week-post.json)
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
           git commit -qm "Today's Discord post"
@@ -90,10 +88,10 @@ jobs:
             [ $attempt = 3 ] && exit 1
             sleep $((attempt * 10))
           done
-          # the bot's weekday commands read week-post.json when told, instead of every 10 minutes
-          if [ -n "$week" ] && [ -n "$HOOK" ]; then
+          # the bot reads both files when told, else only hourly: its status and /heute need the new daily-post.json
+          if [ -n "$HOOK" ]; then
             curl -sS --fail --max-time 20 -o /dev/null -H 'Content-Type: application/json' \
-              -d "{\"content\":\"week ${GITHUB_SHA::7}\",\"allowed_mentions\":{\"parse\":[]}}" "$HOOK" \
+              -d "{\"content\":\"post ${GITHUB_SHA::7}\",\"allowed_mentions\":{\"parse\":[]}}" "$HOOK" \
               || echo "::warning::The bot signal could not be sent; the bot still checks hourly."
           fi
       # A run that broke (site not reachable, Discord refused) says so in the logs channel and pings the owner.

@@ -1,7 +1,8 @@
 // Wartung › Zustand: whether the data, the background jobs (GitHub Actions) and the Cloudflare helpers are fine,
 // judged by health-core.js. Everyone sees it; restarting a job needs the editor key (like Discord-Zustellung).
-// The Plan checks quietly in the background at most every 3 hours; a problem shows as ⚠ next to Wartung in Mehr
-// (and, for editors who can fix it, as a dot on the Mehr button). No pop-ups. Only reads, except the restart.
+// On top only what someone has to do, then what comes by itself; every single check is under "Alles ansehen".
+// The Plan checks quietly in the background at most every 3 hours; a problem shows as a dot on the Mehr
+// button and next to Wartung in its menu. No pop-ups. Only reads, except the restart.
 const SITE_HEALTH_KEY = 'health.v1',
   SITE_HEALTH_EVERY = 3 * 3600000;
 let siteHealth = (() => {
@@ -13,20 +14,17 @@ let siteHealth = (() => {
   }
 })();
 let siteHealthBusy = null;
-const siteHealthHeaders = () => ({
-  Accept: 'application/vnd.github+json',
-  ...(movesKey && { Authorization: `Bearer ${movesKey}` })
-});
+// the owner asks GitHub through the delays helper (its key, 5,000 calls an hour); a visitor directly (60 an hour)
+const siteGithub = (url, init = {}) =>
+  ownerHere()
+    ? githubCall(url, init)
+    : fetch(url, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
 const siteHealthTimeout = (promise, ms = 10000) =>
   Promise.race([promise, new Promise((_, no) => setTimeout(() => no(new Error('Zeitüberschreitung')), ms))]);
 async function siteJobRuns(file) {
   const res = await siteHealthTimeout(
-    fetch(
-      `${REPO_API}/actions/workflows/${file}/runs?branch=main&per_page=8&exclude_pull_requests=true&_=${Date.now()}`,
-      {
-        headers: siteHealthHeaders(),
-        cache: 'no-store'
-      }
+    siteGithub(
+      `${REPO_API}/actions/workflows/${file}/runs?branch=main&per_page=8&exclude_pull_requests=true&_=${Date.now()}`
     )
   );
   if (!res.ok)
@@ -59,12 +57,16 @@ async function probe(url, options = {}, judge = res => res.ok) {
 }
 // "reach": any answer counts (those helpers have no status address; no-cors only says whether they answer)
 // the votes helper's /health also carries the PC run's last report (HealthCore.pcRunState)
-let votesPcRun = null;
+let votesPcRun = null,
+  votesLedgerCheck = null;
 const probeHelper = helper =>
   helper.how === 'health'
     ? probe(helper.url, {}, async res => {
         const body = await res.json().catch(() => ({}));
-        if (helper.id === 'helper:votes') votesPcRun = body.pcRun || null;
+        if (helper.id === 'helper:votes') {
+          votesPcRun = body.pcRun || null;
+          votesLedgerCheck = body.ledgerCheck || null;
+        }
         return res.ok && body.ok;
       })
     : probe(helper.url, { mode: 'no-cors' }, () => true);
@@ -147,8 +149,7 @@ async function sheetPlanTab(seasonName) {
     season
   ];
   const wanted = new RegExp(`^(guckplan|aniplan)\\s+(${words})\\s+${year}$`, 'i');
-  const html = await sheetIndex();
-  return [...html.matchAll(/\{name: "([^"]+)", pageUrl: /g)].map(m => m[1].trim()).find(n => wanted.test(n)) || '';
+  return [...(await sheetTabs()).all.keys()].find(n => wanted.test(n)) || '';
 }
 async function checkSiteHealth() {
   if (siteHealthBusy) return siteHealthBusy;
@@ -185,7 +186,10 @@ async function checkSiteHealth() {
       ),
       Promise.all(HealthCore.HELPERS.map(siteHelperResult)),
       getJson(`chronicle/${HealthCore.nextSeasonKey(now)}.json?_=${Math.floor(now / 600000)}`, { cache: 'no-cache' }),
-      getJson(`${REPO_API}/releases/tags/bot-latest`, { headers: siteHealthHeaders(), cache: 'no-store' }),
+      getJson(`${REPO_API}/releases/tags/bot-latest`, {
+        headers: { Accept: 'application/vnd.github+json' },
+        cache: 'no-store'
+      }),
       getJson(`trailer-watch.json?_=${Math.floor(now / 600000)}`, { cache: 'no-cache' })
     ]);
     const byFile = new Map(files);
@@ -216,12 +220,11 @@ async function checkSiteHealth() {
         HealthCore.pcRunState(votesPcRun, byFile.get('streams-de.json')?.generated, now),
         ...jobs,
         ...helpers,
+        HealthCore.ledgerCheckState(votesLedgerCheck, now),
         HealthCore.botState(release, now)
       ]
     };
-    try {
-      localStorage.setItem(SITE_HEALTH_KEY, JSON.stringify(siteHealth));
-    } catch {}
+    stash.set(SITE_HEALTH_KEY, JSON.stringify(siteHealth));
     updateMaintenanceAlert();
     return siteHealth;
   })().finally(() => {
@@ -239,8 +242,22 @@ function currentMaintenanceSig() {
   if (delivery) ids.push('delivery:warn');
   return ids.join('|');
 }
+// Discord-Zustellung and Link-Meldungen are under "Selten gebraucht" and come up while something is open there
+function placeMaintenanceTools() {
+  const reports = typeof repairReports !== 'undefined' ? repairReports.length : 0;
+  const place = (id, open) => {
+    const list = $(open ? 'maintenanceMain' : 'maintenanceRare');
+    if ($(id).parentElement !== list) list.append($(id));
+  };
+  place('deliveryButton', typeof deliveries !== 'undefined' && !!deliveries?.attention);
+  place('repairButton', reports > 0);
+  $('repairHint').textContent = reports
+    ? reports + (reports === 1 ? ' Meldung offen' : ' Meldungen offen')
+    : 'Gemeldete Links prüfen';
+}
 // the ⚠ next to Wartung (also for a missed Discord post), and a dot on Mehr for editors, who can fix it
 function updateMaintenanceAlert() {
+  placeMaintenanceTools();
   const items = [...(siteHealth?.items || []), ...siteSessionItems()];
   const problem = items.some(i => i.level !== 'ok');
   const delivery = typeof deliveries !== 'undefined' && deliveries?.attention && !$('deliveryButton').hidden;
@@ -250,7 +267,9 @@ function updateMaintenanceAlert() {
   $('miscButton').closest('.misc-tools')?.classList.toggle('alerts-cleared', cleared);
   $('miscButton').classList.toggle(
     'has-alert',
-    !cleared && !!movesKey && (items.some(i => i.level === 'error' || (i.level === 'warn' && i.restart)) || !!delivery)
+    !cleared &&
+      !!ownerHere() &&
+      (items.some(i => i.level === 'error' || (i.level === 'warn' && i.restart)) || !!delivery)
   );
   if (typeof syncMiscNotifications === 'function') syncMiscNotifications();
 }
@@ -267,31 +286,41 @@ const SITE_HEALTH_GROUPS = [
   ['jobs', 'Hintergrund-Jobs (GitHub)'],
   ['helpers', 'Helfer (Cloudflare)']
 ];
-function siteHealthRow(i) {
-  const icon = i.level === 'error' ? '✕' : i.level === 'warn' ? '⚠' : i.pending ? '○' : '✓';
-  const actions = [
+function healthActions(i) {
+  const list = [
     i.level !== 'ok' && (i.test || i.group === 'helpers' || i.group === 'jobs' || i.group === 'data')
-      ? `<button type="button" class="pill" data-health-test="${esc(i.id)}">${i.group === 'jobs' || i.group === 'data' ? 'Erneut prüfen' : 'Verbindung testen'}</button>`
+      ? `<button type="button" class="pill" data-health-test="${esc(i.id)}">${i.group === 'jobs' || i.group === 'data' ? 'Nochmal prüfen' : 'Verbindung testen'}</button>`
       : '',
-    i.reload ? `<button type="button" class="pill" data-health-reload="${esc(i.id)}">Neu laden</button>` : '',
-    i.restart && movesKey
-      ? `<button type="button" class="pill primary" data-health-restart="${esc(i.id)}">Nochmal starten</button>`
+    i.reload ? html`<button type="button" class="pill" data-health-reload="${i.id}">Neu laden</button>` : '',
+    i.restart && ownerHere()
+      ? html`<button type="button" class="pill primary" data-health-restart="${i.id}">Nochmal starten</button>`
       : '',
-    i.takeover && movesKey
-      ? `<button type="button" class="pill primary" data-health-takeover="${esc(i.id)}">Jetzt übernehmen</button>`
+    i.takeover && ownerHere()
+      ? html`<button type="button" class="pill primary" data-health-takeover="${i.id}">Jetzt übernehmen</button>`
       : '',
-    i.url && i.level !== 'ok' ? `<a href="${safeUrl(i.url)}" target="_blank" rel="noopener">Protokoll</a>` : ''
+    i.url && (i.level !== 'ok' || i.wait)
+      ? `<a href="${safeUrl(i.url)}" target="_blank" rel="noopener">Protokoll</a>`
+      : ''
   ]
     .filter(Boolean)
     .join('');
+  return list ? `<span class="health-actions">${list}</span>` : '';
+}
+// what needs someone: what it is, what it means, the one step, its buttons
+const siteHealthTodo = i =>
+  `<li class="health-todo"><b>${esc(i.title || i.name + ': ' + i.text)}</b>` +
+  (i.why || i.what ? `<span>${esc(i.why || 'Betrifft: ' + i.what)}</span>` : '') +
+  (i.fix ? `<span>${esc(i.fix)}</span>` : '') +
+  (i.restart && !ownerHere() ? '<span>Neu starten kann nur Ryo.</span>' : '') +
+  (i.takeover && !ownerHere() ? '<span>Sofort übernehmen kann nur Ryo.</span>' : '') +
+  healthActions(i) +
+  '</li>';
+// one line of "Alles ansehen"; what needs someone has its buttons above already
+function siteHealthRow(i) {
+  const icon = i.level === 'error' ? '✕' : i.level === 'warn' ? '⚠' : i.pending ? '○' : '✓';
   return (
     `<li class="health-item is-${i.level}"><span class="health-icon" aria-hidden="true">${icon}</span><span class="health-text"><b>${esc(i.name)}</b>` +
-    `<span>${esc(i.text)}</span>${i.level !== 'ok' && (i.why || i.what) ? `<small>${esc(i.why || 'Betrifft: ' + i.what)}</small>` : ''}` +
-    `${i.level !== 'ok' && i.fix ? `<small>So behebst du es: ${esc(i.fix)}</small>` : ''}` +
-    `${i.restart && !movesKey && i.level !== 'ok' ? '<small>Neu starten kann, wer den Bearbeitungszugang hat.</small>' : ''}` +
-    `${i.takeover && !movesKey ? '<small>Sofort übernehmen kann, wer den Bearbeitungszugang hat.</small>' : ''}</span>` +
-    (actions ? `<span class="health-actions">${actions}</span>` : '') +
-    '</li>'
+    `<span>${esc(i.text)}</span></span>${i.level === 'ok' ? healthActions(i) : ''}</li>`
   );
 }
 function drawSiteHealth(note = '') {
@@ -306,28 +335,34 @@ function drawSiteHealth(note = '') {
       }).filter(Boolean)
     : [];
   const rest = items.filter(i => !steps.some(s => s.id === i.id));
-  const bad = rest.filter(i => i.level !== 'ok'),
-    good = rest.filter(i => i.level === 'ok');
+  const bad = items.filter(i => i.level !== 'ok'),
+    waits = items.filter(i => i.wait);
   const done = steps.filter(i => i.level === 'ok' && !i.pending).length;
   const overall = HealthCore.worst(items);
+  // "für dich" only for the owner: the others can't fix most of it
+  const summary = HealthCore.summary(items).replace('für dich', ownerHere() ? 'für dich' : 'offen');
+  const open = !!box.querySelector('.health-more')?.open;
   box.className = 'health-status is-' + overall;
   box.innerHTML =
-    `<div class="health-head"><b>${overall === 'ok' ? '✓' : '⚠'} ${esc(siteHealth ? HealthCore.summary(items) : 'Noch nicht geprüft')}</b>` +
+    `<div class="health-head"><b>${overall === 'ok' ? '✓' : '⚠'} ${esc(siteHealth ? summary : 'Noch nicht geprüft')}</b>` +
     `<small>${siteHealth ? 'geprüft ' + esc(HealthCore.ago(siteHealth.at)) : ''}</small><button type="button" class="pill" id="healthRecheck">Neu prüfen</button></div>` +
-    (note ? `<p class="health-note" role="status">${esc(note)}</p>` : '') +
+    (note ? html`<p class="health-note" role="status">${note}</p>` : '') +
+    (bad.length ? `<ul class="health-list">${bad.map(siteHealthTodo).join('')}</ul>` : '') +
+    waits
+      .map(
+        i => `<p class="health-wait"><span aria-hidden="true">○</span><span>Kommt von selbst: ${esc(i.wait)}</span></p>`
+      )
+      .join('') +
+    `<details class="health-more"${open ? ' open' : ''}><summary>Alles ansehen</summary>` +
     (steps.length
       ? `<h4 class="health-season">Season-Start ${esc(season.name)} <small>· ${done} von ${steps.length} erledigt · Start im ${season.month}</small></h4>` +
         `<ul class="health-list">${steps.map(siteHealthRow).join('')}</ul>`
       : '') +
-    (bad.length ? `<ul class="health-list">${bad.map(siteHealthRow).join('')}</ul>` : '') +
-    (good.length
-      ? `<details class="health-more"><summary>${good.length} ${good.length === 1 ? 'Punkt' : 'Punkte'} in Ordnung</summary>` +
-        SITE_HEALTH_GROUPS.map(([g, title]) => {
-          const list = good.filter(i => i.group === g);
-          return list.length ? `<h4>${title}</h4><ul class="health-list">${list.map(siteHealthRow).join('')}</ul>` : '';
-        }).join('') +
-        '</details>'
-      : '');
+    SITE_HEALTH_GROUPS.map(([g, title]) => {
+      const list = rest.filter(i => i.group === g);
+      return list.length ? `<h4>${title}</h4><ul class="health-list">${list.map(siteHealthRow).join('')}</ul>` : '';
+    }).join('') +
+    '</details>';
 }
 async function recheckSiteHealth(note = '') {
   $('healthStatus').classList.add('is-busy');
@@ -343,7 +378,7 @@ async function recheckSiteHealth(note = '') {
 // one restart, like the daily post's retry: look again first, so two people can't start it twice
 async function restartSiteJob(id, button) {
   const job = HealthCore.JOBS.find(j => 'job:' + j.file === id);
-  if (!job || !movesKey) return;
+  if (!job || !ownerHere()) return;
   button.disabled = true;
   try {
     const runs = await siteJobRuns(job.file);
@@ -357,13 +392,9 @@ async function restartSiteJob(id, button) {
     }
     const res =
       state.restart.kind === 'rerun'
-        ? await fetch(`${REPO_API}/actions/runs/${state.restart.run}/rerun`, {
+        ? await githubCall(`${REPO_API}/actions/runs/${state.restart.run}/rerun`, { method: 'POST' })
+        : await githubCall(`${REPO_API}/actions/workflows/${job.file}/dispatches`, {
             method: 'POST',
-            headers: siteHealthHeaders()
-          })
-        : await fetch(`${REPO_API}/actions/workflows/${job.file}/dispatches`, {
-            method: 'POST',
-            headers: { ...siteHealthHeaders(), 'Content-Type': 'application/json' },
             body: JSON.stringify({ ref: 'main' })
           });
     if (!res.ok) throw new Error(actionsError(res.status));
@@ -374,7 +405,7 @@ async function restartSiteJob(id, button) {
 }
 async function takeOverPlan(button) {
   const job = HealthCore.JOBS.find(j => j.file === 'morning.yml');
-  if (!job || !movesKey) return;
+  if (!job || !ownerHere()) return;
   button.disabled = true;
   try {
     const runs = await siteJobRuns(job.file);
@@ -387,9 +418,8 @@ async function takeOverPlan(button) {
       await recheckSiteHealth('Der Morgenlauf läuft schon oder wurde eben gestartet; danach „Neu prüfen“.');
       return;
     }
-    const res = await fetch(`${REPO_API}/actions/workflows/${job.file}/dispatches`, {
+    const res = await githubCall(`${REPO_API}/actions/workflows/${job.file}/dispatches`, {
       method: 'POST',
-      headers: { ...siteHealthHeaders(), 'Content-Type': 'application/json' },
       body: JSON.stringify({ ref: 'main' })
     });
     if (!res.ok) throw new Error(actionsError(res.status));
@@ -404,9 +434,7 @@ async function retestItem(id, button) {
   button.textContent = 'Prüfe …';
   const replace = item => {
     if (siteHealth) siteHealth.items = siteHealth.items.map(i => (i.id === id ? item : i));
-    try {
-      localStorage.setItem(SITE_HEALTH_KEY, JSON.stringify(siteHealth));
-    } catch {}
+    stash.set(SITE_HEALTH_KEY, JSON.stringify(siteHealth));
   };
   let note;
   try {
@@ -482,14 +510,20 @@ $('maintenanceDlg').addEventListener('click', e => {
 });
 $('maintenanceButton').addEventListener('click', () => {
   drawSiteHealth();
+  if (ownerHere()) loadRepairQueue();
   // older than 10 minutes: look again while the dialog is open
   if (!siteHealth || Date.now() - siteHealth.at > 10 * 60000) recheckSiteHealth();
 });
-// the quiet background check: only for editors (movesKey), so normal visitors don't fire 11 unauthenticated
+// the link in the logs channel's message (tools/health-check.mjs)
+if (location.hash === '#wartung') {
+  history.replaceState(null, '', location.pathname + location.search);
+  setTimeout(() => $('maintenanceButton').click());
+}
+// the quiet background check: only for the owner (ownerHere()), so normal visitors don't fire 11 unauthenticated
 // GitHub API requests per session; anyone opening Wartung › Zustand still checks on demand above.
 updateMaintenanceAlert();
 setTimeout(() => {
-  if (movesKey && (!siteHealth || Date.now() - siteHealth.at > SITE_HEALTH_EVERY)) checkSiteHealth().catch(() => {});
+  if (ownerHere() && (!siteHealth || Date.now() - siteHealth.at > SITE_HEALTH_EVERY)) checkSiteHealth().catch(() => {});
 }, 15000);
 // (and the marker follows what this browser ran into while loading)
 setInterval(() => {
@@ -497,7 +531,7 @@ setInterval(() => {
 }, 60000);
 setInterval(() => {
   if (
-    movesKey &&
+    ownerHere() &&
     document.visibilityState === 'visible' &&
     (!siteHealth || Date.now() - siteHealth.at > SITE_HEALTH_EVERY)
   )

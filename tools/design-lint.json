@@ -1,0 +1,112 @@
+{
+ "advent.css": {
+  "fontSize": 7,
+  "radius": 1,
+  "breakpoint": 0
+ },
+ "awards.css": {
+  "fontSize": 3,
+  "radius": 0,
+  "breakpoint": 0
+ },
+ "boerse.css": {
+  "fontSize": 3,
+  "radius": 0,
+  "breakpoint": 0
+ },
+ "cover-game.css": {
+  "fontSize": 3,
+  "radius": 0,
+  "breakpoint": 0
+ },
+ "game-rewards.css": {
+  "fontSize": 0,
+  "radius": 0,
+  "breakpoint": 0
+ },
+ "games.css": {
+  "fontSize": 1,
+  "radius": 0,
+  "breakpoint": 0
+ },
+ "jeopardy.css": {
+  "fontSize": 2,
+  "radius": 0,
+  "breakpoint": 0
+ },
+ "museum.css": {
+  "fontSize": 5,
+  "radius": 0,
+  "breakpoint": 0
+ },
+ "plan.css": {
+  "fontSize": 4,
+  "radius": 2,
+  "breakpoint": 0
+ },
+ "planner.css": {
+  "fontSize": 1,
+  "radius": 0,
+  "breakpoint": 0
+ },
+ "profil.css": {
+  "fontSize": 12,
+  "radius": 0,
+  "breakpoint": 0
+ },
+ "score-duel.css": {
+  "fontSize": 4,
+  "radius": 0,
+  "breakpoint": 0
+ },
+ "scout.css": {
+  "fontSize": 0,
+  "radius": 0,
+  "breakpoint": 0
+ },
+ "season-club.css": {
+  "fontSize": 4,
+  "radius": 1,
+  "breakpoint": 0
+ },
+ "season-preview.css": {
+  "fontSize": 1,
+  "radius": 0,
+  "breakpoint": 0
+ },
+ "style.css": {
+  "fontSize": 2,
+  "radius": 0,
+  "breakpoint": 0
+ },
+ "synopsis.css": {
+  "fontSize": 0,
+  "radius": 0,
+  "breakpoint": 0
+ },
+ "tierlist.css": {
+  "fontSize": 0,
+  "radius": 0,
+  "breakpoint": 0
+ },
+ "trivia.css": {
+  "fontSize": 0,
+  "radius": 0,
+  "breakpoint": 0
+ },
+ "troddl.css": {
+  "fontSize": 0,
+  "radius": 0,
+  "breakpoint": 0
+ },
+ "wordle-solver.css": {
+  "fontSize": 1,
+  "radius": 0,
+  "breakpoint": 0
+ },
+ "wrapped.css": {
+  "fontSize": 3,
+  "radius": 3,
+  "breakpoint": 0
+ }
+}

@@ -32,7 +32,7 @@ const SEASON_GERMAN = {
 };
 function tabSeason(tab) {
   const name = String(tab?.name || '')
-      .replace(/^Guckplan\s+/i, '')
+      .replace(/^(?:Guckplan|Aniplan)\s+/i, '')
       .trim(),
     m = name.match(/^(\S+)\s+(\d{4})\b/);
   return m && SEASON_GERMAN[m[1].toLowerCase()] ? SEASON_GERMAN[m[1].toLowerCase()] + ' ' + m[2] : name;
@@ -188,7 +188,7 @@ function invalidatePlanCache(gid = null) {
     quietCheckInFlight.clear();
     sheetIndexCache = null;
     try {
-      localStorage.removeItem('guckplanTabs:v1:' + SHEET_ID);
+      localStorage.removeItem('guckplanTabs:v2:' + SHEET_ID);
     } catch {}
     try {
       sessionStorage.removeItem('guckplanTabs:' + SHEET_ID);
@@ -215,14 +215,22 @@ function invalidatePlanCache(gid = null) {
 async function sheetTabs() {
   try {
     const html = await sheetIndex();
+    // Google writes umlauts in there as \u00fc ("Guckplan Fr\u00fchling 2027")
     const all = new Map(
-      [...html.matchAll(/\{name: "([^"]+)", pageUrl: "[^"]*gid=(\d+)/g)].map(([, name, gid]) => [name.trim(), gid])
+      [...html.matchAll(/\{name: "((?:[^"\\]|\\.)*)", pageUrl: "[^"]*gid=(\d+)/g)].map(([, name, gid]) => [
+        JSON.parse(`"${name}"`).trim(),
+        gid
+      ])
     );
     return { all, fromBackup: false };
   } catch (e) {
     const index = await sheetBackup().catch(() => null);
     if (!index?.tabs?.length) throw e;
-    return { all: new Map(index.tabs.map(t => [t.name.trim(), String(t.gid)])), fromBackup: true };
+    // like Google's list: without the hidden tabs
+    return {
+      all: new Map(index.tabs.filter(t => !t.hidden).map(t => [t.name.trim(), String(t.gid)])),
+      fromBackup: true
+    };
   }
 }
 // one tab as CSV, from the morning's copy when Google does not answer
@@ -237,8 +245,31 @@ async function sheetCsvOrBackup(gid) {
     return res.text();
   }
 }
+// every: the tabs to look for the season lists in, when it knows more than all
+function planTabsOf(all, every = all) {
+  const tabs = [];
+  for (const [name, gid] of all) {
+    // Winter 2026 was still called "Aniplan"
+    const m = name.match(/^(?:Guckplan|Aniplan(?=\s+Winter\s+2026$))\s+(\S+)\s+(\d{4})/i);
+    const month = m && SEASON_MONTH[m[1].toLowerCase()];
+    if (month === undefined || month === null) continue;
+    const list = name.replace(/^(?:Guckplan|Aniplan)\s+/i, ''),
+      catalogGid = all.get(list) || every.get(list);
+    tabs.push({ name, gid, start: new Date(Number(m[2]), month, 1).getTime(), ...(catalogGid && { catalogGid }) });
+  }
+  return tabs;
+}
+// all tabs in the morning's copy, the hidden ones too; null when it can't be read
+const savedTabs = () =>
+  sheetBackup().then(
+    index => new Map((index?.tabs || []).map(t => [t.name.trim(), String(t.gid)])),
+    () => null
+  );
+// Every season's Guckplan. Google's tab list leaves out tabs someone hid in the Sheet, usually once a season is over;
+// the morning's copy knows them and their content loads like any other tab's, so no old season has to stay visible.
+// A hidden one that hasn't started yet stays out.
 async function guckplanTabs(options = {}) {
-  const cacheKey = 'guckplanTabs:v1:' + SHEET_ID;
+  const cacheKey = 'guckplanTabs:v2:' + SHEET_ID;
   if (!options.fresh && !sheetIndexCache) {
     const saved = cacheRead(cacheKey);
     if (
@@ -252,17 +283,29 @@ async function guckplanTabs(options = {}) {
   }
   if (options.fresh) sheetIndexCache = null;
   const { all, fromBackup } = await sheetTabs();
-  const tabs = [];
-  for (const [name, gid] of all) {
-    const m = name.match(/^Guckplan\s+(\S+)\s+(\d{4})/i);
-    const month = m && SEASON_MONTH[m[1].toLowerCase()];
-    if (month === undefined || month === null) continue;
-    const catalogGid = all.get(name.replace(/^Guckplan\s+/i, ''));
-    tabs.push({ name, gid, start: new Date(Number(m[2]), month, 1).getTime(), ...(catalogGid && { catalogGid }) });
-  }
+  const saved = await savedTabs();
+  const tabs = planTabsOf(all, saved || all);
+  for (const t of planTabsOf(saved || new Map()))
+    if (t.start <= Date.now() && !tabs.some(o => o.start === t.start)) tabs.push(t);
   tabs.sort((a, b) => b.start - a.start);
-  if (tabs.length && !fromBackup) cacheWrite(cacheKey, { at: Date.now(), tabs });
+  if (tabs.length && !fromBackup && saved) cacheWrite(cacheKey, { at: Date.now(), tabs });
   return tabs;
+}
+// season picker options: the tabs, then "Jahr 2026" with its seasons in yearTabs
+function withYears(tabs, requestedSeason) {
+  const byYear = new Map();
+  for (const tab of tabs) {
+    const m = tab.name.match(/\b(20\d{2})\b/);
+    if (m) (byYear.get(m[1]) || (byYear.set(m[1], []), byYear.get(m[1]))).push(tab);
+  }
+  const out = [...tabs];
+  const years = [...byYear.entries()].sort((a, b) => Number(b[0]) - Number(a[0]));
+  for (const [year, list] of years) {
+    if (list.length >= 2 || requestedSeason === 'Jahr ' + year) {
+      out.push({ gid: 'year:' + year, name: 'Jahr ' + year, yearTabs: list });
+    }
+  }
+  return out;
 }
 // the copy of the Sheet the morning job saves (tools/sheet-backup.mjs): hidden rows 1-based, columns 1-based
 let sheetBackupIndex = null;
@@ -339,13 +382,28 @@ function pickSeason(select, now = Date.now()) {
     } catch {}
   });
 }
+// Covers from the site's own season lists (a weekly job), for when AniList doesn't answer: [{ id, names, cover }],
+// the cover as AniList's "medium" picture
+async function savedCovers() {
+  const lists = await fetch('seasons.json')
+    .then(r => (r.ok ? r.json() : {}))
+    .catch(() => ({}));
+  return Object.values(lists.seasons || {})
+    .flat()
+    .flatMap(e => {
+      const id = e.cover?.match(/^https:\/\/s4\.anilist\.co\/.*\/small\/[a-z]*(\d+)/)?.[1];
+      return id ? [{ id, names: [e.romaji, e.english].filter(Boolean), cover: e.cover }] : [];
+    });
+}
 function tabFor(tabs, date) {
   return tabs.find(t => t.start <= date) || tabs[tabs.length - 1] || FALLBACK_TAB;
 }
 function activeTabs(tabs, date) {
   const tab = tabFor(tabs, date);
   const i = tabs.indexOf(tab);
-  return i < 0 ? [tab] : [tab, tabs[i - 1], tabs[i + 1]].filter(Boolean);
+  // the season before counts for shows running on, until about two months after its end
+  const before = tabs[i + 1]?.start < date - 150 * 86400000 ? null : tabs[i + 1];
+  return i < 0 ? [tab] : [tab, tabs[i - 1], before].filter(Boolean);
 }
 async function cachedCatalog(tab, options = {}) {
   if (!tab?.catalogGid) return null;
@@ -570,6 +628,44 @@ const config = () =>
     .then(r => (r.ok ? r.json() : {}))
     .catch(() => ({}))
     .then(c => ({ ...c, previewVotesUrl: c.previewVotesUrl || VOTES_URL })));
+// Bearbeitungsrechte (v30): the Plan's owner. Changes to the site's files and GitHub runs go through the delays helper,
+// which holds the GitHub key and checks the account sign-in (Discord, AniList or MyAnimeList) on every call: no key in
+// a browser. githubCall(url, init) takes the GitHub address and fetch options as before and answers like GitHub.
+const PLAN_OWNER = 'Ryo';
+const GITHUB_REPO_API = 'https://api.github.com/repos/RyoTsushigawa/anime-schedule/';
+// a hint for showing the owner's tools (the helper decides)
+const ownerHere = () => {
+  try {
+    return Identity.myPeople().includes(PLAN_OWNER);
+  } catch {
+    return false;
+  }
+};
+async function githubCall(url, init = {}, who = PLAN_OWNER) {
+  const { delaysUrl } = await config();
+  if (!delaysUrl) throw new Error('der Speicher-Dienst ist nicht eingerichtet');
+  const accept = new Headers(init.headers || {}).get('Accept') || '';
+  return fetch(delaysUrl, {
+    method: 'POST',
+    headers: headersAs(who, { 'Content-Type': 'application/json' }),
+    cache: 'no-store',
+    body: JSON.stringify({
+      gh: {
+        method: init.method || 'GET',
+        path: String(url).replace(GITHUB_REPO_API, ''),
+        ...(init.body && { body: JSON.parse(init.body) }),
+        ...(accept.includes('raw') && { raw: true })
+      }
+    })
+  });
+}
+// a refusal from the helper in the page's words
+const githubRefused = (status, fallback) =>
+  status === 401
+    ? 'bitte mit Discord, AniList oder MyAnimeList anmelden'
+    : status === 403
+      ? 'das darf nur ' + PLAN_OWNER
+      : fallback || 'GitHub antwortet ' + status;
 async function hiddenRows(tab) {
   const { sheetsKey } = await config();
   if (!sheetsKey) throw new Error('kein Sheets-API-Schlüssel');
@@ -596,6 +692,8 @@ async function sheetRows(gid) {
 async function loadSheet(gid, hidden = null) {
   return sheetFromRows(await sheetRows(gid), hidden);
 }
+// The planner's word in "Slot" for a visible row outside the weekly plan (one viewer, one-off); treated like a hidden row
+const OFF_PLAN = /^(solo|special)$/i;
 function sheetFromRows(rows, hidden = null) {
   const headerIndex = rows.findIndex(r => r.some(c => c.trim() === 'Anime Titel'));
   const header = rows[headerIndex]?.map(c => c.trim()) || [];
@@ -609,13 +707,14 @@ function sheetFromRows(rows, hidden = null) {
   const shows = [];
   for (const [i, r] of rows.entries()) {
     if (i <= headerIndex) continue;
-    const romaji = (r[col('Anime Titel')] || '').trim();
+    const english = (r[col('Eng Anime Titel')] || '').trim();
+    const romaji = (r[col('Anime Titel')] || '').trim() || english; // Winter 2026 has rows with only the English title
     if (!romaji) break;
     const votes = {};
     for (const { name: p } of columns) votes[p] = (r[header.indexOf(p)] || '').trim().replace(/,$/, '');
     const show = {
       romaji,
-      english: (r[col('Eng Anime Titel')] || '').trim(),
+      english,
       wo: (r[col('Wo')] || '').trim().toUpperCase(),
       tag: (r[col('Tag')] || '').trim(),
       time: (r[col('Uhrzeit')] || '').trim(),
@@ -623,8 +722,9 @@ function sheetFromRows(rows, hidden = null) {
       start: (r[col('Startdatum')] || '').trim(),
       sort: (r[col('Sort')] || '').trim(),
       slot: (r[col('Slot')] || '').trim(),
-      hidden: !!hidden?.rows.has(i + 1)
+      hiddenInSheet: !!hidden?.rows.has(i + 1)
     };
+    show.hidden = show.hiddenInSheet || OFF_PLAN.test(show.slot);
     const twin = shows.findIndex(s => norm(s.romaji) === norm(romaji));
     if (twin < 0) shows.push(show);
     else if (shows[twin].hidden && !show.hidden) shows[twin] = show;
@@ -862,6 +962,7 @@ async function anilist(query, variables = {}, token, options = {}) {
         aniLimit.remaining < cost ? aniMinuteEnd() : 0
       );
       onAniListPause?.(waitUntil);
+      options.onPhase?.('limit');
       await new Promise(r => setTimeout(r, Math.max(50, waitUntil - Date.now())));
       if (waitUntil <= Date.now()) {
         // The server's remaining counter resets on a new rate-limit window.
@@ -872,6 +973,7 @@ async function anilist(query, variables = {}, token, options = {}) {
     aniLimit.sent.push({ at: Date.now(), cost });
     if (Number.isFinite(aniLimit.remaining)) aniLimit.remaining = Math.max(0, aniLimit.remaining - cost);
     aniLimit.count++;
+    options.onPhase?.('saving');
     let res = null;
     try {
       res = await fetch(API, {
@@ -913,6 +1015,7 @@ async function anilist(query, variables = {}, token, options = {}) {
     }
     const status = document.querySelector('#list .status');
     if (status) status.textContent = 'AniList ist beschäftigt, neuer Versuch…';
+    options.onPhase?.('retry');
     await new Promise(r => setTimeout(r, RETRY_WAITS[attempt]));
   }
 }
@@ -994,12 +1097,16 @@ const discordLogin = () => {
   }
 };
 const memberLogin = () => {
+  // an account nobody in "Wer ist wer" has goes along only when there is no other sign-in here
+  let unlisted = null;
   for (const key of ['anilistAccounts', 'malAccounts'])
     try {
-      const a = (JSON.parse(localStorage.getItem(key)) || []).find(
-        a => a?.token && a?.name && (!a.expires || a.expires > Date.now())
-      );
-      if (a) return { [a.provider === 'mal' ? 'X-MAL-Token' : 'X-AniList-Token']: a.token };
+      for (const a of JSON.parse(localStorage.getItem(key)) || []) {
+        if (!a?.token || !a.name || (a.expires && a.expires <= Date.now())) continue;
+        const login = { [a.provider === 'mal' ? 'X-MAL-Token' : 'X-AniList-Token']: a.token };
+        if (typeof Identity === 'undefined' || !Identity.unknown?.(a)) return login;
+        unlisted ||= login;
+      }
     } catch {}
   const discord = discordLogin();
   if (discord) return { 'X-Discord-Token': discord.token };
@@ -1007,20 +1114,48 @@ const memberLogin = () => {
     const key = Object.keys(localStorage).find(k => k.startsWith('personPin:') && localStorage.getItem(k));
     if (key) return { 'X-Person': key.slice(10), 'X-Person-Pin': localStorage.getItem(key) };
   } catch {}
-  return null;
+  return unlisted;
 };
 const memberHeaders = (own = {}) => {
   const code = savedGroupCode(),
     signed = ['X-AniList-Token', 'X-MAL-Token', 'X-Discord-Token', 'X-Person-Pin'].some(h => own[h]);
   return { ...(code && { 'X-Group-Code': code }), ...(!signed && memberLogin()), ...own };
 };
+// the same as one person: with several logins in this browser the first one may be someone else's
+const headersAs = (person, own = {}) =>
+  memberHeaders({ ...own, ...(typeof Identity !== 'undefined' && person && Identity.headers(person)) });
 // signed in, or (still) holding the group code: the helper will answer
 const isMember = () => !!(savedGroupCode() || memberLogin());
 // "19:30" in the browser's locale; one formatter for all (toLocaleTimeString builds a new one on every call)
 const clockHM = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+// C3: the shared date formats, one formatter each: "18. Dez." and the Berlin day as "2026-12-18"
+const GERMAN_DATE = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' });
+const germanDate = date => GERMAN_DATE.format(date);
+const BERLIN_DAY = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' });
+const berlinIso = (d = new Date()) => BERLIN_DAY.format(d);
 const esc = s =>
   String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// C12: html`<b>${name}</b>` escapes every value with esc(); an html`` result, or a list of them, goes in as it is
+const SAFE_HTML = Symbol('safe html');
+function html(strings, ...values) {
+  const part = v => (v?.[SAFE_HTML] ? String(v) : Array.isArray(v) ? v.map(part).join('') : esc(v));
+  return Object.assign(new String(strings.reduce((out, s, i) => out + part(values[i - 1]) + s)), { [SAFE_HTML]: true });
+}
 const safeUrl = u => esc(/^https:\/\/[^\s"'<>]+$/i.test(String(u || '')) ? u : '#');
+// S7: the season (quarter) a date falls in, Berlin time, e.g. "2026-4"; awards ballots and Jar seals note it here
+const seasonQuarter = (now = new Date()) => {
+  const [y, m] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: 'numeric' })
+    .format(now)
+    .split('-')
+    .map(Number);
+  return `${y}-${Math.ceil(m / 3)}`;
+};
+const markSeasonDone = what => stash.set(what + 'Done', seasonQuarter());
+// the Season Preview list of the season after `now`'s, e.g. "Winter 2027" during Herbst 2026 (Plan and Season Preview)
+const nextSeasonName = (now = new Date()) => {
+  const [y, q] = seasonQuarter(now).split('-').map(Number);
+  return ['Winter', 'Frühling', 'Sommer', 'Herbst'][q % 4] + ' ' + (q === 4 ? y + 1 : y);
+};
 function isSeasonFinalWeek(now = new Date()) {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: 'numeric', day: 'numeric' })
@@ -1117,3 +1252,316 @@ globalThis.document?.addEventListener?.(
   },
   true
 );
+// A yes/no question in the site's own dialog (light/dark, accent, main action first) instead of the browser's
+// confirm() (cancel false: a plain notice with one button, like alert()): resolves true when the main action is pressed, false for Abbrechen, Esc or a click beside it.
+function askConfirm(text, okLabel = 'OK', cancel = true) {
+  if (typeof document === 'undefined' || typeof HTMLDialogElement?.prototype.showModal !== 'function')
+    return Promise.resolve(confirm(text));
+  const dlg = document.createElement('dialog');
+  dlg.className = 'dlg ask-dlg';
+  dlg.innerHTML =
+    '<form method="dialog"><p class="ask-text"></p><div class="dlg-row dlg-foot"><button value="ok" class="pill primary"></button><button value="cancel" class="pill">Abbrechen</button></div></form>';
+  dlg.querySelector('.ask-text').textContent = text;
+  dlg.querySelector('[value=ok]').textContent = okLabel;
+  if (!cancel) dlg.querySelector('[value=cancel]').remove();
+  document.body.append(dlg);
+  return new Promise(resolve => {
+    dlg.addEventListener('click', e => e.target === dlg && dlg.close('cancel'));
+    dlg.addEventListener('close', () => (resolve(dlg.returnValue === 'ok'), dlg.remove()), { once: true });
+    dlg.returnValue = 'cancel';
+    dlg.showModal();
+    dlg.querySelector('[value=ok]').focus();
+  });
+}
+// C13: whether a key press goes into a text field (shortcuts then stay out of the way), the same test everywhere
+const TYPING_FIELDS = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]';
+const typingIn = e => !!e.target?.closest?.(TYPING_FIELDS);
+// C10: a call to the votes helper as the tool pages make it. A read gives up after 15 seconds; a write is left
+// alone (one that timed out may still have been saved). Signed out (401 "Nicht angemeldet"), signedOut() runs,
+// and a text it returns becomes the error. Returns the answer's JSON, else throws with the helper's own error.
+async function helperCall(base, path, body, headers = {}, signedOut) {
+  const res = await fetch(base + path, {
+    method: body ? 'POST' : 'GET',
+    cache: 'no-store',
+    ...(!body && { signal: AbortSignal.timeout(15000) }),
+    headers: memberHeaders({ ...headers, ...(body && { 'Content-Type': 'application/json' }) }),
+    ...(body && { body: JSON.stringify(body) })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && /Nicht angemeldet/.test(data.error || '') && signedOut) {
+    const text = signedOut();
+    if (typeof text === 'string') throw new Error(text);
+  }
+  if (!res.ok) throw new Error(data.error || 'Fehler ' + res.status);
+  return data;
+}
+// Q20/Q21: the person a tool page starts with: your sign-in first, else the person you use in the Plan
+// (a shared column like MaRyo stays out, it is two people)
+function ownPersonIn(people) {
+  const mine = typeof Identity !== 'undefined' ? Identity.myPeople() : [];
+  return [...mine, stash.get('ownPerson'), stash.get('soloPerson')].find(p => p && people.includes(p)) || '';
+}
+// Q42: a copy button says "Kopiert ✓" for a moment, the same on every page
+function flashCopied(button) {
+  if (!button) return;
+  clearTimeout(button.copiedTimer);
+  if (button.dataset.copyLabel === undefined) button.dataset.copyLabel = button.innerHTML;
+  button.textContent = 'Kopiert ✓';
+  button.copiedTimer = setTimeout(() => {
+    button.innerHTML = button.dataset.copyLabel;
+    delete button.dataset.copyLabel;
+  }, 1600);
+}
+// Ladeplatzhalter (18 Dec): while a part loads, its status box shows grey shapes of what comes instead of
+// "Lädt …". The words stay for screen readers; the next text the page writes into the box replaces both.
+const LOADING_SHAPES = {
+  boerse: '<span class="sk-tiles">' + '<i></i>'.repeat(3) + '</span>' + '<i class="sk-row"></i>'.repeat(5),
+  cards:
+    '<span class="sk-card"><b class="sk-cover"></b><span><b class="sk-t"></b><b></b><b class="sk-s"></b></span></span>'.repeat(
+      3
+    ),
+  tiles: '<span class="sk-grid">' + '<i></i>'.repeat(6) + '</span>',
+  quiz: '<i class="sk-q"></i>' + '<i class="sk-a"></i>'.repeat(4)
+};
+function showLoading(box, shape, text = 'Lädt …') {
+  if (box)
+    box.innerHTML = `<span class="sk-label">${esc(text)}</span><span class="sk" aria-hidden="true">${LOADING_SHAPES[shape]}</span>`;
+}
+// O1: a status box written into the page as data-loading="cards" shows the shapes from the start (common.js runs
+// before the page's own script, which then replaces them as usual)
+for (const box of globalThis.document?.querySelectorAll?.('[data-loading]') || [])
+  showLoading(box, box.dataset.loading, box.textContent.trim());
+// Q40: a part of a page that couldn't be reached tries once more by itself after a minute, and offers the button
+// at once ("Versuchs in einer Minute nochmal" becomes "Neuer Versuch in einer Minute")
+function retrySoon(box, load) {
+  if (!box || box.querySelector('.retry-soon')) return;
+  for (const node of box.childNodes)
+    if (node.nodeType === 3)
+      node.textContent = node.textContent.replace(
+        'Versuchs in einer Minute nochmal.',
+        'Neuer Versuch in einer Minute.'
+      );
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'pill retry-soon';
+  button.textContent = 'Nochmal versuchen';
+  const go = () => {
+    clearTimeout(timer);
+    button.onclick = null;
+    button.remove();
+    load();
+  };
+  const timer = setTimeout(go, 60000);
+  button.onclick = go;
+  box.append(' ', button);
+}
+// Q41: the last script errors of this browser (page, time, message), for "Fehlerbericht kopieren" in the Plan's help.
+// Long token-like strings and anything after token=, code= or key= are cut out before anything is kept.
+const ERROR_LOG = 'errorLog';
+const cleanError = text =>
+  String(text || '')
+    .replace(/((?:token|code|key|secret|pin)=)[^&\s]+/gi, '$1…')
+    .replace(/[A-Za-z0-9_\-.]{32,}/g, '…')
+    .slice(0, 300);
+function logError(message) {
+  try {
+    const list = JSON.parse(localStorage.getItem(ERROR_LOG) || '[]').slice(-19);
+    list.push({
+      at: new Date().toISOString(),
+      page: location.pathname.split('/').pop() || 'index.html',
+      message: cleanError(message)
+    });
+    localStorage.setItem(ERROR_LOG, JSON.stringify(list));
+  } catch {}
+}
+if (typeof addEventListener === 'function') {
+  addEventListener(
+    'error',
+    e => e.message && logError(`${e.message} (${(e.filename || '').split('/').pop()}:${e.lineno})`)
+  );
+  addEventListener('unhandledrejection', e => logError('Promise: ' + (e.reason?.message || e.reason)));
+}
+function errorReport() {
+  let list = [];
+  try {
+    list = JSON.parse(localStorage.getItem(ERROR_LOG) || '[]');
+  } catch {}
+  return [
+    `Fehlerbericht · ${new Date().toLocaleString('de-DE')} · ${navigator.userAgent}`,
+    ...(list.length ? list.map(x => `${x.at} ${x.page}: ${x.message}`) : ['Keine Fehler gespeichert.'])
+  ].join('\n');
+}
+// V67: the pages' CSP allows no inline styles, so markup carries its dynamic styles (a person's colour, a width) as
+// data-css="…" and this sets them through the style object, which the CSP permits. Runs for what the page
+// starts with and for everything added later, before the browser draws it.
+function applyCss(root) {
+  if (root.nodeType !== 1) return;
+  for (const el of [root, ...root.querySelectorAll('[data-css]')])
+    if (el.hasAttribute?.('data-css')) {
+      el.style.cssText = el.getAttribute('data-css');
+      el.removeAttribute('data-css');
+    }
+}
+if (typeof document !== 'undefined' && typeof MutationObserver === 'function') {
+  new MutationObserver(list => {
+    for (const m of list) {
+      if (m.type === 'attributes') applyCss(m.target);
+      else for (const node of m.addedNodes) applyCss(node);
+    }
+  }).observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['data-css']
+  });
+  if (document.documentElement) applyCss(document.documentElement);
+}
+// S4: on a phone, sharing opens the system's share sheet (Discord and the like); elsewhere it copies.
+// Returns 'shared', 'copied' or 'cancelled' (the sheet was closed without picking anything).
+async function shareOrCopy(text) {
+  if (navigator.share && matchMedia('(pointer: coarse)').matches)
+    try {
+      await navigator.share({ text });
+      return 'shared';
+    } catch (e) {
+      if (e?.name === 'AbortError') return 'cancelled';
+    }
+  await navigator.clipboard.writeText(text);
+  return 'copied';
+}
+const pictureFile = heading =>
+  heading
+    .replace(/[^\p{L}\p{N}\s.-]+/gu, '')
+    .trim()
+    .replace(/\s+/g, '-') + '.png';
+function savePicture(blob, heading) {
+  const a = Object.assign(document.createElement('a'), {
+    href: URL.createObjectURL(blob),
+    download: pictureFile(heading)
+  });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+// Puts a picture (a promise of a PNG blob) on the clipboard: 'copied'. Safari only allows it within the tap, so it
+// gets the promise; everything else gets the finished picture. Opera reports success but its clipboard stays empty
+// (25 December 2026, with either): there the picture is shown to copy with a right click, 'shown'.
+async function copyPicture(picture, heading) {
+  if (/\bOPR\//.test(navigator.userAgent)) {
+    showPicture(await picture, heading);
+    return 'shown';
+  }
+  const png = /^Apple/.test(navigator.vendor) ? picture : await picture;
+  await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+  return 'copied';
+}
+function showPicture(blob, heading) {
+  const src = URL.createObjectURL(blob);
+  const dlg = document.createElement('dialog');
+  dlg.className = 'dlg picture-dlg';
+  dlg.setAttribute('aria-labelledby', 'pictureTitle');
+  dlg.innerHTML = `<h2 id="pictureTitle">Bild für Discord</h2>
+    <p>Rechtsklick auf das Bild, „Bild kopieren“, dann in Discord mit Strg+V einfügen.</p>
+    <img src="${esc(src)}" alt="${esc(heading)}">
+    <div class="dlg-row dlg-foot"><button type="button" class="pill primary">Herunterladen</button><button type="button" class="pill" value="cancel">Schließen</button></div>`;
+  const [save, close] = dlg.querySelectorAll('button');
+  save.onclick = () => savePicture(blob, heading);
+  close.onclick = () => dlg.close();
+  dlg.onclose = () => {
+    URL.revokeObjectURL(src);
+    dlg.remove();
+  };
+  document.body.append(dlg);
+  dlg.showModal();
+}
+if (typeof document !== 'undefined' && typeof HTMLDialogElement === 'function') {
+  // S6: the back gesture (or button) closes the open dialog instead of leaving the page. Opening one adds a
+  // history entry; closing it any other way takes that entry back out, so back works as before afterwards.
+  const openDialogs = [];
+  let ownBack = 0;
+  addEventListener('popstate', () => {
+    if (ownBack) return void ownBack--;
+    const top = openDialogs.at(-1);
+    if (!top) return;
+    top.closedByBack = true;
+    top.close();
+  });
+  const showModal = HTMLDialogElement.prototype.showModal;
+  HTMLDialogElement.prototype.showModal = function () {
+    showModal.call(this);
+    if (!this.open || openDialogs.includes(this)) return;
+    openDialogs.push(this);
+    history.pushState({ ...history.state, dialog: openDialogs.length }, '');
+    this.addEventListener(
+      'close',
+      () => {
+        openDialogs.splice(openDialogs.indexOf(this), 1);
+        if (this.closedByBack) delete this.closedByBack;
+        else if (history.state?.dialog) {
+          ownBack++;
+          history.back();
+        }
+      },
+      { once: true }
+    );
+  };
+  // S17: "Zum Inhalt springen" as the first stop for the keyboard, visible only while it has focus
+  const addSkipLink = () => {
+    const main = document.querySelector('main');
+    if (!main || document.querySelector('.skip-link')) return;
+    if (!main.id) main.id = 'inhalt';
+    main.tabIndex = -1;
+    const link = Object.assign(document.createElement('a'), {
+      className: 'skip-link',
+      href: '#' + main.id,
+      textContent: 'Zum Inhalt springen'
+    });
+    link.addEventListener('click', e => {
+      e.preventDefault();
+      main.focus();
+    });
+    document.body.prepend(link);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addSkipLink);
+  else addSkipLink();
+}
+
+// H14: with a mouse, a button's title shows as a short hint in the page's style instead of the browser's late,
+// small box. The title moves to data-tip while shown (so the browser's own doesn't appear too) and comes back after.
+if (typeof document !== 'undefined' && globalThis.matchMedia?.('(hover: hover) and (pointer: fine)').matches) {
+  const tip = document.createElement('div');
+  tip.className = 'tip';
+  tip.setAttribute('role', 'tooltip');
+  let tipFor = null,
+    tipTimer = 0;
+  const hideTip = () => {
+    clearTimeout(tipTimer);
+    tip.remove();
+    if (tipFor) {
+      if (!tipFor.hasAttribute('title')) tipFor.title = tipFor.dataset.tip;
+      delete tipFor.dataset.tip;
+      tipFor = null;
+    }
+  };
+  document.addEventListener('mouseover', e => {
+    const el = e.target.closest?.('[title], [data-tip]');
+    if (el === tipFor) return;
+    hideTip();
+    if (!el?.title.trim() || el.matches('svg *, iframe, img')) return;
+    tipFor = el;
+    el.dataset.tip = el.title;
+    if (!el.hasAttribute('aria-label') && !el.textContent.trim()) el.setAttribute('aria-label', el.title);
+    el.removeAttribute('title');
+    tipTimer = setTimeout(() => {
+      if (tipFor !== el || !el.isConnected) return;
+      tip.textContent = el.dataset.tip;
+      (el.closest('dialog[open], [popover]') || document.body).append(tip);
+      const r = el.getBoundingClientRect(),
+        t = tip.getBoundingClientRect();
+      const below = r.bottom + 6 + t.height <= innerHeight;
+      tip.style.top = (below ? r.bottom + 6 : r.top - 6 - t.height) + 'px';
+      tip.style.left = Math.max(6, Math.min(innerWidth - t.width - 6, r.left + r.width / 2 - t.width / 2)) + 'px';
+    }, 350);
+  });
+  document.addEventListener('mouseout', e => tipFor && !tipFor.contains(e.relatedTarget) && hideTip());
+  for (const type of ['mousedown', 'keydown', 'scroll', 'blur']) addEventListener(type, hideTip, true);
+}

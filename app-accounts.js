@@ -9,9 +9,7 @@ try {
   );
   for (const key of Object.keys(localStorage))
     if (key.startsWith('list:') && !linked.has(key.slice(5))) {
-      try {
-        localStorage.removeItem(key);
-      } catch {}
+      stash.drop(key);
     }
 } catch {}
 
@@ -76,6 +74,7 @@ async function anilistList(user, fresh = false, publicOnly = false) {
   if (
     !fresh &&
     own &&
+    !saved?.outdated &&
     Array.isArray(saved?.entries) &&
     Number.isFinite(saved.time) &&
     Date.now() - saved.time >= 0 &&
@@ -86,11 +85,21 @@ async function anilistList(user, fresh = false, publicOnly = false) {
     return fixTitles(saved.entries);
   }
   try {
+    const readVersion = scoreVersion;
+    const loadedFor = auth;
     const data = await anilist(LIST_QUERY, { user }, own ? auth.token : undefined);
     if (!Array.isArray(data?.MediaListCollection?.lists))
       throw new Error('AniList-Liste nicht verfügbar (möglicherweise privat oder blockiert).');
     const entries = data.MediaListCollection.lists.flatMap(l => l.entries || []);
-    if (own) stash.set(key, JSON.stringify({ time: Date.now(), entries }));
+    if (own && auth === loadedFor) {
+      for (const entry of entries) {
+        const { id } = entry.media,
+          known = knownEntries.get(id);
+        entry.score = readScore(id, entry.score, readVersion);
+        if (known && freshWrite(id, readVersion)) entry.progress = known.progress;
+      }
+      stash.set(key, JSON.stringify({ time: Date.now(), entries }));
+    }
     setNote(key, null);
     listLoadedAt.set(user.toLowerCase(), Date.now());
     return entries;
@@ -154,13 +163,13 @@ $('refreshCatchup').onclick = async () => {
     button.disabled = false;
     button.removeAttribute('aria-busy');
     button.innerHTML =
-      '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><use href="icons.svg#refresh"/></svg>';
   }
 };
-async function anilistAsMe(query, variables = {}, account = auth) {
+async function anilistAsMe(query, variables = {}, account = auth, options = {}) {
   if (!account || account.provider === 'mal') throw new Error('Dafür brauchst du ein AniList-Konto.');
   try {
-    return await anilist(query, variables, account.token);
+    return await anilist(query, variables, account.token, options);
   } catch (e) {
     if (e.status === 401 && auth === account) disconnect();
     throw e;
@@ -239,7 +248,7 @@ async function checkListConnection() {
   }
 }
 function disconnect() {
-  if (pendingChanges.size || bulkSaving || undoing) {
+  if (pendingChanges.size || scoreSaving || bulkSaving || undoing) {
     notice('Bitte warte, bis die aktuelle Listenänderung fertig ist.');
     return;
   }
@@ -248,7 +257,7 @@ function disconnect() {
   useAccount(accounts[0] || null);
 }
 function useAccount(account) {
-  if (pendingChanges.size || bulkSaving || undoing) {
+  if (pendingChanges.size || scoreSaving || bulkSaving || undoing) {
     notice('Bitte warte, bis die aktuelle Listenänderung fertig ist.');
     return;
   }
@@ -258,6 +267,10 @@ function useAccount(account) {
   $('catchupCount').textContent = '';
   catchupMinutes = 0;
   knownEntries.clear();
+  scoreWrites.clear();
+  entryWrites.clear();
+  if (!account) stash.drop(OWN_ENTRIES);
+  savedHere.clear();
   notOnList.clear();
   toScore = [];
   watchingShows = [];
@@ -321,7 +334,7 @@ const loginDate = date =>
     ...(date.getFullYear() !== new Date().getFullYear() && { year: 'numeric' })
   }).format(date);
 const PERSON_ICON =
-  '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
+  '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><use href="icons.svg#person"/></svg>';
 // Gegner-Scout: only in the menu while Rei's or Ryo's account is connected in this browser
 function updateScoutLink() {
   const reiNames = new Set(
@@ -395,7 +408,9 @@ function updateConnect() {
       discord
         ? item(
             'Discord',
-            () => confirm(`Von Discord (${discord.name}) abmelden?`) && (Identity.discordSignOut(), updateConnect()),
+            async () =>
+              (await askConfirm(`Von Discord (${discord.name}) abmelden?`, 'Abmelden')) &&
+              (Identity.discordSignOut(), updateConnect()),
             {
               label: `Mit Discord als ${discord.person} angemeldet (${discord.name}); klicken zum Abmelden`
             }
@@ -450,9 +465,7 @@ function syncMiscNotifications() {
 if ($('clearMiscNotifications'))
   $('clearMiscNotifications').onclick = () => {
     if (typeof PATCH_NOTES !== 'undefined' && PATCH_NOTES[0]?.id) {
-      try {
-        localStorage.setItem('notesSeen', PATCH_NOTES[0].id);
-      } catch {}
+      stash.set('notesSeen', PATCH_NOTES[0].id);
     }
     const sig =
       typeof currentMaintenanceSig === 'function'
@@ -501,30 +514,46 @@ systemDark.addEventListener('change', () => setTheme(theme));
 for (const b of document.querySelectorAll('[data-theme-choice]')) b.onclick = () => setTheme(b.dataset.themeChoice);
 const choices = {
   time: 'release',
-  sort: 'oldest',
+  sort: 'group',
   accent: 'person',
   density: 'comfortable',
   textsize: 'normal',
-  contrast: 'normal'
+  contrast: 'normal',
+  cardArt: 'on'
 };
 const CHOICE_OK = {
   time: v => ['release', 'watch', 'both'].includes(v),
-  sort: v => ['oldest', 'behind', 'quick', 'next', 'az'].includes(v),
+  sort: v => ['group', 'oldest', 'behind', 'quick', 'next', 'az'].includes(v),
   accent: v => v === 'person' || /^#[0-9a-f]{6}$/i.test(v),
   density: v => ['comfortable', 'compact', 'text'].includes(v),
   textsize: v => ['normal', 'large', 'xl'].includes(v),
-  contrast: v => ['normal', 'high'].includes(v)
+  contrast: v => ['normal', 'high'].includes(v),
+  cardArt: v => ['on', 'off'].includes(v)
 };
 for (const name of Object.keys(choices))
   try {
     const v = localStorage.getItem(name);
     if (CHOICE_OK[name](v)) choices[name] = v;
   } catch {}
-function setChoice(name, value) {
+// The former global density is the fallback until a particular view gets its own choice.
+let defaultDensity = choices.density;
+const densityKeys = { week: 'densityWeek', catchup: 'densityCatchup', pace: 'densityPace', score: 'densityScore' };
+const densityNames = { week: 'Zeitplan', catchup: 'Catch-up', pace: 'Other', score: 'Bewerten' };
+function densityKey() {
+  return densityKeys[view] || densityKeys.week;
+}
+function applyViewDensity() {
+  const saved = stash.get(densityKey());
+  setChoice('density', CHOICE_OK.density(saved) ? saved : defaultDensity, false);
+  $('densityScope').textContent = 'Kartendichte · ' + (densityNames[view] || densityNames.week);
+  $('densityScope').nextElementSibling.setAttribute('aria-label', $('densityScope').textContent);
+}
+function setChoice(name, value, persist = true) {
   choices[name] = value;
   for (const b of document.querySelectorAll(`[data-set="${name}"]`))
     b.setAttribute('aria-pressed', b.dataset.value === value);
-  stash.set(name, value);
+  if (name === 'sort') $('catchupSort').value = value;
+  if (persist) stash.set(name === 'density' ? densityKey() : name, value);
   if (name === 'accent') applyAccent();
   // N85 Lesbarkeit: text size and contrast, also read by tool-theme.js on the other pages
   if (name === 'textsize')
@@ -535,6 +564,7 @@ function setChoice(name, value) {
     value === 'high'
       ? (document.documentElement.dataset.contrast = 'high')
       : delete document.documentElement.dataset.contrast;
+  if (name === 'cardArt') document.body.classList.toggle('no-card-art', value === 'off');
   if (name === 'density') {
     document.body.classList.toggle('dense', value === 'compact' || value === 'text');
     document.body.classList.toggle('text-only', value === 'text');
@@ -555,13 +585,36 @@ function applyAccent() {
   root.setProperty('--accent-text', accentText(r, g, b));
   root.setProperty('--today', `color-mix(in srgb, ${c} 14%, var(--bg))`);
 }
-for (const name of Object.keys(choices)) setChoice(name, choices[name]);
+for (const name of Object.keys(choices)) if (name !== 'density') setChoice(name, choices[name]);
+applyViewDensity();
 for (const b of document.querySelectorAll('[data-set]'))
   b.onclick = () => {
     setChoice(b.dataset.set, b.dataset.value);
     if (b.dataset.set === 'time') redraw();
-    else if (!['accent', 'density', 'textsize', 'contrast'].includes(b.dataset.set)) load(true);
+    else if (!['accent', 'density', 'textsize', 'contrast', 'cardArt'].includes(b.dataset.set)) load(true);
   };
+// Q3: the same choice right in the Catch-up bar
+$('catchupSort').onchange = () => {
+  setChoice('sort', $('catchupSort').value);
+  load(true);
+};
+// Q14: a setting changed in another tab of the Plan applies here too, without reloading
+addEventListener('storage', e => {
+  if (e.key === 'theme' && e.newValue) setTheme(e.newValue);
+  if (e.key === 'density') {
+    defaultDensity = CHOICE_OK.density(e.newValue) ? e.newValue : 'comfortable';
+    applyViewDensity();
+    return;
+  }
+  if (e.key === densityKey()) {
+    applyViewDensity();
+    return;
+  }
+  if (!(e.key in choices) || !CHOICE_OK[e.key](e.newValue) || choices[e.key] === e.newValue) return;
+  setChoice(e.key, e.newValue);
+  if (e.key === 'time') redraw();
+  else if (e.key === 'sort') load(true);
+});
 for (const [id, cls] of [
   ['dropButtons', 'no-drop'],
   ['moveButtons', 'no-move']
@@ -579,6 +632,17 @@ for (const [id, cls] of [
     }
   };
 }
+// Q16: Edit turns itself off after 10 minutes without anything done, so a tab left open can't be dragged by surprise
+let editTouched = 0;
+for (const type of ['pointerdown', 'keydown', 'dragstart'])
+  addEventListener(type, () => (editTouched = Date.now()), true);
+setInterval(() => {
+  if (!$('moveButtons').checked || Date.now() - editTouched < 600000) return;
+  if (document.querySelector('dialog[open], .move-dragging')) return;
+  $('moveButtons').checked = false;
+  $('moveButtons').dispatchEvent(new Event('change'));
+  notice('Edit nach 10 Minuten ohne Änderung ausgeschaltet.');
+}, 60000);
 // Settings export/import: only display choices travel, never logins, the GitHub key or cached data.
 const EXPORTED_SETTINGS = [
   'theme',
@@ -587,8 +651,13 @@ const EXPORTED_SETTINGS = [
   'time',
   'sort',
   'density',
+  'densityWeek',
+  'densityCatchup',
+  'densityPace',
+  'densityScore',
   'textsize',
   'contrast',
+  'cardArt',
   'servicePriority',
   'view',
   'mode',
@@ -599,6 +668,7 @@ const EXPORTED_SETTINGS = [
   'personalShows',
   'behind',
   'hideWatched',
+  'watchAwareDimming',
   'hideEmptyDays',
   'personInBar',
   'soloLaterButtons',
@@ -656,11 +726,17 @@ const DISPLAY_SETTINGS = [
   'time',
   'sort',
   'density',
+  'densityWeek',
+  'densityCatchup',
+  'densityPace',
+  'densityScore',
   'textsize',
   'contrast',
+  'cardArt',
   'who',
   'behind',
   'hideWatched',
+  'watchAwareDimming',
   'hideEmptyDays',
   'personInBar',
   'soloLaterButtons',
@@ -672,8 +748,13 @@ const DISPLAY_SETTINGS = [
   'notListedOpen',
   'personalShows'
 ];
-$('settingsReset').onclick = () => {
-  if (!confirm('Anzeige auf den Anfang zurücksetzen? Konten, Fortschritt, Personen und Planänderungen bleiben.'))
+$('settingsReset').onclick = async () => {
+  if (
+    !(await askConfirm(
+      'Anzeige auf den Anfang zurücksetzen? Konten, Fortschritt, Personen und Planänderungen bleiben.',
+      'Zurücksetzen'
+    ))
+  )
     return;
   for (const key of DISPLAY_SETTINGS) stash.drop(key);
   location.reload();
@@ -694,7 +775,8 @@ function restoreSettings(data, storage = localStorage) {
       EXPORTED_SETTINGS.includes(k) &&
       typeof v === 'string' &&
       v.length < 4000 &&
-      (k !== 'planDropSync' || ['0', '1'].includes(v))
+      (k !== 'planDropSync' || ['0', '1'].includes(v)) &&
+      (!/^density(?:Week|Catchup|Pace|Score)?$/.test(k) || ['comfortable', 'compact', 'text'].includes(v))
   );
   if (!take.length) throw new Error('nichts zu übernehmen');
   const before = new Map(take.map(([k]) => [k, storage.getItem(k)]));
@@ -741,11 +823,18 @@ $('list').addEventListener('click', e => {
   const date = button.dataset.pauseShift;
   if (!canMove()) return;
   const off = m => m.show === PAUSES_KEPT && m.day === date;
-  saveMoves(
-    pauseShiftEnabled(date)
-      ? [...moves, { show: PAUSES_KEPT, week: isoDay(weekStart(weekOffset)), day: date }]
-      : moves.filter(m => !off(m))
-  ).catch(() => {});
+  const before = moves;
+  const keep = pauseShiftEnabled(date);
+  const next = keep
+    ? [...before, { show: PAUSES_KEPT, week: isoDay(weekStart(weekOffset)), day: date }]
+    : before.filter(m => !off(m));
+  saveMoves(next)
+    .then(() => {
+      const label = keep ? 'Zeiten beibehalten' : 'Zeiten rücken vor';
+      notice(label + '.', true);
+      rememberScheduleEdit(before, next, label);
+    })
+    .catch(e => notice(notSaved(e, 'Zeiten nicht geändert')));
 });
 let editScope = 'week';
 for (const b of document.querySelectorAll('[data-edit-scope]'))
@@ -757,7 +846,7 @@ let dragMovesLoaded = false;
 function syncMoveEditor() {
   $('editSchedule').hidden = $('moveToggle').hidden;
   const on = $('moveButtons').checked;
-  $('editScope').hidden = $('editSchedule').hidden || !on;
+  editScopeBox.hidden = $('editSchedule').hidden || !on;
   $('editSchedule').textContent = 'Edit';
   $('editSchedule').setAttribute('aria-pressed', String(on));
   if (!$('editSchedule').hidden && on && !dragMovesLoaded && !document.querySelector('script[src="drag-moves.js"]')) {
@@ -793,6 +882,7 @@ $('editSchedule').onclick = () => {
 // U43 Gesehene ausblenden (own Solo view) and U53 Leere Tage ausblenden: body classes, the CSS hides the rows / days
 for (const [id, cls] of [
   ['hideWatched', 'hide-watched'],
+  ['watchAwareDimming', 'watch-aware-dimming'],
   ['hideEmptyDays', 'hide-empty-days'],
   ['dropAlways', 'drop-always']
 ]) {
@@ -834,7 +924,13 @@ function behindTag(m, episode) {
   if (!auth || !$('behind').checked || !myProgress.has(m.id)) return '';
   const n = episode - 1 - myProgress.get(m.id);
   return n > 0
-    ? `<button class="behind" data-behind="${esc(m.title.english || m.title.romaji)}" title="${n === 1 ? 'Eine frühere Folge' : `${n} frühere Folgen`} noch nicht gesehen: im Catch-up zeigen">${n} behind</button>`
+    ? html`<button
+        class="behind"
+        data-behind="${m.title.english || m.title.romaji}"
+        title="${n === 1 ? 'Eine frühere Folge' : `${n} frühere Folgen`} noch nicht gesehen: im Catch-up zeigen"
+      >
+        ${n} behind
+      </button>`
     : '';
 }
 $('list').addEventListener('click', e => {

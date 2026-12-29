@@ -1,15 +1,16 @@
 <!doctype html><html lang="de"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://anime-season-preview-votes.shigeruhagano.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://anime-season-preview-votes.shigeruhagano.workers.dev https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>Wordle-Solver · Simulcast-Plan</title><link rel="icon" href="icon-72.png"><script src="frame-guard.js"></script><script defer src="return-links.js"></script><script src="tool-theme.js" data-accent></script>
+<title>Wordle-Solver · Simulcast-Plan</title>
+<meta name="description" content="Hinweise eintragen, passende Wörter sehen."><meta property="og:type" content="website"><meta property="og:site_name" content="Simulcast-Plan"><meta property="og:title" content="Wordle-Solver"><meta property="og:description" content="Hinweise eintragen, passende Wörter sehen."><meta property="og:image" content="https://ryotsushigawa.github.io/anime-schedule/icon-512.png"><link rel="icon" href="icon-72.png"><script src="frame-guard.js"></script><script defer src="return-links.js"></script><script src="tool-theme.js" data-accent></script>
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="wordle-solver.css"><script defer src="common.js"></script><script defer src="identity.js"></script>
 <script defer src="notify-core.js"></script>
 <script defer src="announcements.js"></script>
 </head><body class="solver-page">
-<header><div class="bar"><a class="tool-back pill" href="games.html" data-return><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Spiele</a><div class="brand"><h1>Wordle-Solver</h1></div></div></header>
-<main class="solver-main"><p class="solver-eyebrow">DEINE HINWEISE. WENIGER MÖGLICHKEITEN.</p><p class="solver-intro">Trage deine Versuche ein und übernimm die Farben aus dem Rätsel. Der Solver zeigt Wörter, die zu allen Hinweisen passen.</p>
-<section id="solverAccess" class="solver-panel"><p id="solverAuthStatus" role="status">Dein Zugang wird geprüft …</p><a href="./" class="pill">Zum Bearbeitungszugang</a> <button id="solverRetry" type="button" class="pill">Erneut prüfen</button></section>
+<header><div class="bar"><a class="tool-back pill" href="games.html" data-return><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><use href="icons.svg#back"/></svg>Spiele</a><div class="brand"><h1>Wordle-Solver</h1></div></div></header>
+<main class="solver-main page-narrow"><p class="solver-eyebrow">DEINE HINWEISE. WENIGER MÖGLICHKEITEN.</p><p class="solver-intro">Trage deine Versuche ein und übernimm die Farben aus dem Rätsel. Der Solver zeigt Wörter, die zu allen Hinweisen passen.</p>
+<section id="solverAccess" class="solver-panel"><p id="solverAuthStatus" role="status">Dein Zugang wird geprüft …</p><a href="./" class="pill">Zur Anmeldung</a> <button id="solverRetry" type="button" class="pill">Nochmal versuchen</button></section>
 <section id="solverApp" hidden>
 <div class="solver-settings"><label>Wortlänge<select id="solverLength"><option>5</option><option>6</option><option>7</option><option>8</option></select></label><label>Wortliste<select id="solverSource"><option value="anime">Anime-Titel der Seite</option><option value="english">Englisches Wörterbuch</option></select></label><button id="solverReset" type="button" class="pill">Leeren</button></div>
 <p class="solver-legend"><span>Grau: nicht enthalten</span><span>Gelb: andere Stelle</span><span>Grün: richtige Stelle</span></p><p class="solver-help">Buchstaben anklicken: Grau → Gelb → Grün. Doppelte Buchstaben werden einzeln berücksichtigt.</p>

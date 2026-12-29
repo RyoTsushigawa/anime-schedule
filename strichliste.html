@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://*.anilist.co; connect-src 'self' https://graphql.anilist.co https://anime-season-preview-votes.shigeruhagano.workers.dev https://docs.google.com https://*.googleusercontent.com https://sheets.googleapis.com https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Strichliste · Simulcast-Plan</title>
+<meta name="description" content="Was die Gruppe gemeinsam zählt, ein Strich nach dem anderen."><meta property="og:type" content="website"><meta property="og:site_name" content="Simulcast-Plan"><meta property="og:title" content="Strichliste"><meta property="og:description" content="Was die Gruppe gemeinsam zählt, ein Strich nach dem anderen."><meta property="og:image" content="https://ryotsushigawa.github.io/anime-schedule/icon-512.png">
+<link rel="icon" href="icon-72.png"><link rel="preconnect" href="https://anime-season-preview-votes.shigeruhagano.workers.dev" crossorigin><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="strichliste.css">
+<script src="frame-guard.js"></script><script defer src="return-links.js"></script><script src="tool-theme.js" data-accent data-refresh></script>
+<script defer src="common.js"></script><script defer src="identity.js"></script><script type="module" src="strichliste.mjs"></script>
+<script defer src="notify-core.js"></script>
+<script defer src="announcements.js"></script>
+</head>
+<body>
+<header><div class="bar"><a class="tool-back pill" href="./" data-return><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><use href="icons.svg#back"/></svg><img src="./icon-72.png" alt="" width="20" height="20">Zum Plan</a><div class="brand"><h1>Strichliste</h1></div></div></header>
+<main class="page-narrow tally-page">
+ <div id="tallyIdentity"></div>
+ <form id="tallyForm" class="tally-form" hidden>
+  <input id="tallySearch" class="pill" type="search" maxlength="80" placeholder="Suchen oder Neues" autocomplete="off" aria-label="Suchen oder etwas Neues eintippen">
+  <button id="tallyNew" class="pill primary" disabled>Neu anlegen</button>
+ </form>
+ <div id="tallyFilters" class="tally-toolbar" hidden>
+  <label id="tallyMeBox" hidden>Du bist <select id="tallyMe"></select></label>
+  <label>Jahr <select id="tallyYear"></select></label>
+  <label>Striche von <select id="tallyBy"></select></label>
+  <label>Sortieren <select id="tallySort"><option value="count">Meiste Striche</option><option value="new">Zuletzt gezählt</option><option value="name">A bis Z</option></select></label>
+ </div>
+ <ul id="tallyList" class="tally-list"></ul>
+ <p id="tallyStatus" class="status-box" role="status" data-loading="cards">Lädt …</p>
+</main>
+</body></html>

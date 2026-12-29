@@ -1,13 +1,14 @@
 <!doctype html>
 <html lang="de">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self';
 img-src 'self' https://*.anilist.co; connect-src 'self' https://graphql.anilist.co https://docs.google.com
 https://*.googleusercontent.com https://sheets.googleapis.com https://api.github.com https://anime-season-preview-votes.shigeruhagano.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin"><script src="frame-guard.js"></script><script defer src="return-links.js"></script><script src="tool-theme.js" data-accent></script>
 <title>Watch-Planer · Simulcast-Plan</title>
+<meta name="description" content="Ein Vorschlag, wann die Gruppe ihre Serien schauen kann. Am Guckplan ändert sich nichts."><meta property="og:type" content="website"><meta property="og:site_name" content="Simulcast-Plan"><meta property="og:title" content="Watch-Planer"><meta property="og:description" content="Ein Vorschlag, wann die Gruppe ihre Serien schauen kann. Am Guckplan ändert sich nichts."><meta property="og:image" content="https://ryotsushigawa.github.io/anime-schedule/icon-512.png">
 <link rel="icon" type="image/png" href="icon-72.png">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="planner.css">
@@ -18,9 +19,9 @@ https://*.googleusercontent.com https://sheets.googleapis.com https://api.github
 <body>
 <header>
 <div class="bar">
-<a class="tool-back pill" href="./" data-return><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><img src="./icon-72.png" alt="" width="20" height="20">Zum Plan</a><div class="brand">
+<a class="tool-back pill" href="./" data-return><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><use href="icons.svg#back"/></svg><img src="./icon-72.png" alt="" width="20" height="20">Zum Plan</a><div class="brand">
 <h1>Watch-Planer</h1>
-<div id="tabName">Nur ein Vorschlag · am Guckplan ändert sich nichts</div>
+<div id="tabName">Nur ein Vorschlag<span class="tab-more"> · am Guckplan ändert sich nichts</span></div>
 </div>
 </div>
 </header>
@@ -38,7 +39,8 @@ https://*.googleusercontent.com https://sheets.googleapis.com https://api.github
 <label class="plan-slot-choice">Serie <select id="planSlotShow"></select></label>
 <div id="planSlotOptions" class="plan-slot-options" role="group" aria-label="Vorgeschlagene Zeiten"></div>
 <div id="planSlotReview" class="plan-slot-review" aria-live="polite"></div>
-<div class="dlg-row dlg-foot"><button class="pill" value="cancel">Schließen</button><button type="button" class="pill primary" id="planSlotApply" disabled>In Vorschlag übernehmen</button></div>
+<details id="planSlotWhy" class="plan-slot-why" hidden><summary></summary><ul></ul></details>
+<div class="dlg-row dlg-foot"><button type="button" class="pill primary" id="planSlotApply" disabled>In Vorschlag übernehmen</button><button class="pill" value="cancel">Schließen</button></div>
 </form>
 </dialog>
 <dialog id="planTableMove" class="dlg" aria-labelledby="planTableMoveTitle">
@@ -53,12 +55,13 @@ https://*.googleusercontent.com https://sheets.googleapis.com https://api.github
 <form method="dialog">
 <h2 id="planConfirmTitle">Guckplan-Tab existiert bereits</h2>
 <p id="planConfirmText" class="plan-confirm-text"></p>
-<div class="dlg-row dlg-foot"><button class="pill" value="cancel">Abbrechen</button><button class="pill primary" id="planConfirmOk" value="ok">Vorschlag-Tab erstellen</button></div>
+<div class="dlg-row dlg-foot"><button class="pill primary" id="planConfirmOk" value="ok">Vorschlag-Tab erstellen</button><button class="pill" value="cancel">Abbrechen</button></div>
 </form>
 </dialog>
 <div id="notice" role="status" hidden><span id="noticeSpinner" class="plan-spinner" aria-hidden="true" hidden></span><span id="noticeText"></span><span id="noticeActions" class="notice-actions" hidden></span></div>
 <script src="common.js"></script>
 <script src="xlsx.js"></script>
+<script src="planner-core.js"></script>
 <script src="planner.js"></script>
 </body>
 </html>

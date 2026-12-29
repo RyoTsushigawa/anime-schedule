@@ -1,13 +1,14 @@
 <!doctype html>
 <html lang="de">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
-img-src 'self' https://*.anilist.co; connect-src 'self' https://graphql.anilist.co https://docs.google.com
-https://*.googleusercontent.com https://sheets.googleapis.com https://anime-season-preview-votes.shigeruhagano.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="referrer" content="strict-origin-when-cross-origin"><script src="frame-guard.js"></script><script defer src="return-links.js"></script><script src="tool-theme.js" data-accent></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self';
+img-src 'self' blob: https://*.anilist.co https://cdn.myanimelist.net https://u.livechart.me; connect-src 'self' https://graphql.anilist.co https://docs.google.com
+https://*.googleusercontent.com https://sheets.googleapis.com https://anime-season-preview-votes.shigeruhagano.workers.dev https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin"><script src="frame-guard.js"></script><script defer src="return-links.js"></script><script src="tool-theme.js" data-accent data-refresh></script>
 <title>Tier-Liste · Simulcast-Plan</title>
+<meta name="description" content="Die Anime einer Season oder eines Jahres in eine eigene Tier-Liste sortieren."><meta property="og:type" content="website"><meta property="og:site_name" content="Simulcast-Plan"><meta property="og:title" content="Tier-Liste"><meta property="og:description" content="Die Anime einer Season oder eines Jahres in eine eigene Tier-Liste sortieren."><meta property="og:image" content="https://ryotsushigawa.github.io/anime-schedule/icon-512.png">
 <link rel="icon" type="image/png" href="icon-72.png">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="tierlist.css">
@@ -18,15 +19,15 @@ https://*.googleusercontent.com https://sheets.googleapis.com https://anime-seas
 <body>
 <header>
 <div class="bar">
-<a class="tool-back pill" href="./" data-return><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><img src="./icon-72.png" alt="" width="20" height="20">Zum Plan</a><div class="brand">
+<a class="tool-back pill" href="./" data-return><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><use href="icons.svg#back"/></svg><img src="./icon-72.png" alt="" width="20" height="20">Zum Plan</a><div class="brand">
 <h1>Tier-Liste</h1>
 </div>
 </div>
 </header>
-<main class="tier-page">
+<main class="tier-page page-wide">
 <div class="tier-toolbar">
-<select id="tierSeason" class="pill" aria-label="Season"></select>
-<select id="tierPerson" class="pill" aria-label="Person"></select>
+<label class="tier-pick">Season <select id="tierSeason" class="pill"></select></label>
+<label class="tier-pick">Du bist <select id="tierPerson" class="pill"></select></label>
 <label class="tier-own"><input type="checkbox" id="tierOwn" checked> Nur Serien dieser Person</label>
 <span class="tier-spacer"></span>
 <details class="tier-editor" id="tierEditor">
@@ -40,10 +41,10 @@ https://*.googleusercontent.com https://sheets.googleapis.com https://anime-seas
 <button type="button" id="tierCopy" class="pill tier-primary">Für Discord kopieren</button>
 <button type="button" id="tierReset" class="pill" title="Alle Serien zurück nach „Noch offen“">Zurücksetzen</button>
 </div>
-<p class="tier-help">Cover in eine Reihe ziehen. Ohne Ziehen: Cover antippen, dann die Reihe antippen.<span id="tierAniStatus" role="status" aria-live="polite"></span></p>
+<p class="tier-help">Cover in eine Reihe ziehen. Ohne Ziehen: Cover antippen, dann die Reihe antippen.<span id="tierPlanStatus" role="status"></span><span id="tierAniStatus" role="status" aria-live="polite"></span></p>
 <div id="tiers" class="tiers"><div class="status">Lade…</div></div>
 </main>
-<div id="notice" role="status" hidden><span id="noticeText"></span></div>
+<div id="notice" role="status" hidden><span id="noticeText"></span><button type="button" id="noticeSave" class="pill" hidden>Herunterladen</button></div>
 <script src="common.js"></script>
 <script src="tierlist.js"></script>
 </body>

@@ -4,7 +4,2207 @@
  "start": "2027-01-01",
  "end": "2027-04-01",
  "status": "laufend",
- "plan": null,
+ "plan": {
+  "tab": "Guckplan Winter 2027",
+  "gid": "1573034330",
+  "people": [
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Maria",
+   "Rei",
+   "Terra",
+   "Blue",
+   "Quecks",
+   "Ceddl",
+   "Matthias",
+   "Sophie"
+  ],
+  "hiddenPeople": [
+   "Maria",
+   "Sophie"
+  ],
+  "shows": [
+   {
+    "title": "Neko to Ryuu 2nd Season",
+    "alt": "The Cat and the Dragon Season 2",
+    "start": "2027-01-02",
+    "weekday": "sa",
+    "time": "13:30",
+    "slot": "1",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Ja",
+     "Default",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "yes",
+     "default",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Mera × Death: Shinigami to Boku no Ijou na Koi",
+    "alt": "Mera × Death: The Strange Love Between Me and the Reaper",
+    "start": "2027-01-05",
+    "weekday": "di",
+    "time": "19:00",
+    "slot": "1",
+    "e": [
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default"
+    ],
+    "m": [
+     "maybe",
+     "no",
+     "yes",
+     "default",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "default"
+    ]
+   },
+   {
+    "title": "Isekai Tensei Soudouki",
+    "alt": "Multi-mind Mayhem",
+    "start": "2027-01-06",
+    "weekday": "mi",
+    "time": "14:30",
+    "slot": "1",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Default",
+     "Wenn Belly dabei ist",
+     "Nein",
+     "Nein",
+     "Wenn Belly dabei ist",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "maybe",
+     "default",
+     "if",
+     "no",
+     "no",
+     "if",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Futsutsuka na Akujo dewa Gozaimasu ga ~Suuguu Chouso Torikae Den~ Cour 2",
+    "alt": "Though I Am an Inept Villainess Cour 2",
+    "start": "2027-01-10",
+    "weekday": "so",
+    "time": "19:00",
+    "slot": "1",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "default",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Kekkaishi no Ichirinka",
+    "alt": "Bride of the Barrier Master",
+    "start": "2027-01-06",
+    "weekday": "mi",
+    "time": "15:00",
+    "slot": "2",
+    "platform": "N",
+    "e": [
+     "Vielleicht",
+     "Vielleicht",
+     "Vielleicht",
+     "Default",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Vielleicht",
+     "Default"
+    ],
+    "m": [
+     "maybe",
+     "maybe",
+     "maybe",
+     "default",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "maybe",
+     "default"
+    ]
+   },
+   {
+    "title": "Jirai nan desu ka? Chihara-san",
+    "alt": "Are You a Landmine, Chihara-san?",
+    "start": "2027-01-07",
+    "weekday": "do",
+    "time": "16:26",
+    "slot": "1",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Vielleicht",
+     "Nein",
+     "Default",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Vielleicht",
+     "Default"
+    ],
+    "m": [
+     "maybe",
+     "maybe",
+     "no",
+     "default",
+     "maybe",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "maybe",
+     "default"
+    ]
+   },
+   {
+    "title": "Odebu Akujo ni Tensei shitara, Nazeka Last Boss Oujisama ni Shuuchaku sareteimasu",
+    "alt": "The Final-Boss Prince is Somehow Obsessed with the Chubby Villainess: Reincarnated Me",
+    "start": "2027-01-01",
+    "weekday": "fr",
+    "time": "19:00",
+    "slot": "1",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Default",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Default"
+    ],
+    "m": [
+     "maybe",
+     "no",
+     "yes",
+     "default",
+     "maybe",
+     "no",
+     "no",
+     "no",
+     "no",
+     "maybe",
+     "default"
+    ]
+   },
+   {
+    "title": "Akane-banashi Season 2",
+    "start": "2027-01-09",
+    "weekday": "sa",
+    "time": "15:30",
+    "slot": "2",
+    "platform": "N",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default",
+     "Nein",
+     "Ja",
+     "Allein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "default",
+     "no",
+     "yes",
+     "alone",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Love Live! Hasunosora Jogakuin School Idol Club",
+    "start": "2027-01-10",
+    "weekday": "so",
+    "time": "19:30",
+    "slot": "2",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "default",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Shangri-La Frontier 3rd Season",
+    "alt": "Shangri-La Frontier Season 3",
+    "start": "2027-01-10",
+    "weekday": "so",
+    "time": "20:00",
+    "slot": "3",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "default",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Akazukin, Tabi no Tochuu de Shitai to Deau.",
+    "alt": "Red Riding Hood: A Detective Story",
+    "start": "2027-01-03",
+    "weekday": "so",
+    "time": "20:30",
+    "slot": "4",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Vielleicht",
+     "Vielleicht",
+     "Default",
+     "Vielleicht",
+     "Vielleicht",
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "maybe",
+     "maybe",
+     "maybe",
+     "default",
+     "maybe",
+     "maybe",
+     "yes",
+     "maybe",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Kaketa Tsuki no Mercedes",
+    "alt": "Mercedes and the Waning Moon",
+    "start": "2027-01-10",
+    "weekday": "so",
+    "time": "21:00",
+    "slot": "5",
+    "platform": "C",
+    "e": [
+     "Wenn Belly dabei ist",
+     "Wenn Belly dabei ist",
+     "Ja",
+     "Default",
+     "Wenn Belly dabei ist",
+     "Little Yaoi",
+     "Nein",
+     "Little Yaoi",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "default",
+     "yes",
+     "other",
+     "no",
+     "other",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "SAKAMOTO DAYS Season 2",
+    "start": "2027-01-18",
+    "weekday": "mo",
+    "time": "16:00",
+    "slot": "1",
+    "platform": "N",
+    "e": [
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default",
+     "Nein",
+     "Ja",
+     "Allein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "no",
+     "default",
+     "no",
+     "yes",
+     "alone",
+     "no",
+     "no",
+     "yes",
+     "default"
+    ]
+   },
+   {
+    "title": "Shin Oishinbo",
+    "start": "2027-01-04",
+    "weekday": "mo",
+    "time": "18:00",
+    "slot": "2",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "default",
+     "no",
+     "maybe",
+     "yes",
+     "yes",
+     "maybe",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Mairimashita! Iruma-kun: If Episode of Mafia",
+    "alt": "Welcome to Demon School! Iruma-kun: IruMafia Edition",
+    "start": "2027-01-04",
+    "time": "15:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Allein",
+     "Allein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "default",
+     "no",
+     "alone",
+     "alone",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Arafoo Kenja no Isekai Seikatsu Nikki",
+    "alt": "The Diary of a Middle-Aged Sage's Carefree Life in Another World",
+    "start": "2027-01-04",
+    "weekday": "mo",
+    "time": "13:30",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Wenn Belly dabei ist",
+     "Ja",
+     "Default",
+     "Wenn Belly dabei ist",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "yes",
+     "yes",
+     "default",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Kakunaru Ue wa",
+    "alt": "Now That We Draw",
+    "start": "2027-01-08",
+    "weekday": "fr",
+    "time": "19:30",
+    "slot": "2",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Vielleicht",
+     "Vielleicht",
+     "Default",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Default"
+    ],
+    "m": [
+     "maybe",
+     "maybe",
+     "maybe",
+     "default",
+     "maybe",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "maybe",
+     "default"
+    ]
+   },
+   {
+    "title": "Kuroiwa Medaka ni Watashi no Kawaii ga Tsuujinai Season2",
+    "alt": "Medaka Kuroiwa is Impervious to My Charms Season 2",
+    "start": "2027-01-05",
+    "time": "16:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Demons",
+     "Nein",
+     "Demons",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "default",
+     "no",
+     "present",
+     "no",
+     "present",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Matsurika Kanriden",
+    "alt": "Tales of Matsurika: The Girl Who Never Forgets",
+    "start": "2027-01-05",
+    "weekday": "di",
+    "time": "19:30",
+    "slot": "2",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Default",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "maybe",
+     "yes",
+     "yes",
+     "default",
+     "maybe",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Kyouran Reijou Nia Liston: Byoujaku Reijou ni Tensei shita Kamigoroshi no Bujin no Karei naru Musouroku",
+    "alt": "Nia Liston: The Merciless Maiden",
+    "start": "2026-10-06",
+    "weekday": "di",
+    "time": "20:00",
+    "slot": "3",
+    "e": [
+     "Ja",
+     "Wenn Belly dabei ist",
+     "Ja",
+     "Default",
+     "Wenn Belly dabei ist",
+     "Wenn Belly dabei ist",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "default",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no"
+    ]
+   },
+   {
+    "title": "Isekai de Cheat Skill wo Te ni Shita Ore wa, Genjitsu Sekai wo mo Musou Suru ~Level Up wa Jinsei wo Kaeta~ 2nd Season",
+    "alt": "I Got a Cheat Skill in Another World and Became Unrivaled in The Real World, Too Season 2",
+    "start": "2027-01-12",
+    "weekday": "di",
+    "time": "20:30",
+    "slot": "4",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Default",
+     "Ja",
+     "Demons",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "yes",
+     "yes",
+     "default",
+     "yes",
+     "present",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Sudachi no Maoujou",
+    "alt": "The Fledgling Demon Lord's Starter Shop",
+    "start": "2027-01-05",
+    "weekday": "di",
+    "time": "21:00",
+    "slot": "5",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Vielleicht",
+     "Vielleicht",
+     "Default",
+     "Vielleicht",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Vielleicht",
+     "Default"
+    ],
+    "m": [
+     "maybe",
+     "maybe",
+     "maybe",
+     "default",
+     "maybe",
+     "maybe",
+     "no",
+     "no",
+     "maybe",
+     "maybe",
+     "default"
+    ]
+   },
+   {
+    "title": "Sekai Saikou no Ansatsusha, Isekai Kizoku ni Tensei suru Season2",
+    "alt": "The World's Finest Assassin Gets Reincarnated in Another World as an Aristocrat Season2",
+    "start": "2027-01-13",
+    "weekday": "mi",
+    "time": "14:30",
+    "slot": "3",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "default",
+     "no",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Ookami to Koushinryou MERCHANT MEETS THE WISE WOLF 2nd Season",
+    "alt": "Spice and Wolf: MERCHANT MEETS THE WISE WOLF Season 2",
+    "start": "2027-01-13",
+    "weekday": "mi",
+    "time": "16:00",
+    "slot": "4",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Allein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "default",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "alone",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Magic Knight Rayearth (2026)",
+    "start": "2026-10-07",
+    "weekday": "mi",
+    "time": "16:45",
+    "slot": "5",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Nein",
+     "Ja",
+     "Default",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein"
+    ],
+    "m": [
+     "yes",
+     "no",
+     "yes",
+     "default",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no"
+    ]
+   },
+   {
+    "title": "Sekiro: No Defeat (TV)",
+    "start": "2027-01-06",
+    "weekday": "mi",
+    "time": "17:00",
+    "slot": "6",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "no",
+     "default",
+     "maybe",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "default"
+    ]
+   },
+   {
+    "title": "CHARISMA",
+    "start": "2027-01-07",
+    "weekday": "do",
+    "time": "15:56",
+    "slot": "2",
+    "e": [
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "maybe",
+     "no",
+     "no",
+     "default",
+     "no",
+     "yes",
+     "maybe",
+     "yes",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Isekai Douraku ni Akitara",
+    "alt": "Living It Up in Another World Until I Get Bored",
+    "start": "2027-01-07",
+    "weekday": "do",
+    "time": "16:00",
+    "slot": "3",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "yes",
+     "default",
+     "maybe",
+     "yes",
+     "no",
+     "yes",
+     "maybe",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "MONOGATARI Series: OFF & MONSTER Season - Wazamonogatari: Karen Ogre",
+    "start": "2026-12-31",
+    "time": "13:00",
+    "e": [
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "no",
+     "default",
+     "no",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Gacha wo Mawashite Nakama wo Fuyasu: Saikyou no Bishoujo Gundan wo Tsukuriagero",
+    "alt": "Gacha Girls Corps",
+    "start": "2027-01-07",
+    "weekday": "do",
+    "time": "13:25",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Default",
+     "Okinawa 3",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "maybe",
+     "default",
+     "group",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Boukensha License wo Hakudatsu sareta Ossan dakedo, Manamusume ga Dekita node Nonbiri Jinsei wo Ouka suru",
+    "alt": "I Lost My Adventurer's License, but It's Fine Because I Have an Adorable Daughter Now",
+    "start": "2027-01-07",
+    "weekday": "do",
+    "time": "16:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default",
+     "Wenn Belly dabei ist",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Wenn Belly dabei ist",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "yes",
+     "default",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Historie",
+    "alt": "Historié",
+    "start": "2027-01-08",
+    "weekday": "fr",
+    "time": "20:00",
+    "slot": "3",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default",
+     "Ja",
+     "Ja",
+     "Allein",
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "default",
+     "yes",
+     "yes",
+     "alone",
+     "yes",
+     "maybe",
+     "yes",
+     "default"
+    ]
+   },
+   {
+    "title": "Kininatteru Hito ga Otoko ja Nakatta",
+    "alt": "The Guy She Was Interested In Wasn't a Guy At All",
+    "start": "2027-01-08",
+    "weekday": "fr",
+    "time": "20:30",
+    "slot": "4",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Default",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "maybe",
+     "default",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "yes",
+     "default"
+    ]
+   },
+   {
+    "title": "BLESS",
+    "start": "2027-01-08",
+    "weekday": "fr",
+    "time": "21:00",
+    "slot": "5",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Default",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "maybe",
+     "yes",
+     "default",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "BanG Dream! MyGO!!!!! // Ave Mujica",
+    "start": "2027-01-08",
+    "weekday": "fr",
+    "time": "21:30",
+    "slot": "6",
+    "e": [
+     "Ja",
+     "SSS-Class Revival Hunter",
+     "SSS-Class Revival Hunter",
+     "Default",
+     "SSS-Class Revival Hunter",
+     "Ja",
+     "SSS-Class Revival Hunter",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "elsewhere",
+     "elsewhere",
+     "default",
+     "elsewhere",
+     "yes",
+     "elsewhere",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Isekai Munchkin: HP1 no Mama de Saikyou Saisoku Dungeon Kouryaku",
+    "alt": "Otherworldly Munchkin: Let's Speedrun the Dungeon with Only 1 HP!",
+    "start": "2027-01-08",
+    "weekday": "fr",
+    "time": "22:00",
+    "slot": "7",
+    "platform": "C",
+    "e": [
+     "Wenn Belly dabei ist",
+     "Vielleicht",
+     "Ja",
+     "Default",
+     "Ja",
+     "Medaka Kuroiwa",
+     "Nein",
+     "Medaka Kuroiwa",
+     "Vielleicht",
+     "Vielleicht",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "maybe",
+     "yes",
+     "default",
+     "yes",
+     "elsewhere",
+     "no",
+     "elsewhere",
+     "maybe",
+     "maybe",
+     "default"
+    ]
+   },
+   {
+    "title": "Zatsuyou Fuyo Jutsushi ga Jibun no Saikyou ni Kizuku made: Meiwaku wo Kakenai You ni Shite Kimashita ga, Tsuihou sareta node Suki ni Ikiru Koto ni Shimashita",
+    "alt": "Magical Buffs: The Support Caster is Stronger Than He Realized!",
+    "start": "2027-01-08",
+    "weekday": "fr",
+    "time": "22:30",
+    "slot": "8",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Default",
+     "Wenn Belly dabei ist",
+     "Wenn Belly dabei ist",
+     "Nein",
+     "Wenn Belly dabei ist",
+     "Ja",
+     "Vielleicht",
+     "Default"
+    ],
+    "m": [
+     "maybe",
+     "yes",
+     "yes",
+     "default",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "yes",
+     "maybe",
+     "default"
+    ]
+   },
+   {
+    "title": "Game Sekai Tensei \"Dankatsu\": Gamer wa \"Dungeon Shuukatsu no Susume\" wo \"Hajime kara\" Play suru",
+    "alt": "Reincarnation in the Game World Dankatsu: Game Addict Plays \"Encouragement for Job Hunting in Dungeons\" from a \"New Game\"",
+    "start": "2027-01-09",
+    "weekday": "sa",
+    "time": "18:30",
+    "slot": "3",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Vielleicht",
+     "Ja",
+     "Default",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "maybe",
+     "maybe",
+     "yes",
+     "default",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "maybe",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "MASHLE Sanma Taisou Shinkakusha Saishu Shiken-hen",
+    "alt": "MASHLE: MAGIC AND MUSCLES The Tri-Magicathlon Divine Visionary Final Exam Arc",
+    "start": "2027-01-09",
+    "weekday": "sa",
+    "time": "16:00",
+    "slot": "4",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default",
+     "Ja",
+     "Ja",
+     "Allein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "default",
+     "yes",
+     "yes",
+     "alone",
+     "yes",
+     "yes",
+     "yes",
+     "default"
+    ]
+   },
+   {
+    "title": "Hirayasumi",
+    "start": "2027-01-09",
+    "weekday": "sa",
+    "time": "15:45",
+    "slot": "5",
+    "platform": "N",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default",
+     "Ja",
+     "Ja",
+     "Allein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "default",
+     "yes",
+     "yes",
+     "alone",
+     "yes",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "MURCIÉLAGO",
+    "start": "2027-01-09",
+    "weekday": "sa",
+    "time": "14:30",
+    "slot": "6",
+    "e": [
+     "Vielleicht",
+     "Ja",
+     "Vielleicht",
+     "Default",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Default"
+    ],
+    "m": [
+     "maybe",
+     "yes",
+     "maybe",
+     "default",
+     "maybe",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "default"
+    ]
+   },
+   {
+    "title": "Pen to Wappa to Jijitsukon",
+    "alt": "A Pen, Handcuffs, and a Common-Law Marriage",
+    "start": "2027-01-09",
+    "weekday": "sa",
+    "time": "17:00",
+    "slot": "7",
+    "e": [
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Default",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "maybe",
+     "no",
+     "yes",
+     "default",
+     "yes",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Dengeki Daisy",
+    "start": "2027-01-09",
+    "weekday": "sa",
+    "time": "15:30",
+    "slot": "8",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Ja",
+     "Ja",
+     "Default",
+     "Vielleicht",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "yes",
+     "yes",
+     "default",
+     "maybe",
+     "maybe",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Marronnier Oukoku no Shichinin no Kishi",
+    "alt": "The Seven Knights of the Marronnier Kingdom",
+    "start": "2026-10-03",
+    "weekday": "sa",
+    "time": "11:25",
+    "slot": "9",
+    "platform": "AM",
+    "e": [
+     "Nein",
+     "Ja",
+     "OPM S3 Part 2",
+     "Default",
+     "Ja",
+     "Nein",
+     "OPM S3 Part 2",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein"
+    ],
+    "m": [
+     "no",
+     "yes",
+     "other",
+     "default",
+     "yes",
+     "no",
+     "other",
+     "yes",
+     "no",
+     "no",
+     "no"
+    ]
+   },
+   {
+    "title": "Shin Samurai-den YAIBA 2nd Season",
+    "alt": "YAIBA: Samurai Legend Season 2",
+    "start": "2027-01-09",
+    "weekday": "sa",
+    "time": "09:30",
+    "slot": "10",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "yes",
+     "default",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "One-Punch Man Season 3 Cour 2",
+    "alt": "One-Punch Man Season 3 Part 2",
+    "start": "2027-01-09",
+    "time": "15:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "yes",
+     "default",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "ARCANADEA",
+    "start": "2027-01-09",
+    "time": "17:30",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Allein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "default",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "alone",
+     "default"
+    ]
+   },
+   {
+    "title": "Kizuguchi to Houtai",
+    "alt": "Wound & Bandage",
+    "start": "2027-01-09",
+    "weekday": "sa",
+    "time": "18:00",
+    "slot": "11",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "default",
+     "maybe",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Spirit Circle",
+    "start": "2026-12-27",
+    "weekday": "so",
+    "time": "21:30",
+    "slot": "6",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Default",
+     "Ja",
+     "Ja",
+     "Allein",
+     "Ja",
+     "Nein",
+     "Vielleicht",
+     "Default"
+    ],
+    "m": [
+     "maybe",
+     "yes",
+     "yes",
+     "default",
+     "yes",
+     "yes",
+     "alone",
+     "yes",
+     "no",
+     "maybe",
+     "default"
+    ]
+   },
+   {
+    "title": "Himekishi-sama no Himo",
+    "alt": "The Kept Man of the Princess Knight",
+    "start": "2027-01-03",
+    "weekday": "so",
+    "time": "22:00",
+    "slot": "7",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Wenn Belly dabei ist",
+     "Ja",
+     "Default",
+     "Wenn Belly dabei ist",
+     "Wenn Belly dabei ist",
+     "Nein",
+     "Wenn Belly dabei ist",
+     "Vielleicht",
+     "Vielleicht",
+     "Default"
+    ],
+    "m": [
+     "maybe",
+     "yes",
+     "yes",
+     "default",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "maybe",
+     "maybe",
+     "default"
+    ]
+   },
+   {
+    "title": "Yuukyuu no Gusha Asley no, Kenja no Susume",
+    "alt": "The Eternal Fool's Words of Wisdom: A Pawsitively Fantastic Adventure",
+    "start": "2027-01-03",
+    "weekday": "so",
+    "time": "22:30",
+    "slot": "8",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default",
+     "Wenn Belly dabei ist",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "yes",
+     "default",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Doukyo Shiteiru Kensei no Onna Shishou ga Kawaisugite Mainichi Shiawase desu",
+    "alt": "My Sword Saint Master Is Too Cute to Live With!",
+    "start": "2027-01-03",
+    "weekday": "so",
+    "time": "23:00",
+    "slot": "9",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "yes",
+     "no",
+     "default",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "yes",
+     "yes",
+     "default"
+    ]
+   },
+   {
+    "title": "Ramen Akaneko Season 2",
+    "start": "2027-01-10",
+    "weekday": "so",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "yes",
+     "default",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "yes",
+     "default"
+    ]
+   },
+   {
+    "title": "Ore to Yu nii!",
+    "start": "2027-01-10",
+    "time": "14:00",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Demons",
+     "Nein",
+     "Demons",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "default",
+     "no",
+     "present",
+     "no",
+     "present",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Shin no Seijo de Aru Watashi wa Tsuihou saremashita. Dakara Kono Kuni wa Mou Owari desu",
+    "alt": "Because I, the True Saint, was Banished, that Country is Done For!",
+    "start": "2027-01-10",
+    "weekday": "so",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "yes",
+     "default",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Kaze wo Tsugu Mono",
+    "alt": "Inherit the Winds",
+    "start": "2027-01-10",
+    "weekday": "so",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Vielleicht",
+     "Vielleicht",
+     "Default",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "maybe",
+     "maybe",
+     "default",
+     "no",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "MARRIAGETOXIN Season 2",
+    "start": "2027-01-05",
+    "weekday": "di",
+    "time": "21:30",
+    "slot": "6",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "no",
+     "default",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Nabe ni Dangan wo Ukenagara",
+    "alt": "Getting Shots on a Frying Pan",
+    "start": "2027-01-05",
+    "weekday": "di",
+    "time": "22:00",
+    "slot": "7",
+    "e": [
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Default",
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "maybe",
+     "no",
+     "no",
+     "default",
+     "yes",
+     "maybe",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Majutsu wo Kiwamete Tabi ni Deta Tensei Elf, Moteamashita Jumyou de Ikeru Densetsu to Naru",
+    "alt": "The Reincarnated Elf Left on a Journey to Master His Magic and With His Extra Lifespan Became a Living Legend",
+    "start": "2026-12-30",
+    "weekday": "mi",
+    "time": "16:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Vielleicht",
+     "Ja",
+     "Default",
+     "Wenn Belly dabei ist",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Wenn Belly dabei ist",
+     "Vielleicht",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "maybe",
+     "yes",
+     "default",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "yes",
+     "maybe",
+     "default"
+    ]
+   },
+   {
+    "title": "Shishite Ikiru SSS-kyuu Hunter",
+    "alt": "SSS-Class Revival Hunter",
+    "start": "2027-01-06",
+    "time": "16:45",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Vielleicht",
+     "Ja",
+     "Default",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "maybe",
+     "yes",
+     "default",
+     "yes",
+     "no",
+     "yes",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Everyday Host (Sequel)",
+    "alt": "Everyday HOST CLUB (Sequel)",
+    "start": "2027-01-13",
+    "weekday": "mi",
+    "time": "16:26",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Default"
+    ],
+    "m": [
+     "no",
+     "no",
+     "no",
+     "default",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "no",
+     "default"
+    ]
+   },
+   {
+    "title": "Giant Ojou-sama",
+    "alt": "GIANT OJOSAMA",
+    "start": "2027-01-12",
+    "weekday": "di",
+    "time": "22:30",
+    "slot": "8",
+    "e": [
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Default",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Vielleicht",
+     "Vielleicht",
+     "Default"
+    ],
+    "m": [
+     "maybe",
+     "no",
+     "no",
+     "default",
+     "yes",
+     "yes",
+     "no",
+     "no",
+     "maybe",
+     "maybe",
+     "default"
+    ]
+   },
+   {
+    "title": "ANLEGION",
+    "start": "Januar",
+    "platform": "Y",
+    "e": [
+     "Ja",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Default",
+     "Ja",
+     "Default",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "default",
+     "default",
+     "default",
+     "default",
+     "default",
+     "default",
+     "default",
+     "yes",
+     "default",
+     "default"
+    ]
+   }
+  ],
+  "header": [
+   "Sort",
+   "Slot",
+   "Anime Titel",
+   "Eng Anime Titel",
+   "Startdatum",
+   "Wo",
+   "Tag",
+   "Uhrzeit",
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Maria",
+   "Rei",
+   "Terra",
+   "Blue",
+   "Quecks",
+   "Ceddl",
+   "Matthias",
+   "Sophie"
+  ],
+  "source": "plan",
+  "timed": true,
+  "who": [
+   "MaRyo",
+   "Marius",
+   "Belly",
+   "Maria",
+   "Rei",
+   "Terra",
+   "Blue",
+   "Quecks",
+   "Ceddl",
+   "Matthias",
+   "Sophie"
+  ]
+ },
  "catalog": {
   "tab": "Winter 2027",
   "gid": "966052173",
@@ -92,17 +2292,18 @@
     "start": "2026-12-27",
     "weekday": "so",
     "time": "10:00",
+    "platform": "C",
     "e": [
-     "Default",
-     "Default",
-     "Default",
+     "Vielleicht",
+     "Ja",
+     "Ja",
      "Default",
      "Ja",
      "Ja",
      "Allein",
-     "Default",
-     "Default",
-     "Default",
+     "Ja",
+     "Nein",
+     "Vielleicht",
      "Default"
     ]
    },
@@ -112,17 +2313,18 @@
     "start": "2026-12-30",
     "weekday": "mi",
     "time": "16:00",
+    "platform": "C",
     "e": [
+     "Nein",
+     "Vielleicht",
+     "Ja",
      "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Wenn Belly dabei ist",
      "Wenn Belly dabei ist",
      "Nein",
-     "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
+     "Wenn Belly dabei ist",
+     "Vielleicht",
      "Default"
     ]
    },
@@ -133,15 +2335,36 @@
     "time": "13:00",
     "e": [
      "Ja",
-     "Default",
-     "Default",
+     "Ja",
+     "Nein",
      "Default",
      "Nein",
      "Ja",
      "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Sudachi no Maoujou",
+    "alt": "The Fledgling Demon Lord's Starter Shop",
+    "start": "2026-12-31",
+    "weekday": "do",
+    "time": "15:30",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Vielleicht",
+     "Vielleicht",
      "Default",
-     "Default",
-     "Default",
+     "Vielleicht",
+     "Vielleicht",
+     "Nein",
+     "Vielleicht",
+     "Vielleicht",
+     "Vielleicht",
      "Default"
     ]
    },
@@ -151,17 +2374,18 @@
     "start": "2027-01-01",
     "weekday": "fr",
     "time": "14:30",
+    "platform": "C",
     "e": [
-     "Default",
-     "Default",
-     "Default",
+     "Vielleicht",
+     "Nein",
+     "Ja",
      "Default",
      "Vielleicht",
      "Nein",
      "Nein",
-     "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
+     "Vielleicht",
      "Default"
     ]
    },
@@ -172,16 +2396,36 @@
     "weekday": "fr",
     "time": "17:00",
     "e": [
+     "Nein",
+     "Nein",
+     "Nein",
      "Default",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Wenn Belly dabei ist",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Shin Oishinbo",
+    "start": "2027-01-01",
+    "weekday": "fr",
+    "time": "18:00",
+    "platform": "C",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
      "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Vielleicht",
+     "Ja",
+     "Ja",
      "Vielleicht",
      "Nein",
-     "Nein",
-     "Default",
-     "Default",
-     "Default",
      "Default"
     ]
    },
@@ -194,15 +2438,15 @@
     "platform": "C",
     "e": [
      "Ja",
-     "Default",
-     "Default",
+     "Nein",
+     "Ja",
      "Default",
      "Ja",
      "Nein",
      "Nein",
-     "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
      "Default"
     ]
    },
@@ -214,16 +2458,37 @@
     "time": "14:00",
     "platform": "C",
     "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Wenn Belly dabei ist",
-     "Wenn Belly dabei ist",
      "Nein",
+     "Nein",
+     "Ja",
      "Default",
+     "Wenn Belly dabei ist",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Akazukin, Tabi no Tochuu de Shitai to Deau.",
+    "alt": "Red Riding Hood: A Detective Story",
+    "start": "2027-01-03",
+    "weekday": "so",
+    "time": "15:00",
+    "platform": "C",
+    "e": [
+     "Vielleicht",
+     "Vielleicht",
+     "Vielleicht",
      "Default",
-     "Default",
+     "Vielleicht",
+     "Vielleicht",
+     "Ja",
+     "Vielleicht",
+     "Nein",
+     "Nein",
      "Default"
     ]
    },
@@ -235,16 +2500,16 @@
     "time": "15:30",
     "platform": "C",
     "e": [
-     "Default",
-     "Default",
-     "Default",
+     "Vielleicht",
+     "Wenn Belly dabei ist",
+     "Ja",
      "Default",
      "Wenn Belly dabei ist",
      "Wenn Belly dabei ist",
      "Nein",
-     "Default",
-     "Default",
-     "Default",
+     "Wenn Belly dabei ist",
+     "Vielleicht",
+     "Vielleicht",
      "Default"
     ]
    },
@@ -254,17 +2519,18 @@
     "start": "2027-01-03",
     "weekday": "so",
     "time": "17:05",
+    "platform": "C",
     "e": [
-     "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Ja",
+     "Nein",
      "Default",
      "Ja",
      "Ja",
      "Nein",
-     "Default",
-     "Default",
-     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
      "Default"
     ]
    },
@@ -274,17 +2540,18 @@
     "start": "2027-01-04",
     "weekday": "mo",
     "time": "13:30",
+    "platform": "C",
     "e": [
+     "Nein",
+     "Wenn Belly dabei ist",
+     "Ja",
      "Default",
-     "Default",
-     "Default",
-     "Default",
+     "Wenn Belly dabei ist",
      "Wenn Belly dabei ist",
      "Nein",
      "Nein",
-     "Default",
-     "Default",
-     "Default",
+     "Ja",
+     "Nein",
      "Default"
     ]
    },
@@ -296,16 +2563,16 @@
     "time": "14:00",
     "platform": "C",
     "e": [
-     "Default",
-     "Default",
-     "Default",
+     "Vielleicht",
+     "Ja",
+     "Ja",
      "Default",
      "Wenn Belly dabei ist",
      "Wenn Belly dabei ist",
      "Nein",
-     "Default",
-     "Default",
-     "Default",
+     "Wenn Belly dabei ist",
+     "Ja",
+     "Vielleicht",
      "Default"
     ]
    },
@@ -315,56 +2582,39 @@
     "start": "2027-01-04",
     "weekday": "mo",
     "time": "15:00",
+    "platform": "C",
     "e": [
-     "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
      "Default",
      "Nein",
      "Ja",
      "Allein",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
-    "title": "Sudachi no Maoujou",
-    "alt": "The Fledgling Demon Lord's Starter Shop",
-    "start": "2027-01-04",
-    "weekday": "mo",
-    "time": "15:30",
-    "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Vielleicht",
-     "Vielleicht",
+     "Ja",
      "Nein",
-     "Default",
-     "Default",
-     "Default",
+     "Nein",
      "Default"
     ]
    },
    {
-    "title": "Shin Oishinbo",
+    "title": "Boukensha License wo Hakudatsu sareta Ossan dakedo, Manamusume ga Dekita node Nonbiri Jinsei wo Ouka suru",
+    "alt": "I Lost My Adventurer's License, but It's Fine Because I Have an Adorable Daughter Now",
     "start": "2027-01-04",
     "weekday": "mo",
-    "time": "18:00",
+    "time": "16:00",
+    "platform": "C",
     "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
      "Nein",
      "Nein",
      "Ja",
      "Default",
-     "Default",
-     "Default",
+     "Wenn Belly dabei ist",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Wenn Belly dabei ist",
+     "Nein",
      "Default"
     ]
    },
@@ -375,16 +2625,16 @@
     "weekday": "di",
     "time": "14:00",
     "e": [
-     "Default",
-     "Default",
-     "Default",
+     "Vielleicht",
+     "Nein",
+     "Ja",
      "Default",
      "Nein",
      "Nein",
      "Nein",
-     "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
+     "Ja",
      "Default"
     ]
    },
@@ -394,17 +2644,18 @@
     "start": "2027-01-05",
     "weekday": "di",
     "time": "14:30",
+    "platform": "C",
     "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
      "Vielleicht",
      "Ja",
+     "Ja",
+     "Default",
+     "Vielleicht",
      "Nein",
-     "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
      "Default"
     ]
    },
@@ -413,17 +2664,18 @@
     "start": "2027-01-05",
     "weekday": "di",
     "time": "15:00",
+    "platform": "C",
     "e": [
      "Ja",
-     "Default",
-     "Default",
+     "Ja",
+     "Nein",
      "Default",
      "Ja",
      "Ja",
      "Ja",
-     "Default",
-     "Default",
-     "Default",
+     "Ja",
+     "Ja",
+     "Nein",
      "Default"
     ]
    },
@@ -436,15 +2688,15 @@
     "platform": "C",
     "e": [
      "Nein",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
      "Default",
      "Nein",
      "Demons",
      "Nein",
-     "Default",
-     "Default",
-     "Default",
+     "Demons",
+     "Nein",
+     "Nein",
      "Default"
     ]
    },
@@ -455,16 +2707,16 @@
     "weekday": "di",
     "time": "17:29",
     "e": [
-     "Default",
-     "Default",
-     "Default",
+     "Vielleicht",
+     "Nein",
+     "Nein",
      "Default",
      "Ja",
+     "Vielleicht",
      "Ja",
+     "Nein",
      "Ja",
-     "Default",
-     "Default",
-     "Default",
+     "Nein",
      "Default"
     ]
    },
@@ -474,17 +2726,38 @@
     "start": "2027-01-06",
     "weekday": "mi",
     "time": "14:30",
+    "platform": "C",
     "e": [
-     "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
+     "Vielleicht",
      "Default",
      "Wenn Belly dabei ist",
      "Nein",
      "Nein",
+     "Wenn Belly dabei ist",
+     "Nein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Sekiro: No Defeat (TV)",
+    "start": "2027-01-06",
+    "weekday": "mi",
+    "time": "14:30",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Nein",
      "Default",
-     "Default",
-     "Default",
+     "Vielleicht",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
      "Default"
     ]
    },
@@ -496,16 +2769,16 @@
     "time": "15:00",
     "platform": "N",
     "e": [
-     "Default",
-     "Default",
-     "Default",
+     "Vielleicht",
+     "Vielleicht",
+     "Vielleicht",
      "Default",
      "Ja",
      "Ja",
      "Nein",
-     "Default",
-     "Default",
-     "Default",
+     "Ja",
+     "Nein",
+     "Vielleicht",
      "Default"
     ]
    },
@@ -514,19 +2787,19 @@
     "alt": "SSS-Class Revival Hunter",
     "start": "2027-01-06",
     "weekday": "mi",
-    "time": "16:45",
+    "time": "16:55",
     "platform": "C",
     "e": [
-     "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Vielleicht",
+     "Ja",
      "Default",
      "Ja",
      "Nein",
      "Ja",
-     "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
      "Default"
     ]
    },
@@ -538,16 +2811,16 @@
     "time": "13:25",
     "platform": "C",
     "e": [
-     "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
+     "Vielleicht",
      "Default",
      "Okinawa 3",
-     "Ja",
      "Nein",
-     "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
      "Default"
     ]
    },
@@ -557,17 +2830,18 @@
     "start": "2027-01-07",
     "weekday": "do",
     "time": "13:30",
+    "platform": "C",
     "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Vielleicht",
-     "Vielleicht",
+     "Nein",
+     "Nein",
      "Nein",
      "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
      "Default"
     ]
    },
@@ -577,16 +2851,16 @@
     "weekday": "do",
     "time": "15:30",
     "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
      "Nein",
      "Nein",
      "Nein",
      "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
      "Default"
     ]
    },
@@ -596,36 +2870,16 @@
     "weekday": "do",
     "time": "15:56",
     "e": [
-     "Default",
-     "Default",
-     "Default",
+     "Vielleicht",
+     "Nein",
+     "Nein",
      "Default",
      "Nein",
      "Ja",
      "Vielleicht",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
-    "title": "Boukensha License wo Hakudatsu sareta Ossan dakedo, Manamusume ga Dekita node Nonbiri Jinsei wo Ouka suru",
-    "alt": "I Lost My Adventurer's License, but It's Fine Because I Have an Adorable Daughter Now",
-    "start": "2027-01-07",
-    "weekday": "do",
-    "time": "16:00",
-    "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Wenn Belly dabei ist",
+     "Ja",
+     "Ja",
      "Nein",
-     "Nein",
-     "Default",
-     "Default",
-     "Default",
      "Default"
     ]
    },
@@ -636,16 +2890,16 @@
     "weekday": "do",
     "time": "16:00",
     "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
      "Ja",
+     "Default",
+     "Vielleicht",
      "Ja",
      "Nein",
-     "Default",
-     "Default",
-     "Default",
+     "Ja",
+     "Vielleicht",
+     "Nein",
      "Default"
     ]
    },
@@ -655,17 +2909,18 @@
     "start": "2027-01-07",
     "weekday": "do",
     "time": "16:26",
+    "platform": "C",
     "e": [
-     "Default",
-     "Default",
-     "Default",
+     "Vielleicht",
+     "Vielleicht",
+     "Nein",
      "Default",
      "Vielleicht",
      "Ja",
      "Nein",
-     "Default",
-     "Default",
-     "Default",
+     "Ja",
+     "Nein",
+     "Vielleicht",
      "Default"
     ]
    },
@@ -677,16 +2932,35 @@
     "time": "16:30",
     "platform": "C",
     "e": [
-     "Default",
-     "Default",
-     "Default",
+     "Wenn Belly dabei ist",
+     "Vielleicht",
+     "Ja",
      "Default",
      "Ja",
+     "Nein",
+     "Nein",
+     "Nein",
      "Vielleicht",
+     "Vielleicht",
+     "Default"
+    ]
+   },
+   {
+    "title": "Aoharu Once More",
+    "start": "2027-01-07",
+    "weekday": "do",
+    "time": "18:00",
+    "e": [
+     "Nein",
+     "Nein",
      "Nein",
      "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
      "Default"
     ]
    },
@@ -699,14 +2973,14 @@
     "platform": "C",
     "e": [
      "Ja",
-     "Default",
-     "Default",
+     "Ja",
+     "Vielleicht",
      "Default",
      "Ja",
      "Ja",
      "Ja",
-     "Default",
-     "Default",
+     "Nein",
+     "Ja",
      "Ja",
      "Default"
     ]
@@ -718,16 +2992,16 @@
     "time": "15:30",
     "platform": "C",
     "e": [
-     "Default",
-     "Default",
-     "Default",
+     "Ja",
+     "Vielleicht",
+     "Ja",
      "Default",
      "Ja",
      "Ja",
      "Ja",
-     "Default",
-     "Default",
-     "Default",
+     "Ja",
+     "Nein",
+     "Nein",
      "Default"
     ]
    },
@@ -738,15 +3012,15 @@
     "time": "16:15",
     "e": [
      "Ja",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
      "Default",
      "Nein",
      "Ja",
      "Nein",
-     "Default",
-     "Default",
-     "Default",
+     "Ja",
+     "Nein",
+     "Nein",
      "Default"
     ]
    },
@@ -756,17 +3030,18 @@
     "start": "2027-01-08",
     "weekday": "fr",
     "time": "16:30",
+    "platform": "C",
     "e": [
-     "Default",
-     "Default",
-     "Default",
+     "Vielleicht",
+     "Vielleicht",
+     "Vielleicht",
      "Default",
      "Vielleicht",
      "Ja",
      "Nein",
-     "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
+     "Vielleicht",
      "Default"
     ]
    },
@@ -778,15 +3053,15 @@
     "time": "17:23",
     "e": [
      "Ja",
-     "Default",
-     "Default",
+     "Ja",
+     "Ja",
      "Default",
      "Ja",
      "Ja",
      "Allein",
-     "Default",
-     "Default",
-     "Default",
+     "Ja",
+     "Vielleicht",
+     "Ja",
      "Default"
     ]
    },
@@ -796,16 +3071,16 @@
     "weekday": "sa",
     "time": "00:00",
     "e": [
-     "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
      "Default",
      "Nein",
      "Ja",
      "Nein",
-     "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
      "Default"
     ]
    },
@@ -817,15 +3092,15 @@
     "time": "09:30",
     "e": [
      "Nein",
-     "Default",
-     "Default",
+     "Nein",
+     "Ja",
      "Default",
      "Nein",
      "Ja",
      "Ja",
-     "Default",
-     "Default",
-     "Default",
+     "Ja",
+     "Nein",
+     "Nein",
      "Default"
     ]
    },
@@ -835,16 +3110,16 @@
     "weekday": "sa",
     "time": "14:30",
     "e": [
-     "Default",
-     "Default",
-     "Default",
+     "Vielleicht",
+     "Ja",
+     "Vielleicht",
      "Default",
      "Vielleicht",
      "Ja",
      "Ja",
-     "Default",
-     "Default",
-     "Default",
+     "Ja",
+     "Nein",
+     "Ja",
      "Default"
     ]
    },
@@ -854,16 +3129,17 @@
     "start": "2027-01-09",
     "weekday": "sa",
     "time": "15:00",
+    "platform": "C",
     "e": [
      "Nein",
-     "Default",
-     "Default",
+     "Nein",
+     "Ja",
      "Default",
      "Nein",
      "Nein",
      "Allein",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
      "Nein",
      "Default"
     ]
@@ -876,15 +3152,15 @@
     "platform": "N",
     "e": [
      "Ja",
-     "Default",
-     "Default",
+     "Ja",
+     "Ja",
      "Default",
      "Allein",
      "Ja",
      "Allein",
-     "Default",
-     "Default",
-     "Default",
+     "Ja",
+     "Nein",
+     "Nein",
      "Default"
     ]
    },
@@ -895,16 +3171,16 @@
     "time": "15:30",
     "platform": "C",
     "e": [
-     "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Ja",
+     "Ja",
      "Default",
      "Vielleicht",
      "Vielleicht",
      "Ja",
-     "Default",
-     "Default",
-     "Default",
+     "Ja",
+     "Nein",
+     "Nein",
      "Default"
     ]
    },
@@ -915,16 +3191,16 @@
     "time": "15:45",
     "platform": "N",
     "e": [
-     "Default",
-     "Default",
-     "Default",
+     "Ja",
+     "Ja",
+     "Ja",
      "Default",
      "Ja",
      "Ja",
      "Allein",
-     "Default",
-     "Default",
-     "Default",
+     "Ja",
+     "Ja",
+     "Nein",
      "Default"
     ]
    },
@@ -937,14 +3213,14 @@
     "platform": "C",
     "e": [
      "Ja",
-     "Default",
-     "Default",
+     "Ja",
+     "Ja",
      "Default",
      "Ja",
      "Ja",
      "Allein",
-     "Default",
-     "Default",
+     "Ja",
+     "Ja",
      "Ja",
      "Default"
     ]
@@ -954,17 +3230,18 @@
     "start": "2027-01-09",
     "weekday": "sa",
     "time": "16:55",
+    "platform": "D+",
     "e": [
      "Nein",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
      "Default",
      "Nein",
-     "Ja",
      "Allein",
-     "Default",
-     "Default",
-     "Default",
+     "Allein",
+     "Nein",
+     "Nein",
+     "Nein",
      "Default"
     ]
    },
@@ -975,16 +3252,16 @@
     "weekday": "sa",
     "time": "17:00",
     "e": [
-     "Default",
-     "Default",
-     "Default",
+     "Vielleicht",
+     "Nein",
+     "Ja",
      "Default",
      "Ja",
      "Ja",
      "Ja",
-     "Default",
-     "Default",
-     "Default",
+     "Ja",
+     "Nein",
+     "Nein",
      "Default"
     ]
    },
@@ -993,17 +3270,18 @@
     "start": "2027-01-09",
     "weekday": "sa",
     "time": "17:30",
+    "platform": "C",
     "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
      "Nein",
      "Nein",
      "Nein",
      "Default",
-     "Default",
-     "Default",
+     "Vielleicht",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Vielleicht",
      "Default"
     ]
    },
@@ -1013,17 +3291,18 @@
     "start": "2027-01-09",
     "weekday": "sa",
     "time": "18:00",
+    "platform": "C",
     "e": [
-     "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
      "Default",
      "Vielleicht",
      "Ja",
      "Ja",
-     "Default",
-     "Default",
-     "Default",
+     "Ja",
+     "Nein",
+     "Nein",
      "Default"
     ]
    },
@@ -1033,17 +3312,18 @@
     "start": "2027-01-09",
     "weekday": "sa",
     "time": "18:30",
+    "platform": "C",
     "e": [
-     "Default",
-     "Default",
-     "Default",
+     "Vielleicht",
+     "Vielleicht",
+     "Ja",
      "Default",
      "Ja",
      "Ja",
      "Nein",
-     "Default",
-     "Default",
-     "Default",
+     "Ja",
+     "Vielleicht",
+     "Nein",
      "Default"
     ]
    },
@@ -1053,16 +3333,16 @@
     "weekday": "sa",
     "time": "23:00",
     "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
      "Nein",
      "Nein",
      "Nein",
      "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
      "Default"
     ]
    },
@@ -1072,17 +3352,18 @@
     "start": "2027-01-10",
     "weekday": "so",
     "time": "08:30",
+    "platform": "C",
     "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
+     "Wenn Belly dabei ist",
      "Wenn Belly dabei ist",
      "Ja",
+     "Default",
+     "Wenn Belly dabei ist",
      "Nein",
-     "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
      "Default"
     ]
    },
@@ -1095,15 +3376,15 @@
     "platform": "C",
     "e": [
      "Ja",
-     "Default",
-     "Default",
+     "Ja",
+     "Ja",
      "Default",
      "Nein",
      "Ja",
      "Ja",
-     "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
      "Default"
     ]
    },
@@ -1113,16 +3394,16 @@
     "weekday": "so",
     "time": "09:30",
     "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
      "Nein",
      "Nein",
      "Ja",
      "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Nein",
+     "Nein",
+     "Ja",
      "Default"
     ]
    },
@@ -1132,16 +3413,16 @@
     "weekday": "so",
     "time": "14:00",
     "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
      "Nein",
-     "Vielleicht",
+     "Nein",
      "Nein",
      "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Demons",
+     "Nein",
+     "Demons",
+     "Nein",
+     "Nein",
      "Default"
     ]
    },
@@ -1152,15 +3433,15 @@
     "time": "14:30",
     "e": [
      "Ja",
-     "Default",
-     "Default",
+     "Ja",
+     "Ja",
      "Default",
      "Nein",
      "Ja",
      "Nein",
-     "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
      "Default"
     ]
    },
@@ -1170,17 +3451,18 @@
     "start": "2027-01-10",
     "weekday": "so",
     "time": "15:00",
+    "platform": "C",
     "e": [
-     "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
+     "Ja",
      "Default",
      "Ja",
      "Ja",
      "Nein",
-     "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
      "Default"
     ]
    },
@@ -1190,17 +3472,18 @@
     "start": "2027-01-10",
     "weekday": "so",
     "time": "15:30",
+    "platform": "C",
     "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
+     "Nein",
      "Vielleicht",
+     "Vielleicht",
+     "Default",
+     "Nein",
+     "Nein",
      "Ja",
-     "Ja",
-     "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
      "Default"
     ]
    },
@@ -1213,36 +3496,15 @@
     "platform": "C",
     "e": [
      "Ja",
-     "Default",
-     "Default",
+     "Ja",
+     "Ja",
      "Default",
      "Ja",
      "Ja",
      "Nein",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
-    "title": "Akazukin, Tabi no Tochuu de Shitai to Deau.",
-    "alt": "Red Riding Hood: A Detective Story",
-    "start": "2027-01-11",
-    "weekday": "mo",
-    "time": "15:00",
-    "platform": "C",
-    "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Vielleicht",
-     "Vielleicht",
-     "Ja",
-     "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
      "Default"
     ]
    },
@@ -1252,17 +3514,18 @@
     "start": "2027-01-11",
     "weekday": "mo",
     "time": "16:30",
+    "platform": "C",
     "e": [
      "Nein",
-     "Default",
-     "Default",
+     "Ja",
+     "Ja",
      "Default",
      "Ja",
      "Demons",
      "Nein",
-     "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Ja",
+     "Nein",
      "Default"
     ]
    },
@@ -1273,16 +3536,16 @@
     "weekday": "mo",
     "time": "17:30",
     "e": [
-     "Default",
-     "Default",
-     "Default",
+     "Vielleicht",
+     "Nein",
+     "Nein",
      "Default",
      "Ja",
      "Ja",
      "Nein",
-     "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Vielleicht",
+     "Vielleicht",
      "Default"
     ]
    },
@@ -1295,15 +3558,15 @@
     "platform": "C",
     "e": [
      "Ja",
-     "Default",
-     "Default",
+     "Ja",
+     "Ja",
      "Default",
      "Nein",
      "Ja",
      "Nein",
-     "Default",
-     "Default",
-     "Default",
+     "Ja",
+     "Nein",
+     "Nein",
      "Default"
     ]
    },
@@ -1316,15 +3579,35 @@
     "platform": "C",
     "e": [
      "Ja",
-     "Default",
-     "Default",
+     "Ja",
+     "Ja",
      "Default",
      "Nein",
      "Ja",
      "Ja",
+     "Ja",
+     "Allein",
+     "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Everyday Host (Sequel)",
+    "alt": "Everyday HOST CLUB (Sequel)",
+    "start": "2027-01-13",
+    "weekday": "mi",
+    "time": "16:26",
+    "e": [
+     "Nein",
+     "Nein",
+     "Nein",
      "Default",
-     "Default",
-     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
      "Default"
     ]
    },
@@ -1336,65 +3619,15 @@
     "platform": "N",
     "e": [
      "Ja",
+     "Ja",
+     "Nein",
      "Default",
-     "Default",
-     "Default",
-     "Vielleicht",
+     "Nein",
      "Ja",
      "Allein",
-     "Default",
-     "Default",
-     "Ja",
-     "Default"
-    ]
-   },
-   {
-    "title": "Sekiro: No Defeat (TV)",
-    "platform": "C",
-    "e": [
-     "Ja",
-     "Default",
-     "Default",
-     "Default",
-     "Vielleicht",
+     "Nein",
      "Nein",
      "Ja",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
-    "title": "Everyday Host (Sequel)",
-    "alt": "Everyday HOST CLUB (Sequel)",
-    "e": [
-     "Nein",
-     "Default",
-     "Default",
-     "Default",
-     "Nein",
-     "Nein",
-     "Nein",
-     "Default",
-     "Default",
-     "Default",
-     "Default"
-    ]
-   },
-   {
-    "title": "Aoharu Once More",
-    "e": [
-     "Default",
-     "Default",
-     "Default",
-     "Default",
-     "Nein",
-     "Nein",
-     "Nein",
-     "Default",
-     "Default",
-     "Default",
      "Default"
     ]
    }
@@ -1423,9 +3656,532 @@
   "timed": true
  },
  "history": {
-  "recordedSince": null,
-  "versions": 0,
-  "note": "Änderungen werden erst seit Beginn der nächtlichen Sicherung erfasst; davor ist nur der letzte Stand bekannt."
+  "recordedSince": "2026-12-21T08:13:00Z",
+  "versions": 4,
+  "note": "Änderungen werden erst seit Beginn der nächtlichen Sicherung erfasst (2026-12-21); davor ist nur der letzte Stand bekannt."
  },
- "changes": []
+ "changes": [
+  {
+   "at": "2026-12-22T08:13:02Z",
+   "added": [
+    "ANLEGION"
+   ]
+  },
+  {
+   "at": "2026-12-24T08:12:51Z",
+   "returned": [
+    "MONOGATARI Series: OFF & MONSTER Season - Wazamonogatari: Karen Ogre",
+    "Mairimashita! Iruma-kun: If Episode of Mafia",
+    "Kuroiwa Medaka ni Watashi no Kawaii ga Tsuujinai Season2",
+    "One-Punch Man Season 3 Cour 2",
+    "ARCANADEA",
+    "Ore to Yu nii!"
+   ],
+   "entries": [
+    {
+     "title": "One-Punch Man Season 3 Cour 2",
+     "person": "Blue",
+     "from": "Allein",
+     "to": "Ja"
+    }
+   ]
+  },
+  {
+   "at": "2026-12-28T07:53:51Z",
+   "returned": [
+    "Everyday Host (Sequel)"
+   ],
+   "moved": [
+    {
+     "title": "Mera × Death: Shinigami to Boku no Ijou na Koi",
+     "from": {
+      "weekday": "di",
+      "time": "14:00",
+      "slot": "1"
+     },
+     "to": {
+      "weekday": "di",
+      "time": "19:00",
+      "slot": "1"
+     }
+    },
+    {
+     "title": "Futsutsuka na Akujo dewa Gozaimasu ga ~Suuguu Chouso Torikae Den~ Cour 2",
+     "from": {
+      "weekday": "so",
+      "time": "15:45",
+      "slot": "2"
+     },
+     "to": {
+      "weekday": "so",
+      "time": "19:00",
+      "slot": "1"
+     }
+    },
+    {
+     "title": "Odebu Akujo ni Tensei shitara, Nazeka Last Boss Oujisama ni Shuuchaku sareteimasu",
+     "from": {
+      "weekday": "fr",
+      "time": "14:30",
+      "slot": "1"
+     },
+     "to": {
+      "weekday": "fr",
+      "time": "19:00",
+      "slot": "1"
+     }
+    },
+    {
+     "title": "Love Live! Hasunosora Jogakuin School Idol Club",
+     "from": {
+      "weekday": "so",
+      "time": "14:30",
+      "slot": "1"
+     },
+     "to": {
+      "weekday": "so",
+      "time": "19:30",
+      "slot": "2"
+     }
+    },
+    {
+     "title": "Shangri-La Frontier 3rd Season",
+     "from": {
+      "weekday": "so",
+      "time": "09:00",
+      "slot": "6"
+     },
+     "to": {
+      "weekday": "so",
+      "time": "20:00",
+      "slot": "3"
+     }
+    },
+    {
+     "title": "Akazukin, Tabi no Tochuu de Shitai to Deau.",
+     "from": {
+      "weekday": "so",
+      "time": "15:00",
+      "slot": "5"
+     },
+     "to": {
+      "weekday": "so",
+      "time": "20:30",
+      "slot": "4"
+     }
+    },
+    {
+     "title": "Kaketa Tsuki no Mercedes",
+     "from": {
+      "weekday": "so",
+      "time": "08:30",
+      "slot": "7"
+     },
+     "to": {
+      "weekday": "so",
+      "time": "21:00",
+      "slot": "5"
+     }
+    },
+    {
+     "title": "Mairimashita! Iruma-kun: If Episode of Mafia",
+     "from": {
+      "weekday": "mo",
+      "time": "15:00"
+     },
+     "to": {
+      "time": "15:00"
+     }
+    },
+    {
+     "title": "Kakunaru Ue wa",
+     "from": {
+      "weekday": "fr",
+      "time": "16:30",
+      "slot": "2"
+     },
+     "to": {
+      "weekday": "fr",
+      "time": "19:30",
+      "slot": "2"
+     }
+    },
+    {
+     "title": "Kuroiwa Medaka ni Watashi no Kawaii ga Tsuujinai Season2",
+     "from": {
+      "weekday": "di",
+      "time": "16:00"
+     },
+     "to": {
+      "time": "16:00"
+     }
+    },
+    {
+     "title": "Matsurika Kanriden",
+     "from": {
+      "weekday": "di",
+      "time": "14:30",
+      "slot": "3"
+     },
+     "to": {
+      "weekday": "di",
+      "time": "19:30",
+      "slot": "2"
+     }
+    },
+    {
+     "title": "Kyouran Reijou Nia Liston: Byoujaku Reijou ni Tensei shita Kamigoroshi no Bujin no Karei naru Musouroku",
+     "from": {
+      "weekday": "di",
+      "time": "14:25",
+      "slot": "2"
+     },
+     "to": {
+      "weekday": "di",
+      "time": "20:00",
+      "slot": "3"
+     }
+    },
+    {
+     "title": "Isekai de Cheat Skill wo Te ni Shita Ore wa, Genjitsu Sekai wo mo Musou Suru ~Level Up wa Jinsei wo Kaeta~ 2nd Season",
+     "from": {
+      "weekday": "di",
+      "time": "16:30",
+      "slot": "4"
+     },
+     "to": {
+      "weekday": "di",
+      "time": "20:30",
+      "slot": "4"
+     }
+    },
+    {
+     "title": "Sudachi no Maoujou",
+     "from": {
+      "weekday": "mo",
+      "time": "15:30"
+     },
+     "to": {
+      "weekday": "di",
+      "time": "21:00",
+      "slot": "5"
+     }
+    },
+    {
+     "title": "MONOGATARI Series: OFF & MONSTER Season - Wazamonogatari: Karen Ogre",
+     "from": {
+      "weekday": "do",
+      "time": "13:00"
+     },
+     "to": {
+      "time": "13:00"
+     }
+    },
+    {
+     "title": "Historie",
+     "from": {
+      "weekday": "fr",
+      "time": "17:23",
+      "slot": "3"
+     },
+     "to": {
+      "weekday": "fr",
+      "time": "20:00",
+      "slot": "3"
+     }
+    },
+    {
+     "title": "Kininatteru Hito ga Otoko ja Nakatta",
+     "from": {
+      "weekday": "fr",
+      "time": "15:00",
+      "slot": "4"
+     },
+     "to": {
+      "weekday": "fr",
+      "time": "20:30",
+      "slot": "4"
+     }
+    },
+    {
+     "title": "BLESS",
+     "from": {
+      "weekday": "fr",
+      "time": "15:30",
+      "slot": "5"
+     },
+     "to": {
+      "weekday": "fr",
+      "time": "21:00",
+      "slot": "5"
+     }
+    },
+    {
+     "title": "BanG Dream! MyGO!!!!! // Ave Mujica",
+     "from": {
+      "weekday": "fr",
+      "time": "16:15",
+      "slot": "6"
+     },
+     "to": {
+      "weekday": "fr",
+      "time": "21:30",
+      "slot": "6"
+     }
+    },
+    {
+     "title": "Isekai Munchkin: HP1 no Mama de Saikyou Saisoku Dungeon Kouryaku",
+     "from": {
+      "weekday": "do",
+      "time": "16:30"
+     },
+     "to": {
+      "weekday": "fr",
+      "time": "22:00",
+      "slot": "7"
+     }
+    },
+    {
+     "title": "Zatsuyou Fuyo Jutsushi ga Jibun no Saikyou ni Kizuku made: Meiwaku wo Kakenai You ni Shite Kimashita ga, Tsuihou sareta node Suki ni Ikiru Koto ni Shimashita",
+     "from": {
+      "weekday": "mo",
+      "time": "14:00"
+     },
+     "to": {
+      "weekday": "fr",
+      "time": "22:30",
+      "slot": "8"
+     }
+    },
+    {
+     "title": "One-Punch Man Season 3 Cour 2",
+     "from": {
+      "weekday": "sa",
+      "time": "15:00"
+     },
+     "to": {
+      "time": "15:00"
+     }
+    },
+    {
+     "title": "ARCANADEA",
+     "from": {
+      "weekday": "sa",
+      "time": "17:30"
+     },
+     "to": {
+      "time": "17:30"
+     }
+    },
+    {
+     "title": "Spirit Circle",
+     "from": {
+      "weekday": "so",
+      "time": "10:00",
+      "slot": "3"
+     },
+     "to": {
+      "weekday": "so",
+      "time": "21:30",
+      "slot": "6"
+     }
+    },
+    {
+     "title": "Himekishi-sama no Himo",
+     "from": {
+      "weekday": "so",
+      "time": "15:30",
+      "slot": "4"
+     },
+     "to": {
+      "weekday": "so",
+      "time": "22:00",
+      "slot": "7"
+     }
+    },
+    {
+     "title": "Yuukyuu no Gusha Asley no, Kenja no Susume",
+     "from": {
+      "weekday": "so",
+      "time": "14:00"
+     },
+     "to": {
+      "weekday": "so",
+      "time": "22:30",
+      "slot": "8"
+     }
+    },
+    {
+     "title": "Doukyo Shiteiru Kensei no Onna Shishou ga Kawaisugite Mainichi Shiawase desu",
+     "from": {
+      "weekday": "so",
+      "time": "17:05",
+      "slot": "8"
+     },
+     "to": {
+      "weekday": "so",
+      "time": "23:00",
+      "slot": "9"
+     }
+    },
+    {
+     "title": "Ramen Akaneko Season 2",
+     "from": {
+      "weekday": "so",
+      "time": "09:30"
+     },
+     "to": {
+      "weekday": "so"
+     }
+    },
+    {
+     "title": "Ore to Yu nii!",
+     "from": {
+      "weekday": "so",
+      "time": "14:00"
+     },
+     "to": {
+      "time": "14:00"
+     }
+    },
+    {
+     "title": "Shin no Seijo de Aru Watashi wa Tsuihou saremashita. Dakara Kono Kuni wa Mou Owari desu",
+     "from": {
+      "weekday": "so",
+      "time": "15:00"
+     },
+     "to": {
+      "weekday": "so"
+     }
+    },
+    {
+     "title": "Kaze wo Tsugu Mono",
+     "from": {
+      "weekday": "so",
+      "time": "15:30"
+     },
+     "to": {
+      "weekday": "so"
+     }
+    },
+    {
+     "title": "MARRIAGETOXIN Season 2",
+     "from": {
+      "weekday": "di",
+      "time": "15:00",
+      "slot": "5"
+     },
+     "to": {
+      "weekday": "di",
+      "time": "21:30",
+      "slot": "6"
+     }
+    },
+    {
+     "title": "Nabe ni Dangan wo Ukenagara",
+     "from": {
+      "weekday": "di",
+      "time": "17:29",
+      "slot": "6"
+     },
+     "to": {
+      "weekday": "di",
+      "time": "22:00",
+      "slot": "7"
+     }
+    },
+    {
+     "title": "Shishite Ikiru SSS-kyuu Hunter",
+     "from": {
+      "weekday": "mi",
+      "time": "16:45"
+     },
+     "to": {
+      "time": "16:45"
+     }
+    },
+    {
+     "title": "Giant Ojou-sama",
+     "from": {
+      "weekday": "di",
+      "time": "17:30",
+      "slot": "7"
+     },
+     "to": {
+      "weekday": "di",
+      "time": "22:30",
+      "slot": "8"
+     }
+    }
+   ],
+   "entries": [
+    {
+     "title": "Mera × Death: Shinigami to Boku no Ijou na Koi",
+     "person": "Terra",
+     "from": "Medaka Kuroiwa",
+     "to": "Nein"
+    },
+    {
+     "title": "Mera × Death: Shinigami to Boku no Ijou na Koi",
+     "person": "Quecks",
+     "from": "Medaka Kuroiwa",
+     "to": "Nein"
+    },
+    {
+     "title": "Akane-banashi Season 2",
+     "person": "Rei",
+     "from": "Arcanadea",
+     "to": "Nein"
+    },
+    {
+     "title": "Akane-banashi Season 2",
+     "person": "Matthias",
+     "from": "Arcanadea",
+     "to": "Nein"
+    },
+    {
+     "title": "Arafoo Kenja no Isekai Seikatsu Nikki",
+     "person": "Terra",
+     "from": "Wenn Belly dabei ist",
+     "to": "Nein"
+    },
+    {
+     "title": "Matsurika Kanriden",
+     "person": "Terra",
+     "from": "Vielleicht",
+     "to": "Nein"
+    },
+    {
+     "title": "Sudachi no Maoujou",
+     "person": "Quecks",
+     "from": "Vielleicht",
+     "to": "Nein"
+    },
+    {
+     "title": "Isekai Munchkin: HP1 no Mama de Saikyou Saisoku Dungeon Kouryaku",
+     "person": "Terra",
+     "from": "Nein",
+     "to": "Medaka Kuroiwa"
+    },
+    {
+     "title": "Isekai Munchkin: HP1 no Mama de Saikyou Saisoku Dungeon Kouryaku",
+     "person": "Quecks",
+     "from": "Nein",
+     "to": "Medaka Kuroiwa"
+    },
+    {
+     "title": "ARCANADEA",
+     "person": "Rei",
+     "from": "Vielleicht",
+     "to": "Nein"
+    },
+    {
+     "title": "ARCANADEA",
+     "person": "Matthias",
+     "from": "Vielleicht",
+     "to": "Allein"
+    }
+   ]
+  }
+ ]
 }

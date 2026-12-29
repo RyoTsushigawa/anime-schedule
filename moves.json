@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-16T17:40:14.484Z",
+ "updated": "2026-12-27T18:35:59.560Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -58,233 +58,473 @@
    "week": ""
   },
   {
-   "show": "sekaisaikyounomajohajimemashita",
-   "title": "The World's Strongest Witch",
-   "tag": "",
-   "time": "",
-   "week": "2026-11-30",
-   "skip": true
-  },
-  {
-   "show": "extra:211778",
-   "title": "The World's Strongest Witch",
-   "extra": true,
-   "media": {
-    "id": 211778,
-    "title": {
-     "romaji": "Sekai Saikyou no Majo, Hajimemashita",
-     "english": "The World's Strongest Witch"
-    },
-    "coverImage": {
-     "medium": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx211778-0MXK5HqVFBYH.jpg"
-    },
-    "siteUrl": "https://anilist.co/anime/211778",
-    "episodes": null,
-    "duration": 24,
-    "externalLinks": [
-     {
-      "site": "Official Site",
-      "url": "https://sekamajo-anime.com/"
-     },
-     {
-      "site": "Twitter",
-      "url": "https://x.com/sekamajo_anime"
-     },
-     {
-      "site": "Crunchyroll",
-      "url": "https://www.crunchyroll.com/series/GT00384009/the-worlds-strongest-witch"
-     },
-     {
-      "site": "Bilibili TV",
-      "url": "https://www.bilibili.tv/en/media/2432827"
-     },
-     {
-      "site": "YouTube",
-      "url": "https://www.youtube.com/playlist?list=PLLJ_VmZxSJuY"
-     }
-    ]
-   },
-   "first": 9,
-   "last": 9,
-   "out": 9,
-   "day": "2026-12-03",
-   "time": "21:00",
-   "week": "2026-11-30"
-  },
-  {
-   "show": "sekaisaikyounomajohajimemashita",
-   "title": "The World's Strongest Witch",
-   "tag": "",
-   "time": "",
-   "week": "2026-12-07",
-   "skip": true,
-   "keepTime": true
-  },
-  {
-   "show": "extra:211778",
-   "title": "The World's Strongest Witch",
-   "extra": true,
-   "media": {
-    "id": 211778,
-    "title": {
-     "romaji": "Sekai Saikyou no Majo, Hajimemashita",
-     "english": "The World's Strongest Witch"
-    },
-    "coverImage": {
-     "medium": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx211778-0MXK5HqVFBYH.jpg"
-    },
-    "siteUrl": "https://anilist.co/anime/211778",
-    "episodes": null,
-    "duration": 24,
-    "externalLinks": [
-     {
-      "site": "Official Site",
-      "url": "https://sekamajo-anime.com/"
-     },
-     {
-      "site": "Twitter",
-      "url": "https://x.com/sekamajo_anime"
-     },
-     {
-      "site": "Crunchyroll",
-      "url": "https://www.crunchyroll.com/series/GT00384009/the-worlds-strongest-witch"
-     },
-     {
-      "site": "Bilibili TV",
-      "url": "https://www.bilibili.tv/en/media/2432827"
-     },
-     {
-      "site": "YouTube",
-      "url": "https://www.youtube.com/playlist?list=PLLJ_VmZxSJuY"
-     }
-    ]
-   },
-   "first": 10,
-   "last": 10,
-   "out": 10,
-   "day": "2026-12-10",
-   "time": "21:00",
-   "week": "2026-12-07"
-  },
-  {
-   "show": "magicknightrayearth2026",
-   "title": "Magic Knight Rayearth (2026)",
-   "tag": "Mi.",
-   "time": "21:30",
-   "week": "2026-12-07"
-  },
-  {
-   "show": "sorawaakaikawanohotori",
-   "title": "Sora wa Akai Kawa no Hotori",
-   "tag": "Mi.",
-   "time": "22:00",
-   "week": "2026-12-07"
-  },
-  {
-   "show": "@pauses",
-   "week": "2026-12-07",
-   "day": "2026-12-11"
-  },
-  {
-   "show": "kusuriyanohitorigotoseason3",
-   "title": "Kusuriya no Hitorigoto 3rd Season",
-   "tag": "Fr.",
-   "time": "19:30",
-   "week": "2026-12-07"
-  },
-  {
-   "show": "sasakitopiichanseason2",
-   "title": "Sasaki to Pii-chan Season 2",
-   "tag": "Fr.",
-   "time": "20:00",
-   "week": "2026-12-07"
-  },
-  {
-   "show": "tsuihousaretatenseijuukishiwagamechishikidemusousuru",
-   "title": "Tsuihou sareta Tensei Juukishi wa Game Chishiki de Musou suru",
-   "tag": "Fr.",
-   "time": "20:30",
-   "week": "2026-12-07"
-  },
-  {
    "show": "hotarunoyomeiri",
    "title": "Hotaru no Yomeiri",
    "tag": "Fr.",
    "time": "20:30",
    "week": "2026-12-14"
+  },
+  {
+   "show": "mahoushoujoikuseikeikakurestart",
+   "title": "Mahou Shoujo Ikusei Keikaku restart",
+   "tag": "Do.",
+   "time": "19:30",
+   "week": "2026-12-14",
+   "skip": true,
+   "keepTime": true
+  },
+  {
+   "show": "tenseishitarakendeshitaii",
+   "title": "Tensei Shitara Ken Deshita II",
+   "tag": "Do.",
+   "time": "22:00",
+   "week": "2026-12-14"
+  },
+  {
+   "show": "koorinojouhekiseason2",
+   "title": "Koori no Jouheki 2nd Season",
+   "tag": "Do.",
+   "time": "20:30",
+   "week": "2026-12-14"
+  },
+  {
+   "show": "fxsenshikurumichan",
+   "title": "FX Senshi Kurumi-chan",
+   "tag": "Do.",
+   "time": "21:00",
+   "week": "2026-12-14"
+  },
+  {
+   "show": "tougenankinikkokegonnotakihen",
+   "title": "TOUGEN ANKI ~Nikko Kegon no Taki-hen~",
+   "tag": "Fr.",
+   "time": "21:00",
+   "week": "2026-12-14"
+  },
+  {
+   "show": "aokidenshouwelshshedar",
+   "title": "Aoki Denshou: Welsh & Shedar",
+   "tag": "Fr.",
+   "time": "21:30",
+   "week": "2026-12-14"
+  },
+  {
+   "show": "uchinootoutodomogasumimasen",
+   "title": "Uchi no Otouto-domo ga Sumimasen",
+   "tag": "Fr.",
+   "time": "22:00",
+   "week": "2026-12-14"
+  },
+  {
+   "show": "magicalexplorer",
+   "title": "Magical★Explorer",
+   "tag": "So.",
+   "time": "21:00",
+   "week": "2026-12-14"
+  },
+  {
+   "show": "shuironokamen",
+   "title": "Shuiro no Kamen",
+   "tag": "Sa.",
+   "time": "21:30",
+   "week": "2026-12-14"
+  },
+  {
+   "show": "vertexforce",
+   "title": "VERTEX FORCE",
+   "tag": "Sa.",
+   "time": "21:30",
+   "week": "2026-12-14"
+  },
+  {
+   "show": "seitokainimoanawaaru",
+   "title": "Seitokai ni mo Ana wa Aru!",
+   "tag": "Sa.",
+   "time": "20:30",
+   "week": "2026-12-14"
+  },
+  {
+   "show": "kerorogunsou",
+   "title": "Keroro Gunsou☆",
+   "tag": "Sa.",
+   "time": "21:00",
+   "week": "2026-12-14"
+  },
+  {
+   "show": "marronnieroukokunoshichininnokishi",
+   "title": "Marronnier Oukoku no Shichinin no Kishi",
+   "tag": "Sa.",
+   "time": "22:00",
+   "week": "2026-12-14"
+  },
+  {
+   "show": "hyoukennomajutsushigasekaiwosuberuii",
+   "title": "The Iceblade Sorcerer Shall Rule the World II",
+   "tag": "Sa.",
+   "time": "21:00",
+   "week": "2026-12-21",
+   "double": true,
+   "by": "Rei"
+  },
+  {
+   "show": "aonohakoseason2",
+   "title": "Ao no Hako Season2",
+   "tag": "So.",
+   "time": "19:00",
+   "week": "2026-12-21"
+  },
+  {
+   "show": "spiritcircle",
+   "title": "Spirit Circle",
+   "tag": "So.",
+   "time": "19:30",
+   "week": "2026-12-21"
+  },
+  {
+   "show": "shinjazeronomegamisamatohajimeruisekaikouryaku",
+   "title": "Shinja Zero no Megami-sama to Hajimeru Isekai Kouryaku",
+   "tag": "So.",
+   "time": "20:00",
+   "week": "2026-12-21"
+  },
+  {
+   "show": "kanatakara",
+   "title": "Kanata kara",
+   "tag": "So.",
+   "time": "20:00",
+   "week": "2026-12-21"
+  },
+  {
+   "show": "mezametarasaikyousoubitouchuusenmochidattanodeikkodatemezashiteyouheitoshitejiyuuniikitai",
+   "title": "Mezametara Saikyou Soubi to Uchuusenmochi Datta node, Ikkodate Mezashite Youhei toshite Jiyuu ni Ikitai",
+   "tag": "So.",
+   "time": "20:30",
+   "week": "2026-12-21"
+  },
+  {
+   "show": "kyoufucollector",
+   "title": "Kyoufu Collector",
+   "tag": "So.",
+   "time": "21:00",
+   "week": "2026-12-21"
+  },
+  {
+   "show": "ojisanwakawaiimonogaosuki",
+   "title": "Ojisan wa Kawaii Mono ga Osuki.",
+   "tag": "So.",
+   "time": "20:30",
+   "week": "2026-12-21"
+  },
+  {
+   "show": "extra:219548:1",
+   "title": "Spirit Circle",
+   "extra": true,
+   "media": {
+    "id": 219548,
+    "title": {
+     "romaji": "Spirit Circle",
+     "english": "Spirit Circle"
+    },
+    "coverImage": {
+     "medium": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx219548-VaPHiy1b7U2X.jpg"
+    },
+    "siteUrl": "https://anilist.co/anime/219548",
+    "episodes": 18,
+    "duration": null,
+    "externalLinks": [
+     {
+      "site": "Twitter",
+      "url": "https://x.com/spiritcircle_pr"
+     },
+     {
+      "site": "Official Site",
+      "url": "https://www.spiritcircle.jp/"
+     },
+     {
+      "site": "Crunchyroll",
+      "url": "https://www.crunchyroll.com/series/GT00384011"
+     }
+    ]
+   },
+   "first": 1,
+   "last": 1,
+   "out": 7,
+   "from": "2026-12-27",
+   "day": "2026-12-27",
+   "time": "19:30",
+   "week": "2026-12-21",
+   "by": "Ryo"
+  },
+  {
+   "show": "extra:219548:2",
+   "title": "Spirit Circle",
+   "extra": true,
+   "media": {
+    "id": 219548,
+    "title": {
+     "romaji": "Spirit Circle",
+     "english": "Spirit Circle"
+    },
+    "coverImage": {
+     "medium": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx219548-VaPHiy1b7U2X.jpg"
+    },
+    "siteUrl": "https://anilist.co/anime/219548",
+    "episodes": 18,
+    "duration": null,
+    "externalLinks": [
+     {
+      "site": "Twitter",
+      "url": "https://x.com/spiritcircle_pr"
+     },
+     {
+      "site": "Official Site",
+      "url": "https://www.spiritcircle.jp/"
+     },
+     {
+      "site": "Crunchyroll",
+      "url": "https://www.crunchyroll.com/series/GT00384011"
+     }
+    ]
+   },
+   "first": 2,
+   "last": 4,
+   "out": 7,
+   "from": "2026-12-27",
+   "day": "2026-12-29",
+   "time": "",
+   "week": "2026-12-28",
+   "by": "Ryo"
+  },
+  {
+   "show": "extra:219548:5",
+   "title": "Spirit Circle",
+   "extra": true,
+   "media": {
+    "id": 219548,
+    "title": {
+     "romaji": "Spirit Circle",
+     "english": "Spirit Circle"
+    },
+    "coverImage": {
+     "medium": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx219548-VaPHiy1b7U2X.jpg"
+    },
+    "siteUrl": "https://anilist.co/anime/219548",
+    "episodes": 18,
+    "duration": null,
+    "externalLinks": [
+     {
+      "site": "Twitter",
+      "url": "https://x.com/spiritcircle_pr"
+     },
+     {
+      "site": "Official Site",
+      "url": "https://www.spiritcircle.jp/"
+     },
+     {
+      "site": "Crunchyroll",
+      "url": "https://www.crunchyroll.com/series/GT00384011"
+     }
+    ]
+   },
+   "first": 5,
+   "last": 7,
+   "out": 7,
+   "from": "2026-12-27",
+   "day": "2026-12-30",
+   "time": "",
+   "week": "2026-12-28",
+   "by": "Ryo"
+  },
+  {
+   "show": "@pauses",
+   "week": "2026-12-21",
+   "day": "2026-12-23",
+   "by": "Ryo"
+  },
+  {
+   "show": "@pauses",
+   "week": "2026-12-21",
+   "day": "2026-12-25",
+   "by": "Ryo"
+  },
+  {
+   "show": "sekaisaikyounomajohajimemashita",
+   "title": "Sekai Saikyou no Majo, Hajimemashita",
+   "tag": "Mi.",
+   "time": "21:00",
+   "week": "2026-12-21",
+   "by": "Ryo"
+  },
+  {
+   "show": "extra:160803",
+   "title": "Magical Girl Raising Project: Restart",
+   "extra": true,
+   "media": {
+    "id": 160803,
+    "title": {
+     "romaji": "Mahou Shoujo Ikusei Keikaku: restart",
+     "english": "Magical Girl Raising Project: Restart"
+    },
+    "coverImage": {
+     "medium": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx160803-Rcr3IvhE7q9c.png"
+    },
+    "siteUrl": "https://anilist.co/anime/160803",
+    "episodes": 12,
+    "duration": 24,
+    "externalLinks": [
+     {
+      "site": "Official Site",
+      "url": "https://mahoiku.com/anime/restart"
+     },
+     {
+      "site": "YouTube",
+      "url": "https://www.youtube.com/@mahoiku2official"
+     },
+     {
+      "site": "Twitter",
+      "url": "https://x.com/MGRP_PrjRestart"
+     },
+     {
+      "site": "OceanVeil",
+      "url": "https://oceanveil.net/anime_titles/544"
+     },
+     {
+      "site": "YouTube",
+      "url": "https://www.youtube.com/playlist?list=PLTPDFXU5mBC8"
+     }
+    ]
+   },
+   "first": 10,
+   "last": 10,
+   "out": 11,
+   "day": "2026-12-23",
+   "time": "19.30",
+   "week": "2026-12-21",
+   "by": "Ryo"
+  },
+  {
+   "show": "mahoushoujoikuseikeikakurestart",
+   "title": "Magical Girl Raising Project: Restart",
+   "tag": "Do.",
+   "time": "19:00",
+   "week": "2026-12-21",
+   "skip": true,
+   "by": "Rei"
+  },
+  {
+   "show": "hotarunoyomeiri",
+   "title": "Firefly Wedding",
+   "tag": "Fr.",
+   "time": "20:30",
+   "week": "2026-12-21",
+   "by": "Rei"
+  },
+  {
+   "show": "aokidenshouwelshshedar",
+   "title": "Welsh & Shedar",
+   "tag": "Fr.",
+   "time": "21:00",
+   "week": "2026-12-21",
+   "by": "Rei"
+  },
+  {
+   "show": "marronnieroukokunoshichininnokishi",
+   "title": "The Seven Knights of the Marronnier Kingdom",
+   "tag": "Sa.",
+   "time": "20:00",
+   "week": "2026-12-21",
+   "by": "Rei"
+  },
+  {
+   "show": "seitokainimoanawaaru",
+   "title": "Even the Student Council Has Its Holes!",
+   "tag": "Sa.",
+   "time": "20:30",
+   "week": "2026-12-21",
+   "by": "Rei"
+  },
+  {
+   "show": "vertexforce",
+   "title": "VERTEX FORCE",
+   "tag": "Sa.",
+   "time": "20:00",
+   "week": "2026-12-21",
+   "by": "Rei"
+  },
+  {
+   "show": "extra:186742",
+   "title": "A Certain Dark Item",
+   "extra": true,
+   "media": {
+    "id": 186742,
+    "title": {
+     "romaji": "Toaru Anbu no ITEM",
+     "english": "A Certain Dark Item"
+    },
+    "coverImage": {
+     "medium": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/small/bx186742-v7yfbefc8fuO.png"
+    },
+    "siteUrl": "https://anilist.co/anime/186742",
+    "episodes": 11,
+    "duration": 23,
+    "externalLinks": [
+     {
+      "site": "Twitter",
+      "url": "https://x.com/toaru_project"
+     },
+     {
+      "site": "Official Site",
+      "url": "https://toaru-project.com/item/"
+     },
+     {
+      "site": "Crunchyroll",
+      "url": "https://www.crunchyroll.com/series/GT00383991/a-certain-dark-item"
+     }
+    ]
+   },
+   "first": 11,
+   "last": 11,
+   "out": 11,
+   "day": "2026-12-26",
+   "time": "20.00",
+   "week": "2026-12-21",
+   "by": "Ryo"
   }
  ],
  "absent": [
   {
-   "day": "2026-12-15",
+   "day": "2026-12-26",
    "people": [
-    "Belly"
+    "Blue"
    ],
    "maybe": true
   },
   {
-   "day": "2026-12-15",
+   "day": "2026-12-26",
    "people": [
-    "Quecks",
-    "Marius"
-   ],
-   "from": "21:00"
-  },
-  {
-   "day": "2026-12-15",
-   "people": [
-    "Rei"
-   ],
-   "until": "20:00"
-  },
-  {
-   "day": "2026-12-16",
-   "people": [
-    "Rei",
     "Quecks"
    ]
   },
   {
-   "day": "2026-12-16",
+   "day": "2026-12-26",
    "people": [
-    "Belly"
+    "Marius"
+   ],
+   "until": "20:30"
+  },
+  {
+   "day": "2026-12-27",
+   "people": [
+    "Quecks"
    ],
    "maybe": true
   },
   {
-   "day": "2026-12-17",
-   "reason": "Mitgliederversammlung Handball",
+   "day": "2026-12-27",
    "people": [
-    "Rei"
-   ]
-  },
-  {
-   "day": "2026-12-19",
-   "maybe": true,
-   "reason": "Weihnachtsfeier",
-   "people": [
-    "Rei"
-   ]
-  },
-  {
-   "day": "2026-12-21",
-   "until": "23:00",
-   "people": [
-    "Rei"
-   ]
-  },
-  {
-   "day": "2026-12-23",
-   "people": [
-    "Rei"
-   ]
-  },
-  {
-   "day": "2026-12-24",
-   "from": "20:00",
-   "people": [
-    "Rei"
-   ]
+    "Terra"
+   ],
+   "until": "20:30"
   },
   {
    "day": "2026-12-28",
@@ -300,10 +540,34 @@
    ]
   },
   {
+   "day": "2026-12-30",
+   "people": [
+    "Belly"
+   ]
+  },
+  {
    "day": "2026-12-31",
-   "from": "20:00",
    "people": [
     "Rei"
+   ],
+   "from": "20:00"
+  },
+  {
+   "day": "2026-12-31",
+   "people": [
+    "Belly"
+   ]
+  },
+  {
+   "day": "2027-01-01",
+   "people": [
+    "Belly"
+   ]
+  },
+  {
+   "day": "2027-01-02",
+   "people": [
+    "Belly"
    ]
   },
   {
@@ -433,9 +697,20 @@
  ],
  "editors": [
   {
-   "name": "Ryo",
-   "hash": "3154d22ddf69b8b3af39f7550caaec0ae56075b46055851a2b571c99ffec1715",
-   "at": "2026-12-11T08:35:35.422Z"
+   "person": "Blue",
+   "at": "2026-12-22T07:19:24.542Z"
+  },
+  {
+   "person": "Marvin",
+   "at": "2026-12-22T07:19:32.455Z"
+  },
+  {
+   "person": "Terra",
+   "at": "2026-12-22T07:19:36.067Z"
+  },
+  {
+   "person": "Rei",
+   "at": "2026-12-22T07:19:38.673Z"
   }
  ],
  "reasons": [

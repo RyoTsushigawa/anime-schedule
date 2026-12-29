@@ -36,7 +36,7 @@ jobs:
           node tools/chronicle-report.mjs
       - name: Save
         run: |
-          git add chronicle.json chronicle
+          git add chronicle.json chronicle-lite.json chronicle
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"

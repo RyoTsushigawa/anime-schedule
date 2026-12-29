@@ -80,13 +80,16 @@ function discordMessage({ date, groups, skipped = [] }) {
         ? 'Morgen'
         : `Am ${dayName(date)}`;
   const lines = groups.map(g => {
-    const finale = r => r.m?.episodes > 1 && r.episodes?.length && Math.max(...r.episodes) === r.m.episodes;
+    const finale = r => isFinale(r.m, r.episodes);
     const names = [
       ...new Set(
         g.map(
           r =>
             nickOf(r) +
-            ((r.slot?.double || r.double) && r.episodes?.length > 1 ? ' (x2)' : '') +
+            // Doppelt, several episodes at once, or one part of them (Folgen aufteilen)
+            ((r.slot?.double || r.double || isBlock(r.extra)) && r.episodes?.length > 1
+              ? ` (x${r.episodes.length})`
+              : '') +
             (finale(r) ? ' (Finale)' : '')
         )
       )
@@ -241,7 +244,14 @@ function showNickFields() {
       const chips = nicknameSuggestions(title)
         .map(
           name =>
-            `<button type="button" class="nick-suggestion" data-nick-suggest="${esc(name)}" title="Vorschlag übernehmen (noch nicht speichern)">${esc(name)}</button>`
+            html`<button
+              type="button"
+              class="nick-suggestion"
+              data-nick-suggest="${name}"
+              title="Vorschlag übernehmen (noch nicht speichern)"
+            >
+              ${name}
+            </button>`
         )
         .join('');
       return `<div class="nick-item" data-days="${[...r.nickDays].join(',')}" data-title="${esc([title, r.show.romaji].filter(Boolean).join(' '))}"><label class="nick-row"><span title="${esc(title)}">${esc(title)}</span><input data-nick="${esc(nickKey(r))}" data-nick-title="${esc(titleKey(r))}" value="${esc(savedNick(r))}" placeholder="Eigener Kurzname" maxlength="80" autocomplete="off" aria-label="Spitzname für ${esc(title)}"></label>${chips ? `<div class="nick-suggestions"><span>Vorschläge</span>${chips}</div>` : ''}</div>`;
@@ -339,10 +349,9 @@ $('discordNickSave').onclick = async () => {
   }
 };
 async function saveNicknames(changes) {
-  const headers = { Authorization: `Bearer ${movesKey}`, Accept: 'application/vnd.github+json' };
   for (let attempt = 0; attempt < 4; attempt++) {
     if (attempt) await new Promise(r => setTimeout(r, 800 * attempt));
-    const current = await fetch(NICKNAMES_API + '?ref=main&_=' + Date.now(), { headers, cache: 'no-store' });
+    const current = await githubCall(NICKNAMES_API + '?ref=main&_=' + Date.now());
     const meta = current.ok ? await current.json() : null;
     let remote = {};
     try {
@@ -357,18 +366,12 @@ async function saveNicknames(changes) {
     emotes = { ...DEFAULT_EMOTES, ...known };
     const file = { updated: new Date().toISOString(), names, ...(Object.keys(known).length && { emotes: known }) };
     const content = btoa(unescape(encodeURIComponent(JSON.stringify(file, null, 1) + '\n')));
-    const res = await fetch(NICKNAMES_API, {
+    const res = await githubCall(NICKNAMES_API, {
       method: 'PUT',
-      headers,
       body: JSON.stringify({ message: 'Spitznamen', content, branch: 'main', ...(meta?.sha && { sha: meta.sha }) })
     });
     if (res.ok) return names;
-    if (res.status !== 409 && res.status !== 422)
-      throw new Error(
-        res.status === 401 || res.status === 403
-          ? 'der GitHub-Schlüssel darf hier nicht schreiben'
-          : `GitHub antwortet ${res.status}`
-      );
+    if (res.status !== 409 && res.status !== 422) throw new Error(githubRefused(res.status));
   }
   throw new Error('gerade gleichzeitig gespeichert, bitte nochmal versuchen');
 }
@@ -402,7 +405,6 @@ $('discordCopy').onclick = async () => {
 // (daily-post.json), so a retry can't post twice.
 const REPO_API = 'https://api.github.com/repos/RyoTsushigawa/anime-schedule';
 const DELIVERY_KINDS = ['Tagespost', 'Tagespost (erneut)', 'Aktualisierung'];
-const berlinIso = (d = new Date()) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(d);
 // runs from before the workflow named them: an edit is a push, the daily post the helper's start between 08:30 and 09:59
 function deliveryKind(r) {
   if (DELIVERY_KINDS.includes(r.display_title) || r.display_title === 'Probe') return r.display_title;
@@ -452,13 +454,11 @@ function deliveryState(runs, post, now = new Date()) {
   return { rows, postedToday, sendNow, attention: sendNow || rows.some(r => r.retry) };
 }
 async function loadDeliveries() {
-  const headers = { Authorization: `Bearer ${movesKey}`, Accept: 'application/vnd.github+json' };
   const [runs, post] = await Promise.all([
-    fetch(REPO_API + '/actions/workflows/discord-daily.yml/runs?per_page=40&_=' + Date.now(), {
-      headers,
-      cache: 'no-store'
-    }).then(r => (r.ok ? r.json() : Promise.reject(new Error('GitHub antwortet ' + r.status)))),
-    fetch(REPO_API + '/contents/daily-post.json?ref=main&_=' + Date.now(), { headers, cache: 'no-store' })
+    githubCall(REPO_API + '/actions/workflows/discord-daily.yml/runs?per_page=40&_=' + Date.now()).then(r =>
+      r.ok ? r.json() : Promise.reject(new Error('GitHub antwortet ' + r.status))
+    ),
+    githubCall(REPO_API + '/contents/daily-post.json?ref=main&_=' + Date.now())
       .then(r => (r.ok ? r.json() : null))
       .then(meta =>
         meta?.content ? JSON.parse(decodeURIComponent(escape(atob(meta.content.replace(/\s/g, ''))))) : null
@@ -498,15 +498,14 @@ function drawDeliveries() {
 }
 const DELIVERY_CACHE = 'deliveries.v1',
   DELIVERY_TTL = 30 * 60000;
-const deliveryDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(new Date());
 async function refreshDeliveries(showErrors = true, force = false) {
-  if (!movesKey) return;
+  if (!ownerHere()) return;
   if (!force) {
     try {
       const saved = JSON.parse(localStorage.getItem(DELIVERY_CACHE) || 'null');
       if (
         saved &&
-        saved.day === deliveryDay() &&
+        saved.day === berlinIso() &&
         saved.data &&
         ((saved.data.postedToday && !saved.data.attention) || Date.now() - saved.at < DELIVERY_TTL)
       ) {
@@ -518,9 +517,7 @@ async function refreshDeliveries(showErrors = true, force = false) {
   }
   try {
     deliveries = await loadDeliveries();
-    try {
-      localStorage.setItem(DELIVERY_CACHE, JSON.stringify({ at: Date.now(), day: deliveryDay(), data: deliveries }));
-    } catch {}
+    stash.set(DELIVERY_CACHE, JSON.stringify({ at: Date.now(), day: berlinIso(), data: deliveries }));
     drawDeliveries();
   } catch (e) {
     if (showErrors) $('deliveryList').innerHTML = `<li class="muted">Nicht geladen: ${esc(e.message)}</li>`;
@@ -528,23 +525,18 @@ async function refreshDeliveries(showErrors = true, force = false) {
 }
 const actionsError = status =>
   status === 403 || status === 404
-    ? 'der GitHub-Schlüssel darf Workflows nicht starten (Recht „Actions: Lesen und Schreiben“ fehlt)'
+    ? githubRefused(
+        status,
+        'der GitHub-Schlüssel des Speicher-Dienstes darf Workflows nicht starten (Recht „Actions: Lesen und Schreiben“ fehlt)'
+      )
     : 'GitHub antwortet ' + status;
 async function retryDelivery(run) {
-  const res = await fetch(`${REPO_API}/actions/runs/${run}/rerun`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${movesKey}`, Accept: 'application/vnd.github+json' }
-  });
+  const res = await githubCall(`${REPO_API}/actions/runs/${run}/rerun`, { method: 'POST' });
   if (!res.ok) throw new Error(actionsError(res.status));
 }
 async function sendDeliveryNow() {
-  const res = await fetch(REPO_API + '/dispatches', {
+  const res = await githubCall(REPO_API + '/dispatches', {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${movesKey}`,
-      Accept: 'application/vnd.github+json',
-      'Content-Type': 'application/json'
-    },
     body: JSON.stringify({ event_type: 'discord-daily', client_payload: { retry: true } })
   });
   if (!res.ok) throw new Error(actionsError(res.status));
@@ -582,6 +574,5 @@ $('deliveryButton').onclick = () => {
   refreshDeliveries(true, true);
 };
 $('deliveryReload').onclick = () => refreshDeliveries(true, true);
-$('deliveryButton').hidden = !movesKey;
 // a failed delivery today shows as ⚠ on the menu entry
-refreshDeliveries(false);
+Identity.ready.then(() => refreshDeliveries(false));

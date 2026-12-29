@@ -1,11 +1,12 @@
 <!doctype html>
 <html lang="de">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://graphql.anilist.co https://anime-season-preview-votes.shigeruhagano.workers.dev https://docs.google.com https://*.googleusercontent.com https://sheets.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="referrer" content="strict-origin-when-cross-origin"><script src="frame-guard.js"></script><script defer src="return-links.js"></script><script src="tool-theme.js" data-accent></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://graphql.anilist.co https://anime-season-preview-votes.shigeruhagano.workers.dev https://docs.google.com https://*.googleusercontent.com https://sheets.googleapis.com https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin"><script src="frame-guard.js"></script><script defer src="return-links.js"></script><script src="tool-theme.js" data-accent data-refresh></script>
 <title>Anime-Börse · Simulcast-Plan</title>
+<meta name="description" content="Spielgeld-Börse mit den Anime der Season: Kurse aus AniList, gehandelt wird die ganze Season."><meta property="og:type" content="website"><meta property="og:site_name" content="Simulcast-Plan"><meta property="og:title" content="Anime-Börse"><meta property="og:description" content="Spielgeld-Börse mit den Anime der Season: Kurse aus AniList, gehandelt wird die ganze Season."><meta property="og:image" content="https://ryotsushigawa.github.io/anime-schedule/icon-512.png">
 <link rel="icon" type="image/png" href="icon-72.png">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="boerse.css">
@@ -14,14 +15,14 @@
 </head>
 <body>
 <header><div class="bar">
-<a class="tool-back pill" href="./" data-return><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><img src="./icon-72.png" alt="" width="20" height="20">Zum Plan</a><div class="brand">
+<a class="tool-back pill" href="./" data-return><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><use href="icons.svg#back"/></svg><img src="./icon-72.png" alt="" width="20" height="20">Zum Plan</a><div class="brand">
 <h1>Anime-Börse</h1>
 </div>
 </div></header>
-<main class="boerse-page">
+<main class="boerse-page page-narrow">
 <div class="boerse-toolbar">
 <label>Season <select id="stockSeason" class="pill" disabled></select></label>
-<label>Person <select id="stockPerson" class="pill" disabled></select></label>
+<label>Du bist <select id="stockPerson" class="pill" disabled></select></label>
 </div>
 <div id="stockIdentity" class="identity-box" role="status"></div>
 <p id="stockWindow" class="boerse-window"></p>
@@ -36,8 +37,8 @@
 <li>Limit-Orders: „kaufe, wenn der Kurs auf X fällt“ oder „verkaufe, wenn er auf X steigt“. Aufgeben geht auch nachts; ausgeführt wird beim ersten neuen Schlusskurs, der das Limit erreicht, zu diesem Kurs (mit Gebühr, wie jede Order). Höchstens 10 offene Orders.</li>
 <li>Dividenden: Zum Schlusskurs jeden Sonntag zahlt jede Serie pro Aktie einen Teil ihres Kurses, je nachdem wie gut ihr sie bewertet: ab 80 Punkten 2 %, ab 70 1,5 %, ab 60 1 %, ab 50 0,5 %. Wer leerverkauft hat, zahlt sie.</li>
 <li>Awards-Bonus: Beim Auflösen der Anime Awards gibt es 20 Taler für jede Kategorie, deren Gewinner deine 12 Punkte hatte (höchstens 400 Taler).</li>
-<li>Taler verdienen: Anime-Quiz und Cover-Rätsel bringen je 25 Taler bei 5/5 (12 Taler ab 3/5), Daily Wordle 10 / 20 / 35 Taler (Normal / Schwer / Extrem), das Inhalts-Rätsel 20 Taler im 1. Versuch (sonst 12 Taler). Dazu 3 Taler pro neuer Season-Preview-Stimme (bis 300 Taler), 25 Taler pro Troddl-Review und je 30 Taler für Prediction Jar und die erste Draft-Liste im Season Club.</li>
-<li>Mehrere Seasons, ein Depot: Jede neue Season bringt 1.000 Taler. Aus der Season davor gehen höchstens 500 Taler mit; der Rest bleibt als dein Tresor (zählt für die Gesamtwertung). Wenn eine Season endet: Serien, die weiterlaufen (2-Cour), bleiben handelbar und ziehen mit um. Mit ♡ markierte Aktien bleiben dir als Sammlerstücke (auf deinem Profil, zählen zum Tresor). Gehandelt wird bis eine Woche nach Season-Ende, damit die Wertungen der letzten Folgen noch wirken. Alles andere wird dann zum letzten Schlusskurs minus 10 % zurückgekauft (Leerverkäufe plus 10 %), also lieber vorher selbst verkaufen, z. B. mit „Alles verkaufen“.</li>
+<li>Taler verdienen: Anime-Quiz und Cover-Rätsel bringen je 25 Taler bei 5/5 (12 Taler ab 3/5), Titel-Rätsel 10 / 20 / 35 Taler (Normal / Schwer / Extrem), das Inhalts-Rätsel 20 Taler im 1. Versuch (sonst 12 Taler). Dazu 3 Taler pro neuer Season-Preview-Stimme (bis 300 Taler), 25 Taler pro Troddl-Review und je 30 Taler für Prediction Jar und die erste Draft-Liste im Season Club.</li>
+<li>Mehrere Seasons, ein Depot: Jede neue Season bringt 1.000 Taler. Aus der Season davor gehen höchstens 1.000 Taler mit; der Rest bleibt als dein Tresor (zählt für die Gesamtwertung). Wenn eine Season endet: Serien, die weiterlaufen (2-Cour), bleiben handelbar und ziehen mit um. Mit ♡ markierte Aktien bleiben dir als Sammlerstücke (auf deinem Profil, zählen zum Tresor). Gehandelt wird bis eine Woche nach Season-Ende, damit die Wertungen der letzten Folgen noch wirken. Alles andere wird dann zum letzten Schlusskurs minus 10 % zurückgekauft (Leerverkäufe plus 10 %), also lieber vorher selbst verkaufen, z. B. mit „Alles verkaufen“.</li>
 <li>Season-Wetten im Season Club (Tab „Wetten“), in der ersten Woche einer Season, auf bis zu 3 Anime: eine große Wette auf den AniList-Score am Season-Ende (10–200 Taler) und eine kleine auf den Score nach 3 Wochen (10–50 Taler), je ein Tipp pro Wette. Der Einsatz kommt von deinem Börsen-Konto, Gewinne gehen dorthin zurück.</li>
 <li>Die Rangliste nach Handelsgewinn (Kontowert minus Startgeld der Season (1.000 + Übertrag) minus Taler aus Spielen, Stimmen, Reviews, Club und Awards; Dividenden und Wetten zählen mit) sieht jede Person, mit Aktien- und Bargeld-Anteil; wer was hält und gewettet hat, wird erst nach der Season gezeigt.</li>
 </ul>
@@ -52,6 +53,7 @@
 <div id="stockTresorBox" hidden><small>Tresor</small><b id="stockTresor">0</b></div>
 </section>
 <p id="stockCarryNote" class="boerse-hint" hidden></p>
+<p id="stockCarryNext" class="boerse-hint" hidden></p>
 <details id="stockGiftBox" class="boerse-trades boerse-gift" hidden><summary>Gutschrift</summary>
 <form id="stockGiftForm" class="boerse-gift-form">
 <label>Für <select id="stockGiftTo" class="pill"></select></label>
@@ -73,12 +75,11 @@
 <section id="stockBetBox" class="boerse-bets" hidden>
 <div class="boerse-bets-head"><h2>Season-Wetten</h2><span id="stockBetBadge" class="boerse-hint"></span><a class="pill" href="season-club.html#wetten">Zum Season Club →</a></div>
 <p id="stockBetNote" class="boerse-hint"></p>
-<div id="stockMyBetsBox" class="boerse-my-bets" hidden>
-<h3>Deine Wetten</h3>
+<details id="stockMyBetsBox" class="boerse-my-bets" open hidden><summary><h3>Deine Wetten</h3><span id="stockMyBetsCount" class="boerse-hint"></span></summary>
 <ol id="stockMyBets"></ol>
-</div>
+</details>
 </section>
-<div id="stockListHead" class="boerse-list-head"><h2>Kurse</h2><input id="stockSearch" class="pill boerse-search" type="search" placeholder="Serie suchen" aria-label="Serie suchen" autocomplete="off"><button type="button" id="stockSellAll" class="pill" hidden title="Verkauft alle deine Aktien zum heutigen Schlusskurs, außer Sammlerstücken">Alles verkaufen</button><label class="boerse-qty">Stück <input id="stockQty" class="pill" type="number" min="1" max="50" value="1" inputmode="numeric"></label></div>
+<div id="stockListHead" class="boerse-list-head"><h2>Kurse</h2><input id="stockSearch" class="pill boerse-search" type="search" placeholder="Serie suchen" aria-label="Serie suchen" autocomplete="off"><select id="stockSort" class="pill" aria-label="Kurse sortieren"><option value="">Meine zuerst</option><option value="price">Kurs</option><option value="change">Tagesänderung</option><option value="name">Name</option></select><button type="button" id="stockMine" class="pill" aria-pressed="false" title="Nur Serien zeigen, die du hältst oder mit offener Order">Nur meine</button><button type="button" id="stockSellAll" class="pill" hidden title="Verkauft alle deine Aktien zum heutigen Schlusskurs, außer Sammlerstücken">Alles verkaufen</button><label class="boerse-qty">Stück <input id="stockQty" class="pill" type="number" min="1" max="50" value="1" inputmode="numeric"><button type="button" id="stockMax" class="pill" aria-pressed="false" title="Kaufen nimmt so viele, wie dein Bargeld samt Gebühr erlaubt (höchstens 50); Verkaufen alles, was du hältst">Max</button></label></div>
 <div id="stockList" class="boerse-list"></div>
 <button type="button" id="stockMore" class="pill boerse-more" hidden></button>
 <p id="stockMsg" class="boerse-hint" role="status"></p>
@@ -110,7 +111,7 @@
 <label>Stück <input id="stockOrderQty" class="pill" type="number" min="1" max="50" value="1" inputmode="numeric" required></label>
 </div>
 <p id="stockOrderHint" class="boerse-hint"></p>
-<div class="dlg-row dlg-foot"><button value="cancel" class="pill" formnovalidate>Abbrechen</button><button type="submit" value="place" id="stockOrderPlace" class="pill primary">Order aufgeben</button></div>
+<div class="dlg-row dlg-foot"><button type="submit" value="place" id="stockOrderPlace" class="pill primary">Order aufgeben</button><button value="cancel" class="pill" formnovalidate>Abbrechen</button></div>
 </form>
 </dialog>
 </main>

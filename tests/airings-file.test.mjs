@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openPage, MEDIA, NOW } from './harness.mjs';
-import { pack } from '../tools/airings.mjs';
+import { pack, checkComplete } from '../tools/airings.mjs';
 // The Plan reads the Guckplan shows' airing times from the morning's airings.json, not from AniList
 const sec = (d, h) => Date.UTC(2026, 9, d, h) / 1000;
 const items = [
@@ -31,4 +31,25 @@ test('pack keeps each show once and the airings small', () => {
   const f = file();
   assert.deepEqual(Object.keys(f.media), ['1', '2']);
   assert.deepEqual(f.airings[0], [1, sec(21, 14), 3]);
+});
+
+test('YouTube uploads of an added show: its episodes from the feed, nothing else', async () => {
+  const { feedUploads, feedUrl } = await import('../tools/airings.mjs');
+  const entry = (title, at) => `<entry><yt:videoId>x</yt:videoId><title>${title}</title><published>${at}</published></entry>`;
+  const feed = [entry('Der Schatten über Anlegion | Folge 2', '2027-01-16T17:00:00+00:00'), entry('Anlegion – Trailer', '2026-12-20T10:00:00+00:00'),
+    entry('Sparkasse erklärt: Girokonto', '2027-01-12T10:00:00+00:00'), entry('Der Schatten über Anlegion – Folge 1', '2027-01-09T17:00:00+00:00')].join('');
+  assert.deepEqual(feedUploads(feed, 'Der Schatten über Anlegion'), [[1, Date.parse('2027-01-09T17:00:00Z') / 1000], [2, Date.parse('2027-01-16T17:00:00Z') / 1000]]);
+  assert.equal(feedUrl('https://www.youtube.com/playlist?list=PLabc-1'), 'https://www.youtube.com/feeds/videos.xml?playlist_id=PLabc-1');
+  assert.equal(feedUrl('https://www.youtube.com/@sparkasse'), null);
+  assert.equal(feedUrl('https://www.youtube.com/@sparkasse', '"externalId":"UC69OqmGIFxOA_TLlz4iehPQ"'), 'https://www.youtube.com/feeds/videos.xml?channel_id=UC69OqmGIFxOA_TLlz4iehPQ');
+});
+
+test('an empty or halved AniList answer keeps the last file', () => {
+  const last = (n, days) => ({ generated: NOW - days * 86400000, airings: Array(n).fill([1, 1, 1]) });
+  assert.throws(() => checkComplete(0, null, NOW), /kept the old/);
+  assert.throws(() => checkComplete(0, last(240, 5), NOW), /kept the old/);
+  assert.throws(() => checkComplete(100, last(240, 1), NOW), /only 100 airings \(last time 240\)/);
+  checkComplete(190, last(293, 1), NOW);
+  checkComplete(100, last(240, 5), NOW);
+  checkComplete(5, null, NOW);
 });

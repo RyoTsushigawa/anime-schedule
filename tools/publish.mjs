@@ -19,10 +19,11 @@ import { fileURLToPath } from 'node:url';
 import { slim, SLIMMED } from './slim.mjs';
 import { writeTabList } from './tab-list.mjs';
 import { scanFiles } from './secret-scan.mjs';
+import { keepProviders } from './season-window.mjs';
 
 const REPO = 'RyoTsushigawa/anime-schedule';
 const BRANCH = 'main';
-const CODE_FILES = ['wrapped-profiles.json', 'wrapped.html', 'wrapped.css', 'wrapped-data.js', 'wrapped.js', 'index.html', 'frame-guard.js', 'style.css', 'early.js', 'common.js', 'mal.js', 'app.js', 'drag-moves.js', 'planner.html', 'planner.js', 'xlsx.js', 'README.md',
+const CODE_FILES = ['wrapped-profiles.json', 'wrapped.html', 'wrapped.css', 'wrapped-data.js', 'wrapped.js', 'index.html', 'frame-guard.js', 'style.css', 'early.js', 'common.js', 'mal.js', 'app.js', 'drag-moves.js', 'planner.html', 'planner-core.js', 'planner.js', 'xlsx.js', 'README.md',
   'manifest.webmanifest', 'sw.js', 'services/crunchyroll.svg', 'services/netflix.svg', 'services/prime-video.svg', 'services/disney.svg', 'services/adn.svg', 'services/youtube.svg', 'services/akiba.svg', 'services/hidive.svg', 'services/aniworld.png', 'services/subsplease.png', 'services/nyaa.png', 'services/0neko.ico', 'icon-72.png', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'ranker/index.html', 'ranker/ranker.js', 'ranker/sample-pool.json',
   // the daily GitHub run (status only; the German streams still come from home)
   'tools/check-sources.mjs', '.github/workflows/source-health.yml', 'tools/build-streams.mjs', 'tools/livechart-pages.mjs', 'tools/fallback-links.mjs', '.github/workflows/daily-status.yml'];
@@ -57,7 +58,7 @@ if (withCode && !process.argv.includes('--skip-tests')) {
 await writeTabList();
 FILES.push('tabs.json');
 
-// config.json: the Sheets key, and the address of the delay helper (tools/delays-worker.js) once
+// config.json: the Sheets key, and the address of the delay helper (workers/schedule-delays/) once
 // it runs, from tools/delays-url.txt, and the Discord feedback channel (⚙ → Feedback) from
 // tools/feedback-url.txt. All are public by nature.
 {
@@ -130,10 +131,10 @@ const time = s => Date.parse(s || 0) || 0;
     await writeFile(here('../streams-de.json'), JSON.stringify(local, null, 1) + '\n');
     console.log('streams-de.json: kept the newer show status from GitHub');
   }
-  const seasons = await remoteJson('seasons.json');
-  if (seasons && time(seasons.generated) > time(JSON.parse(await readFile(here('../seasons.json'), 'utf8')).generated)) {
-    await writeFile(here('../seasons.json'), JSON.stringify(seasons) + '\n');
-    console.log('seasons.json: kept the newer copy from GitHub');
+  const seasons = await remoteJson('seasons.json'), mySeasons = JSON.parse(await readFile(here('../seasons.json'), 'utf8'));
+  if (seasons && time(seasons.generated) > time(mySeasons.generated)) {
+    await writeFile(here('../seasons.json'), JSON.stringify(keepProviders(seasons, mySeasons)) + '\n');
+    console.log('seasons.json: kept the newer copy from GitHub, with the German services read here');
   }
   const fallback = await remoteJson('fallback-links.json');
   if (fallback && time(fallback.generated) > time(JSON.parse(await readFile(here('../fallback-links.json'), 'utf8')).generated)) {

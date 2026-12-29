@@ -46,7 +46,7 @@ test('bad input, empty seasons and a missing store are refused',async()=>{
  for(const body of [
   {season:'Guckplan Herbst 2026',person:'Rei',picks:{best:'X'}},
   {season,person:'<b>Rei</b>',picks:{best:'X'}},
-  {season,person:'Rei',picks:{worst:'X'}},
+  {season,person:'Rei',picks:{unknown:'X'}},
   {season,person:'Rei',picks:{best:''}},
   {season,person:'Rei',picks:{best:'x'.repeat(1001)}},
   {season,person:'Rei',picks:['X']},
@@ -114,7 +114,7 @@ test('U59: skipped categories are kept apart from picks and shown after Auflöse
  assert.equal((await call(env,'/awards/ballot',{season,person:'Rei',picks:{best:'Frieren'},skipped:['villain','ceddl']})).status,200);
  assert.equal((await call(env,'/awards/ballot',{season,person:'Belly',picks:{},skipped:['best']})).status,200,'a ballot of only skips counts');
  assert.equal((await call(env,'/awards/ballot',{season,person:'Rei',picks:{best:'Frieren'},skipped:['best']})).status,400,'skipped and picked at once');
- assert.equal((await call(env,'/awards/ballot',{season,person:'Rei',picks:{},skipped:['worst']})).status,400);
+ assert.equal((await call(env,'/awards/ballot',{season,person:'Rei',picks:{},skipped:['unknown']})).status,400);
  assert.equal((await call(env,'/awards/ballot',{season,person:'Rei',picks:{}})).status,400);
  await call(env,'/awards/reveal',{season});
  const {ballots}=(await call(env,'/awards?season='+encodeURIComponent(season))).body;
@@ -135,10 +135,10 @@ test('Auflösen pays 20 Taler per category won with your 12 points into that sea
   const r = await call(env, '/awards/reveal', { season });
   // best: Frieren 24 vs Dandadan 22; villain: Omega and Zeta 12 each, Omega first by name
   assert.deepEqual(r.body.bonus, { Rei: 40, Belly: 20 });
-  const rei = JSON.parse(env.AWARDS.data.get('stock:' + season + ':Rei'));
+  const rei = JSON.parse(env.AWARDS.data.get('market:' + season + ':Rei'));
   assert.equal(rei.cash, 1040);
   assert.deepEqual(rei.payouts, [{ day: rei.payouts[0].day, kind: 'awards', hits: 2, amount: 40 }]);
-  assert.equal(env.AWARDS.data.has('stock:' + season + ':Mia'), false);
+  assert.equal(env.AWARDS.data.has('market:' + season + ':Mia'), false);
 });
 
 import {bindLedger} from './wallet-ledger-stub.mjs';
@@ -151,13 +151,13 @@ test('a failed payout commit leaves reveal retryable and no bonus is duplicated'
  assert.equal((await call(e,'/awards?season='+encodeURIComponent(season))).body.revealed,false);
  assert.deepEqual((await call(e,'/awards/reveal',{season})).body.bonus,{Belly:20,Rei:20});
  assert.equal((await call(e,'/awards/reveal',{season})).status,200);
- for(const person of ['Belly','Rei'])assert.equal(JSON.parse(ledger.records.get('stock:'+season+':'+person)).cash,1020);
+ for(const person of ['Belly','Rei'])assert.equal(JSON.parse(ledger.records.get('market:'+season+':'+person)).cash,1020);
 });
 
 test('yearly award show (Jahr 20XX) and custom award categories work end-to-end',async()=>{
- const yearly='Jahr 2040',env={SITE_ORIGIN:origin,AWARDS:kv(),TEST_NOW:String(Date.parse('2041-01-15T12:00:00Z'))};
+ const yearly='Jahr 2040',env={SITE_ORIGIN:origin,AWARDS:kv(),TEST_NOW:String(Date.parse('2041-01-05T12:00:00Z'))};
  const initial=(await call(env,'/awards?season='+encodeURIComponent(yearly))).body;
- assert.equal(initial.closesAt,'2041-01-31T23:00:00.000Z');
+ assert.equal(initial.closesAt,'2041-01-07T23:00:00.000Z');
  assert.equal(initial.closed,false);
  // Add custom show, char, and free-text categories (max 1 per person)
  const c1=await call(env,'/awards/custom',{season:yearly,person:'Rei',name:'Bester Plot-Twist',kind:'show'});
@@ -189,8 +189,8 @@ test('yearly award show (Jahr 20XX) and custom award categories work end-to-end'
  const reveal=await call(env,'/awards/reveal',{season:yearly});
  assert.equal(reveal.status,200);
  assert.deepEqual(reveal.body.bonus,{Belly:60,Rei:40});
- const bellyWallet=JSON.parse(env.AWARDS.data.get('stock:Winter 2041:Belly'));
- const reiWallet=JSON.parse(env.AWARDS.data.get('stock:Winter 2041:Rei'));
+ const bellyWallet=JSON.parse(env.AWARDS.data.get('market:Winter 2041:Belly'));
+ const reiWallet=JSON.parse(env.AWARDS.data.get('market:Winter 2041:Rei'));
  assert.equal(bellyWallet.cash,1060);
  assert.equal(reiWallet.cash,1040);
  // Custom categories cannot be changed after Auflösen
@@ -211,21 +211,43 @@ test('Auflösen pays the Award-Dividende to holders of main prize winners and de
  globalThis.fetch=async (u,init)=>String(u).startsWith(url+'boerse-prices.json')?new Response(JSON.stringify(file)):real(u,init);
  try{
   const env={SITE_ORIGIN:origin,AWARDS:kv(),SITE_URL:url};
-  env.AWARDS.data.set('stock:'+season+':Rei',JSON.stringify({person:'Rei',cash:500,carriedFrom:0,holdings:{Frieren:10,Dandadan:3,Low:-4}}));
-  env.AWARDS.data.set('stock:'+season+':Mia',JSON.stringify({person:'Mia',cash:500,carriedFrom:0,holdings:{},
+  env.AWARDS.data.set('market:'+season+':Rei',JSON.stringify({person:'Rei',cash:500,carriedFrom:0,holdings:{Frieren:10,Dandadan:3,Low:-4}}));
+  env.AWARDS.data.set('market:'+season+':Mia',JSON.stringify({person:'Mia',cash:500,carriedFrom:0,holdings:{},
    closed:{buyback:[{title:'Frieren',qty:-2}],collectibles:[{title:'Dandadan',count:1}],moved:{}}}));
   env.AWARDS.data.set('club:jar:'+season,JSON.stringify({entries:{Rei:{favorite:1,surprise:2,disappointment:3,underdog:4},Belly:{favorite:2,surprise:2,disappointment:2,underdog:2}}}));
   await call(env,'/awards/ballot',{season,person:'Rei',picks:{best:['Frieren'],surprise:['Dandadan']}});
-  await call(env,'/awards/ballot',{season,person:'Belly',picks:{best:['Frieren']}});
+  await call(env,'/awards/ballot',{season,person:'Belly',picks:{best:['Frieren'],worst:['Frieren']}});
   const r=(await call(env,'/awards/reveal',{season})).body;
-  // Rei: 10 Frieren × 2 + 3 Dandadan × 1 (the short in Low pays nothing); Mia: 2 bought back × 2 + 1 collectible × 1
+  // Rei: 10 Frieren × 2 + 3 Dandadan × 1 (the short in Low pays nothing, nor does being the worst anime); Mia: 2 bought back × 2 + 1 collectible × 1
   assert.deepEqual(r.dividends,{Rei:23,Mia:5});
   assert.deepEqual(r.jarHits,{Rei:4,Belly:1});
-  const rei=JSON.parse(env.AWARDS.data.get('stock:'+season+':Rei'));
+  const rei=JSON.parse(env.AWARDS.data.get('market:'+season+':Rei'));
   assert.equal(rei.cash,500+40+23+60);
   const jar=JSON.parse(env.AWARDS.data.get('club:jar:'+season)).result;
   assert.deepEqual(jar,{favorite:1,surprise:2,disappointment:3,underdog:4,hits:{Rei:4,Belly:1},paid:15});
+  // votes in Größte Enttäuschung and Bester Geheimtipp decide instead of the ratings
+  const voted={SITE_ORIGIN:origin,AWARDS:kv(),SITE_URL:url};
+  voted.AWARDS.data.set('club:jar:'+season,JSON.stringify({entries:{Rei:{favorite:1,surprise:2,disappointment:3,underdog:4}}}));
+  await call(voted,'/awards/ballot',{season,person:'Rei',picks:{disappointment:['Dandadan'],underdog:['Gem']}});
+  await call(voted,'/awards/reveal',{season});
+  assert.deepEqual(JSON.parse(voted.AWARDS.data.get('club:jar:'+season)).result,{favorite:null,surprise:null,disappointment:2,underdog:4,hits:{Rei:1},paid:15});
   // a second Auflösen pays nothing again
   assert.deepEqual((await call(env,'/awards/reveal',{season})).body,{ok:true,season,revealed:true});
  }finally{globalThis.fetch=real;}
+});
+
+test("Auflösen: a vote for a show's title counts for its only song; the stored ballots stay as cast",async()=>{
+ const env={SITE_ORIGIN:origin,AWARDS:kv()},alpha='Alpha – OP1 „A“',beta='Beta – OP1 „B“';
+ await call(env,'/awards/ballot',{season,person:'Rei',picks:{opening:['Alpha','Beta']}});
+ await call(env,'/awards/ballot',{season,person:'Belly',picks:{opening:[alpha,'Alpha','Gamma'],best:'Alpha'}});
+ await call(env,'/awards/ballot',{season,person:'Mia',picks:{opening:[beta]}});
+ const songs={opening:{Alpha:'OP1 „A“',Beta:'OP1 „B“',Gamma:'ED1 „falsch“',Unused:'OP1 „X“'},best:{Alpha:'OP1 „A“'}};
+ const {body}=await call(env,'/awards/reveal',{season,songs});
+ // Alpha's song 24, Beta's 22: Belly's second Alpha stays a title, one ballot can't give a song points twice
+ assert.deepEqual(body.bonus,{Belly:40,Rei:20});
+ const state=(await call(env,'/awards?season='+encodeURIComponent(season))).body;
+ assert.deepEqual(Object.fromEntries(state.ballots.map(b=>[b.person,b.picks])),{
+  Belly:{opening:[alpha,'Alpha','Gamma'],best:['Alpha']},Mia:{opening:[beta]},Rei:{opening:[alpha,beta]}});
+ assert.deepEqual(JSON.parse(env.AWARDS.data.get('ballot:'+season+':Rei')).picks,{opening:['Alpha','Beta']});
+ assert.deepEqual(JSON.parse(env.AWARDS.data.get('meta:'+season)).songs,{opening:{Alpha:alpha,Beta:beta}});
 });

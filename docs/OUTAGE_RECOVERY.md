@@ -1,6 +1,6 @@
 # Outage recovery and backups
 
-**Reviewed: 13 December 2026**
+**Reviewed: 22 December 2026**
 
 This note records what is confirmed today and what still needs setup. It does not contain passwords, tokens, or webhook URLs.
 
@@ -10,13 +10,13 @@ This note records what is confirmed today and what still needs setup. It does no
 |---|---|---|
 | Main site | GitHub Pages publishes this repository. | The main URL may be unavailable. |
 | Backup site | [troddl-schedule.page.gd](https://troddl-schedule.page.gd/index.html) is a separate InfinityFree upload. | It can still serve the files last uploaded there, but it is not synced automatically and may be behind. |
-| Shared moves and absences | Cloudflare Worker `schedule-delays`. Its source is in `workers/schedule-delays/` and `schedule-delays-deploy.yml` publishes it (compared with the live Worker on 13 December 2026: same version 24, same timers). | The deployed Worker keeps answering; it can be published again from this repository. |
+| Shared moves and absences | Cloudflare Worker `schedule-delays`. Its source is in `workers/schedule-delays/` and `schedule-delays-deploy.yml` publishes it. | The deployed Worker keeps answering; it can be published again from this repository. |
 | Daily Discord post | The Cloudflare schedule trigger starts the GitHub Actions workflow `discord-daily.yml`; Actions runs the posting script. | The trigger still depends on GitHub. If GitHub Actions or its API is unavailable, the automatic post cannot run. Use the page's Discord message builder and post manually if needed. |
 | Google Sheet backup | The Morgenlauf (`morning.yml`) saves CSV and metadata under `backup/sheet/` in this repository. | The Google Sheet remains separate, but its saved history is stored in the same GitHub account. It is not an independent backup. |
 
 The README's hand-over section lists the current versions and what runs where; check the deployed service before using a version number for a restore.
 
-A failed Pages publish (for example during a GitHub incident) is tried once more after ten minutes by `pages-retry.yml`; after that the next push to main, at the latest the nightly cache bump, publishes again. The site keeps showing the last good version meanwhile.
+A failed Pages publish (for example during a GitHub incident) is published again by the next push to main; if none comes, the nightly `cache-version.yml` repeats the failed run and tells the logs channel when it fails again. The site keeps showing the last good version meanwhile.
 
 ## During an outage
 

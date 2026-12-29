@@ -1,34 +1,28 @@
-// Extra lines under the daily Discord post (tools/discord-daily.mjs): in the two weeks before a new season,
-// who still has open votes in the Season Preview. Pure functions, tested on their own.
-import { seasonStart } from '../boerse-core.mjs';
-
-const RESERVED = new Set(['Anime Titel', 'Eng Anime Titel', 'Wo', 'Tag', 'Uhrzeit', 'Startdatum', 'Sort', 'Slot', 'Genre', 'Studio', 'Staffel', 'Episode', 'Folgen']);
-// open Season Preview votes per voter column (empty or "Default"), from the season tab's rows (as the CSV export gives them)
-export function openVotes(rows) {
-  const h = rows.findIndex(r => r.some(c => String(c).trim() === 'Anime Titel'));
-  if (h < 0) return [];
-  const cols = rows[h].map(c => String(c).trim()), title = cols.indexOf('Anime Titel'), first = cols.indexOf('Uhrzeit') + 1;
-  if (first <= 0) return [];
-  const voters = cols.map((name, i) => ({ name, i })).filter(x => x.i >= first && x.name && !RESERVED.has(x.name));
-  const end = rows.findIndex((r, i) => i > h && !String(r[title] || '').trim());
-  const shows = rows.slice(h + 1, end < 0 ? undefined : end);
-  return voters.map(({ name, i }) => ({ name, open: shows.filter(r => { const v = String(r[i] || '').trim().replace(/,$/, ''); return !v || v === 'Default'; }).length }))
-    .filter(v => v.open > 0);
-}
-// "🗳️ Season Preview Winter 2027 startet in 9 Tagen · noch offen: Rei (12), Terra (3)" in the 14 days before the start
-export function previewLine(season, rows, now = Date.now(), site = '') {
-  const start = seasonStart(season);
-  if (start === null) return '';
-  const days = Math.ceil((start - now) / 86400000);
-  if (days < 1 || days > 14) return '';
-  const open = openVotes(rows);
-  if (!open.length) return '';
-  const when = days === 1 ? 'morgen' : `in ${days} Tagen`;
-  return `🗳️ **Season Preview ${season}** startet ${when} · noch offen: ${open.map(v => `${v.name} (${v.open})`).join(', ')}${site ? `\n<${site}season-preview.html>` : ''}`;
-}
+// Extra lines under the daily Discord post (tools/discord-daily.mjs). Pure functions, tested on their own.
 // Only on the day of the Trailer watch (trailer-watch.json, set on the Season Preview): its time, or "Uhrzeit tba"
 export function trailerWatchLine(tw, now = Date.now(), site = '') {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(tw?.day || '') || !tw.season || !/^(\d{2}:\d{2})?$/.test(tw.time || '')) return '';
   if (new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date(now)) !== tw.day) return '';
   return `🎬 **Trailer watch ${tw.season}** heute${tw.time ? ' um ' + tw.time : ', Uhrzeit tba'} · Auswahl: Ja, Nein oder Vielleicht${site ? `\n<${site}season-preview.html>` : ''}`;
+}
+
+// Anlegion (Sparkasse anime on YouTube, from Jan 2027): a line in the first post after a new episode, i.e. one
+// uploaded between yesterday 09:00 and today 09:00 (Berlin). `feed` is the channel's YouTube RSS (Atom) text.
+export const ANLEGION_FEED = 'https://www.youtube.com/feeds/videos.xml?channel_id=UC69OqmGIFxOA_TLlz4iehPQ';
+const NOT_EPISODE = /trailer|teaser|titelsong|opening|making[- ]of|behind|interview|shorts?\b/i;
+export function anlegionLines(feed, now = Date.now()) {
+  // today's 09:00 in Berlin: 08:00 UTC in winter, 07:00 in summer
+  const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date(now));
+  const offset = /GMT\+(\d+)/.exec(new Intl.DateTimeFormat('en', { timeZone: 'Europe/Berlin', timeZoneName: 'short' }).format(new Date(now)))?.[1] || 0;
+  const end = Date.parse(`${day}T09:00:00Z`) - offset * 3600000, start = end - 86400000;
+  const out = [];
+  for (const [, entry] of String(feed || '').matchAll(/<entry>([\s\S]*?)<\/entry>/g)) {
+    const id = /<yt:videoId>([\w-]{6,})<\/yt:videoId>/.exec(entry)?.[1];
+    const title = (/<title>([^<]*)<\/title>/.exec(entry)?.[1] || '').replace(/&amp;/g, '&');
+    const at = Date.parse(/<published>([^<]+)<\/published>/.exec(entry)?.[1]);
+    if (!id || !/anlegion/i.test(title) || NOT_EPISODE.test(title) || !(at >= start && at < end)) continue;
+    const ep = /(?:folge|episode|ep\.?|teil)\s*(\d+)/i.exec(title)?.[1];
+    out.unshift(`🆕 **Der Schatten über Anlegion** · ${ep ? `Folge ${ep} ist` : 'Eine neue Folge ist'} neu auf YouTube\n<https://www.youtube.com/watch?v=${id}>`);
+  }
+  return out.join('\n');
 }

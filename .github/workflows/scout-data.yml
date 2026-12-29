@@ -26,8 +26,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4.4.0, pinned: a moved tag can't change what runs
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v4.4.0, pinned
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, pinned: a moved tag can't change what runs
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0, pinned
         with:
           node-version: 22
       - id: fetch
@@ -48,14 +48,3 @@ jobs:
             [ $attempt = 3 ] && exit 1
             sleep $((attempt * 10))
           done
-      - name: Say that the reports could not be fetched or saved
-        if: ${{ failure() }}
-        env:
-          WHAT: ${{ steps.fetch.outcome == 'failure' && 'Spielberichte von nuLiga konnten nicht geladen werden' || 'die Spielberichte konnten nicht gespeichert werden' }}
-          DISCORD_WEBHOOK_LOGS: ${{ secrets.DISCORD_WEBHOOK_LOGS }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          [ -n "$DISCORD_WEBHOOK_LOGS" ] || exit 0
-          curl -sS -o /dev/null -H 'Content-Type: application/json' \
-            -d "{\"content\":\"<@255387990136848385> 🟡 Gegner-Scout: $WHAT. Die Seite zeigt den letzten Stand. (<$RUN_URL>)\",\"allowed_mentions\":{\"users\":[\"255387990136848385\"]}}" \
-            "$DISCORD_WEBHOOK_LOGS"

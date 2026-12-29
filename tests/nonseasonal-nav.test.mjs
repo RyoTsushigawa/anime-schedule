@@ -7,7 +7,7 @@ const flat = s => s.replace(/\s+/g, ' ');
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const app = readFileSync(new URL('../app-catchup.js', import.meta.url), 'utf8');
-const start = readFileSync(new URL('../app-start.js', import.meta.url), 'utf8');
+const start = readFileSync(new URL('../app-views.js', import.meta.url), 'utf8');
 
 test('time plan, absences and Catch-up remain one-click navigation actions', () => {
   assert.match(flat(html), /id="awayButton"[^>]*aria-label="Abwesenheiten"/);

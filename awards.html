@@ -1,14 +1,15 @@
 <!doctype html>
 <html lang="de">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://*.anilist.co; media-src https://a.animethemes.moe; connect-src 'self' https://graphql.anilist.co https://api.animethemes.moe https://anime-season-preview-votes.shigeruhagano.workers.dev https://docs.google.com https://*.googleusercontent.com https://sheets.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: https://*.anilist.co; media-src https://*.animethemes.moe; connect-src 'self' https://graphql.anilist.co https://rs.animethemes.moe https://graphql.animethemes.moe https://anime-season-preview-votes.shigeruhagano.workers.dev https://docs.google.com https://*.googleusercontent.com https://sheets.googleapis.com https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Seasonal Anime Awards · Simulcast-Plan</title>
+<meta name="description" content="Die Seasonal Anime Awards der Gruppe: abstimmen mit 12, 10 und 8 Punkten pro Kategorie."><meta property="og:type" content="website"><meta property="og:site_name" content="Simulcast-Plan"><meta property="og:title" content="Seasonal Anime Awards"><meta property="og:description" content="Die Seasonal Anime Awards der Gruppe: abstimmen mit 12, 10 und 8 Punkten pro Kategorie."><meta property="og:image" content="https://ryotsushigawa.github.io/anime-schedule/icon-512.png">
 <link rel="icon" type="image/png" href="icon-72.png">
 <script src="frame-guard.js"></script><script defer src="return-links.js"></script>
-<script src="tool-theme.js" data-accent></script>
+<script src="tool-theme.js" data-accent data-refresh></script>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="awards.css">
 <script defer src="notify-core.js"></script>
@@ -16,24 +17,32 @@
 </head>
 <body>
 <header><div class="bar">
-<a class="tool-back pill" href="./" data-return><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><img src="./icon-72.png" alt="" width="20" height="20">Zum Plan</a><div class="brand">
+<a class="tool-back pill" href="./" data-return><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><use href="icons.svg#back"/></svg><img src="./icon-72.png" alt="" width="20" height="20">Zum Plan</a><div class="brand">
 <h1>Seasonal Anime Awards</h1>
 </div>
 </div></header>
 <main class="awards-page">
 <div class="awards-toolbar">
 <label>Season <select id="awardsSeason" class="pill" disabled></select></label>
-<label>Person <select id="awardsPerson" class="pill" disabled></select></label>
+<label>Du bist <select id="awardsPerson" class="pill" disabled></select></label>
 </div>
 <div id="awardsIdentity" class="identity-box" role="status"></div>
-<p id="awardsIntro">Vergib pro Kategorie 12, 10 und 8 Punkte, wie beim Eurovision Song Contest. Zur Wahl stehen nur passende Shows aus dem Guckplan; leere Plätze sind erlaubt.</p>
+<p id="awardsIntro">Vergib pro Kategorie 12, 10 und 8 Punkte, wie beim Eurovision Song Contest. Zur Wahl stehen nur passende Serien aus dem Guckplan und weitere der Season, auch Filme; leere Plätze sind erlaubt.</p>
 <p id="awardsProgress" class="awards-progress"></p>
-<button id="awardsNextOpen" type="button" class="pill" hidden>Nächste offene Kategorie</button>
-<button id="awardsNextBad" type="button" class="pill" hidden>Zum ungültigen Eintrag</button>
-<p id="awardsStatus" class="status-box" role="status">Lade Guckplan…</p>
+<div class="awards-actions"><button id="awardsPreview" type="button" class="pill" aria-haspopup="dialog">Mein Stimmzettel</button><button id="awardsNextOpen" type="button" class="pill" hidden>Nächste offene Kategorie</button>
+<button id="awardsNextBad" type="button" class="pill" hidden>Zum ungültigen Eintrag</button></div>
+<p id="awardsStatus" class="status-box" role="status" data-loading="cards">Lade Guckplan…</p>
 <details id="awardsListen" class="awards-listen" hidden><summary>♫ Openings &amp; Endings anhören</summary>
-<div class="awards-listen-head"><button type="button" class="pill" data-listen="OP" aria-pressed="true">Openings</button><button type="button" class="pill" data-listen="ED" aria-pressed="false">Endings</button><audio id="awardsAudio" controls preload="none"></audio></div>
+<div class="awards-listen-head"><button type="button" class="pill" data-listen="OP" aria-pressed="true">Openings</button><button type="button" class="pill" data-listen="ED" aria-pressed="false">Endings</button></div>
+<div id="awardsPlayer" class="awards-player" role="group" aria-label="Player">
+<div class="awards-player-buttons"><button type="button" class="round" data-player="back" aria-label="Voriger Song" title="Voriger Song"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="icons.svg#track-back"/></svg></button><button type="button" class="round" data-player="play" aria-label="Abspielen" title="Abspielen"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="icons.svg#play"/></svg></button><button type="button" class="round" data-player="next" aria-label="Nächster Song" title="Nächster Song"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="icons.svg#track-next"/></svg></button></div>
+<p id="awardsNow" class="awards-now" role="status"></p>
+<label class="awards-volume" title="Lautstärke">Lautstärke <input id="awardsVolume" type="range" min="0" max="1" step="0.05" value="1"></label>
+<div class="awards-seek"><span id="awardsTime">0:00</span><input id="awardsSeek" type="range" min="0" max="0" step="1" value="0" aria-label="Stelle im Song"><span id="awardsLength">0:00</span></div>
+<audio id="awardsAudio" preload="none"></audio>
+</div>
 <ol id="awardsTracks" class="awards-tracks"></ol>
+<div id="awardsSilent" class="awards-silent"></div>
 <p class="awards-hint">Songs von AnimeThemes.moe · antippen zum Abspielen, danach läuft der nächste.</p>
 </details>
 <div id="awardsNoted" class="awards-noted" hidden></div>
@@ -60,6 +69,7 @@
 <div class="awards-show-head"><b id="awardsShowCat"></b><select id="awardsShowPick" class="pill" aria-label="Kategorie wählen"></select></div>
 <p id="awardsShowLine" class="awards-show-line" role="status" aria-live="polite"></p>
 <ol id="awardsShowBoard" class="awards-board"></ol>
+<button type="button" id="awardsShowSong" class="pill" hidden></button>
 <div class="awards-actions"><button type="button" id="awardsShowNext" class="pill primary">Nächste Wertung ▸</button><button type="button" id="awardsShowAll" class="pill">Kategorie ganz zeigen</button></div>
 </section>
 <details class="awards-all"><summary>Alle Ergebnisse auf einmal</summary><div id="awardsResultGrid" class="awards-result-grid"></div></details>
@@ -72,8 +82,21 @@
 <textarea id="awardsText" readonly rows="8"></textarea>
 </div>
 </main>
+<dialog id="awardsPreviewDlg" class="dlg awards-preview-dlg" aria-labelledby="awardsPreviewTitle">
+<form method="dialog">
+<h2 id="awardsPreviewTitle">Mein Stimmzettel</h2>
+<p id="awardsPreviewNote" class="awards-hint"></p>
+<div id="awardsPreviewList"></div>
+<div class="dlg-row dlg-foot"><button class="pill primary" value="cancel">Schließen</button></div>
+</form>
+</dialog>
+<dialog id="awardsPickDlg" class="awards-pick-dlg">
+<input id="awardsPickSearch" class="pill" type="search" placeholder="Name eintippen …" autocomplete="off" spellcheck="false" role="combobox" aria-label="Name eintippen" aria-expanded="true" aria-controls="awardsPickList" aria-autocomplete="list">
+<ul id="awardsPickList" role="listbox" aria-label="Auswahl"></ul>
+</dialog>
 <script src="common.js"></script>
 <script src="identity.js"></script>
+<script src="awards-core.js"></script>
 <script src="awards.js"></script>
 </body>
 </html>

@@ -20,6 +20,11 @@ async function page(t, { confirmed = true } = {}) {
   };
   window.eval(`
     const $ = id => document.getElementById(id);
+    const markSeasonDone = () => {};
+    const ownPersonIn = people => (typeof Identity !== 'undefined' ? Identity.myPeople() : []).find(p => people.includes(p)) || '';
+    const flashCopied = () => {};
+    const retrySoon = () => {};
+    const showLoading = (box, shape, text) => { if (box) box.textContent = text; };
     const SHEET_ID = 'test-sheet';
     const norm = value => value.toLowerCase();
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
@@ -28,10 +33,13 @@ async function page(t, { confirmed = true } = {}) {
     const Identity = { ready: Promise.resolve(), canAct: () => ${confirmed}, headers: () => ({ 'X-AniList-Token': 'tok' }), myPeople: () => ['Mia'],
       draw() {}, askSignIn() {}, accountsOf: () => [] };
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Herbst 2026' }];
+    ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
     const tabFor = tabs => tabs[0];
     const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['Mia'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }, { romaji: 'Beta', english: 'Beta EN' }] });
+    ${read('common.js').match(/async function helperCall[\s\S]*?\n}\n/)[0]}
+    ${read('awards-core.js')}
     ${read('awards.js')}
   `);
   for (let i = 0; i < 30; i++) await new Promise(r => setImmediate(r));

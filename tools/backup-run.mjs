@@ -1,6 +1,6 @@
 // The German stream run on a small Linux server in Germany (e.g. Oracle's free tier in Frankfurt), as a backup for
 // the PC at home (tools/weekly-run.mjs): LiveChart shows the streams for the visitor's country, so it needs a German
-// address. Started by cron every night (README "Backup server"); it only does the work when the site's stream data is
+// address. Started by cron every night (docs/SETUP.md "Backup server"); it only does the work when the site's stream data is
 // more than STALE_DAYS old, so the PC goes first whenever it runs. Then build-streams.mjs, and streams-de.json and
 // seasons.json are pushed to main with the server's own GitHub key (git's stored credentials).
 // --force runs regardless. STALE_DAYS=6 in the environment makes the server the main runner instead.

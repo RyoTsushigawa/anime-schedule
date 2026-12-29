@@ -1,12 +1,15 @@
 {
   "name": "custom-commands-bot",
-  "version": "8.14.0",
+  "version": "8.32.0",
   "private": true,
+  "engines": {
+    "node": ">=22"
+  },
   "type": "module",
   "main": "bot.js",
   "scripts": {
     "start": "node bot.js",
-    "test": "node --test tests/*.mjs",
+    "test": "node --test --test-concurrency=1 tests/*.mjs",
     "test:sync": "node --test tests/status-sync-test.mjs"
   },
   "dependencies": {

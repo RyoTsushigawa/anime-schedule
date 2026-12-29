@@ -2,9 +2,11 @@
 
 **Read [docs/PLAN_DESIGN_PRINCIPLES.md](docs/PLAN_DESIGN_PRINCIPLES.md) before changing the Plan UI.** It captures the product direction, user-approved visual rules and the Pinnwand.
 
+**One list for open points, ideas and every "No":** [docs/BACKLOG.md](docs/BACKLOG.md). Check it before proposing or starting anything. No feature freeze for now (Ryo, 27 Dec): see "Way to version 1.0" there.
+
 ## Non-negotiable boundaries
 - **The original site URL / `index.html` is the Plan**. The Hub (`hub.html`) was removed on 9 December 2026; don't bring back a separate dashboard page.
-- Preserve the compact, neutral, low-saturation, desktop-first Plan UI; accents are personalized, not universally purple. Only light December snow is an allowed seasonal flourish.
+- Preserve the compact, neutral, low-saturation, desktop-first Plan UI; accents are personalized, not universally purple. The only seasonal flourishes are the light effects in `snow.js`: snow in December and four others for two weeks at most, one at a time.
 - Important actions remain available in the Plan. Do not indiscriminately move features out of **Mehr** or add duplicate UI.
 - **Distinguish implemented functionality from proposals**. Shared group notes exist only as the Pinnwand in the Plan (`board.js`, votes helper `/board`).
 - **Keep the votes helper on the Cloudflare free plan** (Workers KV: 1,000 writes and 1,000 lists a day). No polling of the helper; anything a page asks again only on demand or after many minutes.
@@ -14,7 +16,7 @@
 - For substantive appearance changes, show accurate component-level before/after mockups grounded in the actual UI before implementation.
 - Follow the **Visual language** section of the design principles (colours and light mode, line icons instead of emoji, radii 8/12/16/round, widths, buttons, dialog buttons, tool page header, German wording and sign-in texts, compact notices, menu rows and switches, cover placeholder, shared tool-page keys) on every page.
 
-See [README.md](README.md) for deployment and infrastructure details. Its "Hand-over" section is the current state: update it in the same PR when what runs where changes (a job, a helper or bot version, a tool moving between the PC and GitHub). Make changes on branches, validate appropriately and use PRs.
+See [README.md](README.md) for deployment and infrastructure details (one-time setup steps in [docs/SETUP.md](docs/SETUP.md)). Its "Hand-over" section is the current state: update it in the same PR when what runs where changes (a job, a helper or bot version, a tool moving between the PC and GitHub). Make changes on branches, validate appropriately and use PRs.
 
 ## Keep GitHub light
 GitHub flagged the repository as spam for two days at the end of November 2026, after very many automated PRs, pushes and runs.

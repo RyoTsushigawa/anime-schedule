@@ -7,6 +7,11 @@
   "display": "standalone",
   "background_color": "#121216",
   "theme_color": "#121216",
+  "shortcuts": [
+    { "name": "Catch-up", "url": "./?view=catchup", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Abwesend", "url": "./#abwesend", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Spiele", "url": "./games.html", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+  ],
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },

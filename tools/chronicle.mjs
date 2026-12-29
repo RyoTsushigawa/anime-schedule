@@ -255,11 +255,28 @@ export async function build(root = new URL('../', import.meta.url)) {
     source: index.sheet, generated: new Date().toISOString(), meanings: MEANINGS, seasons, excluded };
 }
 
+// chronicle-lite.json: only what Profile and Museum read (V42/V43), a third of chronicle.json; the detail of a
+// season comes from chronicle/<season>.json when it is opened
+export function chronicleLite(chronicle) {
+  const keep = (o, keys) => Object.fromEntries(keys.filter(k => o?.[k] !== undefined).map(k => [k, o[k]]));
+  return {
+    generated: chronicle.generated,
+    seasons: chronicle.seasons.map(s => ({
+      ...keep(s, ['key', 'name', 'start', 'notes']),
+      ...(s.plan && { plan: { ...keep(s.plan, ['gid', 'source', 'timed', 'who', 'people', 'hiddenPeople']),
+        shows: (s.plan.shows || []).map(x => keep(x, ['title', 'alt', 'weekday', 'start', 'time', 'dropped', 'm'])) } })
+    }))
+  };
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const chronicle = await build(), file = new URL('../chronicle.json', import.meta.url);
   // only a real change is written (the time alone would make a new commit every night)
   const same = await readFile(file, 'utf8').then(old => { const o = JSON.parse(old); return JSON.stringify({ ...o, generated: '' }) === JSON.stringify({ ...chronicle, generated: '' }); }).catch(() => false);
-  if (!same) await writeFile(file, JSON.stringify(chronicle) + '\n');
+  if (!same) {
+    await writeFile(file, JSON.stringify(chronicle) + '\n');
+    await writeFile(new URL('../chronicle-lite.json', import.meta.url), JSON.stringify(chronicleLite(chronicle)) + '\n');
+  }
   console.log(same ? 'chronicle.json: unverändert' : 'chronicle.json: neu geschrieben');
   const plans = chronicle.seasons.filter(s => s.plan);
   console.log(`${chronicle.seasons.length} Seasons · ${plans.length} mit Guckplan (${plans.filter(s => !s.plan.timed).length} ohne Zeiten) · ${chronicle.seasons.filter(s => s.catalog).length} mit Season-Liste · ${chronicle.excluded.length} Tabs ausgelassen`);

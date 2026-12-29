@@ -2,7 +2,7 @@
 # the same moment (13 December 2026: the Scout's push was lost). Here: the LiveChart status in its own copy in the
 # background (the long part), meanwhile Gegner-Scout, the Sheet copy with the Season Chronicle and the Anime-Börse
 # closes one after another, then one push. A part that fails doesn't stop the others; the run then ends as failed
-# (the Wartung check sees it) and says which part in the logs channel.
+# and names the part; the Wartung check tells the logs channel when it happens twice in a row.
 # The daily post (discord-daily.yml) stays apart: it posts and saves at 09:00 sharp.
 name: Morgenlauf
 
@@ -36,10 +36,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60   # the Sheet part checks names (once per word, ever) and, once a week, all anime on AniList
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4.4.0, pinned: a moved tag can't change what runs
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, pinned: a moved tag can't change what runs
         with:
           ref: main
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v4.4.0, pinned
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0, pinned
         with:
           node-version: 22
       - name: LiveChart status in the background, in its own copy (one request every 5 seconds, about 10 minutes)
@@ -67,7 +67,7 @@ jobs:
           node tools/sheet-backup.mjs
           node tools/games-endless.mjs || echo "Word list not updated"
           node tools/chronicle.mjs || echo "::warning::Season Chronicle not rebuilt"
-          git add backup/sheet games-endless.json chronicle.json chronicle-overrides.json
+          git add backup/sheet games-endless.json chronicle.json chronicle-lite.json chronicle-overrides.json
           git diff --cached --quiet || git commit -qm "Sheet backup"
           # the seasonal archive (tools/chronicle-archive.mjs) compares the saved versions of each plan in git
           # history, this morning's included: history since 7 months back, then one file per season in chronicle/
@@ -87,7 +87,9 @@ jobs:
           node tools/boerse-prices.mjs
           # the votes helper reads them; AniList blocks Cloudflare
           node tools/anilist-ids.mjs || echo "AniList IDs not updated"
-          git add boerse-prices.json anilist-ids.json troddl-watched.json
+          # once a week: the group's scores for the Anime-Quiz
+          node tools/quiz-scores.mjs || echo "::warning::Quiz scores not updated"
+          git add boerse-prices.json anilist-ids.json troddl-watched.json quiz-scores.json
           git diff --cached --quiet || git commit -qm "Anime-Börse prices"
 
       - id: live
@@ -124,8 +126,6 @@ jobs:
       - name: Say which part failed
         if: ${{ always() && (steps.scout.outcome == 'failure' || steps.sheet.outcome == 'failure' || steps.boerse.outcome == 'failure' || steps.live.outcome == 'failure' || steps.airings.outcome == 'failure' || failure()) }}
         env:
-          DISCORD_WEBHOOK_LOGS: ${{ secrets.DISCORD_WEBHOOK_LOGS }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           FAILED: >-
             ${{ steps.sheet.outcome == 'failure' && 'Sicherung des Sheets,' || '' }}
             ${{ steps.scout.outcome == 'failure' && 'Spielberichte von nuLiga,' || '' }}
@@ -135,13 +135,8 @@ jobs:
             ${{ steps.save.outcome == 'failure' && 'Speichern,' || '' }}
         run: |
           parts=$(echo "$FAILED" | tr -s ' ' | sed 's/^ //; s/,\s*$//; s/,\([^ ]\)/, \1/g')
-          echo "::error::Morgenlauf: nicht geklappt: $parts"
           # a failed push saved nothing at all
           case "$parts" in *Speichern*) rest='Nichts davon ist gespeichert, die Seite zeigt den letzten Stand.' ;; *) rest='Der Rest ist gespeichert, die Seite zeigt dafür den letzten Stand.' ;; esac
-          if [ -n "$DISCORD_WEBHOOK_LOGS" ]; then
-            curl -sS -o /dev/null -H 'Content-Type: application/json' \
-              -d "{\"content\":\"<@255387990136848385> ⚠️ Morgenlauf: nicht geklappt: $parts. $rest (<$RUN_URL>)\",\"allowed_mentions\":{\"users\":[\"255387990136848385\"]}}" \
-              "$DISCORD_WEBHOOK_LOGS"
-          fi
-          # the run ends as failed, so the Wartung check sees it
+          echo "::error::Morgenlauf: nicht geklappt: $parts. $rest"
+          # the run ends as failed; the Wartung check says so when it happens twice in a row
           exit 1
