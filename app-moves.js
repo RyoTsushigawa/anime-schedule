@@ -475,6 +475,8 @@ function applyMovesSnapshot(site) {
     s => typeof s?.title === 'string' && s.title
   );
   reasonList = goodReasons(newest?.reasons);
+  ownReleases = goodReleases(newest?.releases);
+  applyOwnReleases();
   editorList = Array.isArray(newest?.editors) ? newest.editors : [];
   refreshEditor();
 }
@@ -875,7 +877,7 @@ async function saveMovesAsEditor(next, reasons, start, other) {
   movesSeen = movesStamp();
   keepOwnSave(file);
 }
-const movesStamp = () => JSON.stringify([moves, delays, absentDays, absentRules]);
+const movesStamp = () => JSON.stringify([moves, delays, absentDays, absentRules, ownReleases]);
 let movesSeen = '';
 let followingMoves = false;
 const canFollowMoves = () =>

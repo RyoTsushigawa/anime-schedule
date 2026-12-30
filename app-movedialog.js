@@ -158,6 +158,11 @@ function openMoveDialog(b, destination = null) {
   $('moveDouble').setAttribute('aria-pressed', String(!!thisWeek?.double));
   $('moveLong').setAttribute('aria-pressed', String(!!thisWeek?.long));
   $('moveSplit').hidden = !batchRow(moving.key);
+  const airing = releaseRow(moving.key);
+  $('moveRelease').hidden = !airing;
+  if (airing)
+    $('moveReleaseNow').textContent =
+      `ab ${savedAt(airing.when)}${ownReleases.some(r => r.id === airing.m.id) ? ' · eingetragen' : ''}`;
   syncMoveDialog();
   $('moveUntilWeek').replaceChildren();
   if (destination) {
@@ -1025,7 +1030,7 @@ $('planRemove').onclick = () => {
 let editorSnapshot;
 function editorGroupRows() {
   if (!lastWeekRender || +lastWeekRender[1] !== +weekStart(weekOffset)) return [];
-  const stamp = JSON.stringify([moves, delays, absentDays, absentRules, absentShows]);
+  const stamp = JSON.stringify([moves, delays, absentDays, absentRules, absentShows, ownReleases]);
   if (editorSnapshot?.render === lastWeekRender && editorSnapshot.stamp === stamp) return editorSnapshot.rows;
   const rows = editorRows(lastWeekRender);
   editorSnapshot = { render: lastWeekRender, stamp, rows };
@@ -1386,3 +1391,73 @@ $('list').addEventListener('click', event => {
   );
   if (!$('shiftInfo').open) $('shiftInfo').showModal();
 });
+// "Release-Zeit": when the episodes really come out here, noted by the group. Saved as the distance to the Japanese
+// time ("releases" in moves.json), so it counts every week, and no job overwrites it (withOwnReleases in common.js).
+let releasing = null;
+const releaseRow = key =>
+  editorGroupRows().find(r => r.it && !r.pause && !r.extra && norm(r.show?.romaji || r.show?.english) === key);
+function openRelease({ m, it, when, links }) {
+  const own = ownReleases.find(r => r.id === m.id);
+  releasing = { id: m.id, title: m.title.english || m.title.romaji, aired: it.airingAt };
+  const aired = new Date(it.airingAt * 1000);
+  $('releaseName').textContent = releasing.title;
+  $('releaseFrom').textContent =
+    `In Japan: ${shortDayDate(aired)}, ${clockHM.format(aired)}. Wann kommt diese Folge offiziell raus? Gilt für alle und auch für die nächsten Folgen.`;
+  $('releaseDay').replaceChildren(
+    ...Array.from({ length: 8 }, (_, i) => isoPlus(isoDay(aired), i - 1)).map(
+      d => new Option(shortDayDate(new Date(d + 'T12:00:00')), d)
+    )
+  );
+  $('releaseDay').value = isoDay(when);
+  $('releaseTime').value = clockHM.format(when);
+  const services = SERVICES.map(s => s.label);
+  $('releaseService').replaceChildren(...services.map(s => new Option(s)), new Option('Anderer Dienst', ''));
+  $('releaseService').value =
+    own?.service ?? services.find(s => (links || []).some(l => l.label.split(' ')[0] === s)) ?? '';
+  $('releaseRemove').hidden = !own;
+  $('releaseMsg').textContent = '';
+  $('releaseDlg').showModal();
+}
+async function saveRelease(release, done) {
+  if ($('releaseDlg').saveToken) return;
+  const editor = beginEditorSave('releaseDlg', 'releaseMsg');
+  try {
+    const res = await fetch(delaysUrl, {
+      method: 'POST',
+      headers: headersAs(planPerson, { 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ release })
+    });
+    const file = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(file.error || `Speicher-Dienst antwortet ${res.status}`);
+    ownReleases = goodReleases(file.releases);
+    applyOwnReleases();
+    keepOwnSave(file);
+    if (editor.active()) $('releaseDlg').close();
+    if (lastWeekRender && view === 'week') render(...lastWeekRender, false, true);
+    notice(`${done} Alle sehen es in etwa einer Minute.`);
+  } catch (e) {
+    editor.failed(e);
+  } finally {
+    editor.finish();
+  }
+}
+$('moveRelease').onclick = () => {
+  const row = releaseRow(moving.key);
+  $('moveDlg').close();
+  if (row) openRelease(row);
+};
+$('releaseSave').onclick = () => {
+  const time = normalizeMoveTime($('releaseTime').value);
+  if (!time) {
+    $('releaseMsg').textContent = 'Uhrzeit wie 17:00.';
+    return;
+  }
+  const { id, title, aired } = releasing,
+    at = new Date(`${$('releaseDay').value}T${time}:00`);
+  saveRelease(
+    { id, title, offset: Math.round(at / 1000) - aired, service: $('releaseService').value },
+    `${title}: Release ab jetzt ${shortDayName(at)} ${time}.`
+  );
+};
+$('releaseRemove').onclick = () =>
+  saveRelease({ id: releasing.id, remove: true }, `${releasing.title}: wieder die automatische Release-Zeit.`);
