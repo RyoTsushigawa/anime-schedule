@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-30T11:21:13.961Z",
+ "updated": "2026-12-30T11:21:30.988Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -519,7 +519,26 @@
    "reason": "Neujahrsfeier in SH (SA evtl Abends da)"
   },
   {
+   "day": "2026-12-31",
+   "people": [
+    "Belly"
+   ]
+  },
+  {
    "day": "2027-01-01",
+   "people": [
+    "Ceddl"
+   ],
+   "reason": "Neujahrsfeier in SH (SA evtl Abends da)"
+  },
+  {
+   "day": "2027-01-01",
+   "people": [
+    "Belly"
+   ]
+  },
+  {
+   "day": "2027-01-02",
    "people": [
     "Ceddl"
    ],
@@ -528,9 +547,8 @@
   {
    "day": "2027-01-02",
    "people": [
-    "Ceddl"
-   ],
-   "reason": "Neujahrsfeier in SH (SA evtl Abends da)"
+    "Belly"
+   ]
   },
   {
    "day": "2027-01-04",
