@@ -1,15 +1,26 @@
 {
- "date": "2026-12-29",
- "id": "1587379654644207667",
+ "date": "2026-12-30",
+ "id": "1587742039456481282",
  "channel": "832543672242405386",
  "via": "bot",
- "text": "<@&1093454291672502373>\n\nHeute stehen an:\n\n19:00 Spirit Circle (x3)\n\nPasst?\n\nFällt aus:\nNia Liston – Pause",
+ "text": "<@&1093454347901349949>\n\nHeute stehen an:\n\n16:00 The Reincarnated Elf Left on a Journey to Master His Magic and With His Extra Lifespan Became a Living Legend\n19:00 Spirit Circle (x3)\n21:30 Detective Is Already Dead (Finale)\n\nPasst?\n\nAbwesend: Rei, Belly, Marius (da ab 21:00)\n\nFällt aus:\nMagic Knight Rayearth – Pause",
  "shows": [
+  {
+   "time": "16:00",
+   "planned": "16:00",
+   "name": "The Reincarnated Elf Left on a Journey to Master His Magic and With His Extra Lifespan Became a Living Legend"
+  },
   {
    "time": "19:00",
    "planned": "19:00",
    "name": "Spirit Circle",
    "slots": 3
+  },
+  {
+   "time": "21:30",
+   "planned": "20:30",
+   "name": "Detective Is Already Dead",
+   "slots": 2
   }
  ]
 }
