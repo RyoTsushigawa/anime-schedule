@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-27T18:35:59.560Z",
+ "updated": "2026-12-30T11:21:13.961Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -493,47 +493,6 @@
  ],
  "absent": [
   {
-   "day": "2026-12-26",
-   "people": [
-    "Blue"
-   ],
-   "maybe": true
-  },
-  {
-   "day": "2026-12-26",
-   "people": [
-    "Quecks"
-   ]
-  },
-  {
-   "day": "2026-12-26",
-   "people": [
-    "Marius"
-   ],
-   "until": "20:30"
-  },
-  {
-   "day": "2026-12-27",
-   "people": [
-    "Quecks"
-   ],
-   "maybe": true
-  },
-  {
-   "day": "2026-12-27",
-   "people": [
-    "Terra"
-   ],
-   "until": "20:30"
-  },
-  {
-   "day": "2026-12-28",
-   "until": "23:00",
-   "people": [
-    "Rei"
-   ]
-  },
-  {
    "day": "2026-12-30",
    "people": [
     "Rei"
@@ -555,20 +514,23 @@
   {
    "day": "2026-12-31",
    "people": [
-    "Belly"
-   ]
+    "Ceddl"
+   ],
+   "reason": "Neujahrsfeier in SH (SA evtl Abends da)"
   },
   {
    "day": "2027-01-01",
    "people": [
-    "Belly"
-   ]
+    "Ceddl"
+   ],
+   "reason": "Neujahrsfeier in SH (SA evtl Abends da)"
   },
   {
    "day": "2027-01-02",
    "people": [
-    "Belly"
-   ]
+    "Ceddl"
+   ],
+   "reason": "Neujahrsfeier in SH (SA evtl Abends da)"
   },
   {
    "day": "2027-01-04",
