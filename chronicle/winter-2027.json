@@ -99,7 +99,7 @@
     "alt": "Multi-mind Mayhem",
     "start": "2027-01-06",
     "weekday": "mi",
-    "time": "14:30",
+    "time": "19:00",
     "slot": "1",
     "platform": "C",
     "e": [
@@ -169,7 +169,7 @@
     "alt": "Bride of the Barrier Master",
     "start": "2027-01-06",
     "weekday": "mi",
-    "time": "15:00",
+    "time": "19:30",
     "slot": "2",
     "platform": "N",
     "e": [
@@ -577,35 +577,34 @@
     ]
    },
    {
-    "title": "Kakunaru Ue wa",
-    "alt": "Now That We Draw",
+    "title": "Spirit Circle",
     "start": "2027-01-08",
     "weekday": "fr",
     "time": "19:30",
     "slot": "2",
     "platform": "C",
     "e": [
-     "Vielleicht",
-     "Vielleicht",
-     "Vielleicht",
-     "Default",
-     "Vielleicht",
      "Ja",
-     "Nein",
-     "Nein",
+     "Ja",
+     "Ja",
+     "Default",
+     "Ja",
+     "Ja",
+     "Allein",
+     "Ja",
      "Nein",
      "Vielleicht",
      "Default"
     ],
     "m": [
-     "maybe",
-     "maybe",
-     "maybe",
-     "default",
-     "maybe",
      "yes",
-     "no",
-     "no",
+     "yes",
+     "yes",
+     "default",
+     "yes",
+     "yes",
+     "alone",
+     "yes",
      "no",
      "maybe",
      "default"
@@ -788,7 +787,7 @@
     "alt": "The World's Finest Assassin Gets Reincarnated in Another World as an Aristocrat Season2",
     "start": "2027-01-13",
     "weekday": "mi",
-    "time": "14:30",
+    "time": "20:00",
     "slot": "3",
     "platform": "C",
     "e": [
@@ -823,7 +822,7 @@
     "alt": "Spice and Wolf: MERCHANT MEETS THE WISE WOLF Season 2",
     "start": "2027-01-13",
     "weekday": "mi",
-    "time": "16:00",
+    "time": "20:30",
     "slot": "4",
     "platform": "C",
     "e": [
@@ -857,7 +856,7 @@
     "title": "Magic Knight Rayearth (2026)",
     "start": "2026-10-07",
     "weekday": "mi",
-    "time": "16:45",
+    "time": "21:00",
     "slot": "5",
     "platform": "C",
     "e": [
@@ -891,7 +890,7 @@
     "title": "Sekiro: No Defeat (TV)",
     "start": "2027-01-06",
     "weekday": "mi",
-    "time": "17:00",
+    "time": "21:30",
     "slot": "6",
     "platform": "C",
     "e": [
@@ -1088,80 +1087,11 @@
     ]
    },
    {
-    "title": "Historie",
-    "alt": "Historié",
+    "title": "BLESS",
     "start": "2027-01-08",
     "weekday": "fr",
     "time": "20:00",
     "slot": "3",
-    "e": [
-     "Ja",
-     "Ja",
-     "Ja",
-     "Default",
-     "Ja",
-     "Ja",
-     "Allein",
-     "Ja",
-     "Vielleicht",
-     "Ja",
-     "Default"
-    ],
-    "m": [
-     "yes",
-     "yes",
-     "yes",
-     "default",
-     "yes",
-     "yes",
-     "alone",
-     "yes",
-     "maybe",
-     "yes",
-     "default"
-    ]
-   },
-   {
-    "title": "Kininatteru Hito ga Otoko ja Nakatta",
-    "alt": "The Guy She Was Interested In Wasn't a Guy At All",
-    "start": "2027-01-08",
-    "weekday": "fr",
-    "time": "20:30",
-    "slot": "4",
-    "platform": "C",
-    "e": [
-     "Ja",
-     "Ja",
-     "Vielleicht",
-     "Default",
-     "Ja",
-     "Ja",
-     "Ja",
-     "Nein",
-     "Ja",
-     "Ja",
-     "Default"
-    ],
-    "m": [
-     "yes",
-     "yes",
-     "maybe",
-     "default",
-     "yes",
-     "yes",
-     "yes",
-     "no",
-     "yes",
-     "yes",
-     "default"
-    ]
-   },
-   {
-    "title": "BLESS",
-    "start": "2027-01-08",
-    "weekday": "fr",
-    "time": "21:00",
-    "slot": "5",
     "platform": "C",
     "e": [
      "Ja",
@@ -1194,8 +1124,8 @@
     "title": "BanG Dream! MyGO!!!!! // Ave Mujica",
     "start": "2027-01-08",
     "weekday": "fr",
-    "time": "21:30",
-    "slot": "6",
+    "time": "20:30",
+    "slot": "4",
     "e": [
      "Ja",
      "SSS-Class Revival Hunter",
@@ -1224,12 +1154,81 @@
     ]
    },
    {
-    "title": "Isekai Munchkin: HP1 no Mama de Saikyou Saisoku Dungeon Kouryaku",
-    "alt": "Otherworldly Munchkin: Let's Speedrun the Dungeon with Only 1 HP!",
+    "title": "Kininatteru Hito ga Otoko ja Nakatta",
+    "alt": "The Guy She Was Interested In Wasn't a Guy At All",
     "start": "2027-01-08",
     "weekday": "fr",
+    "time": "21:00",
+    "slot": "5",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Default",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "maybe",
+     "default",
+     "yes",
+     "yes",
+     "yes",
+     "no",
+     "yes",
+     "yes",
+     "default"
+    ]
+   },
+   {
+    "title": "Historie",
+    "alt": "Historié",
+    "start": "2027-01-08",
+    "weekday": "fr",
+    "time": "21:30",
+    "slot": "6",
+    "e": [
+     "Ja",
+     "Ja",
+     "Ja",
+     "Default",
+     "Ja",
+     "Ja",
+     "Allein",
+     "Ja",
+     "Vielleicht",
+     "Ja",
+     "Default"
+    ],
+    "m": [
+     "yes",
+     "yes",
+     "yes",
+     "default",
+     "yes",
+     "yes",
+     "alone",
+     "yes",
+     "maybe",
+     "yes",
+     "default"
+    ]
+   },
+   {
+    "title": "Isekai Munchkin: HP1 no Mama de Saikyou Saisoku Dungeon Kouryaku",
+    "alt": "Otherworldly Munchkin: Let's Speedrun the Dungeon with Only 1 HP!",
+    "start": "2027-01-10",
+    "weekday": "so",
     "time": "22:00",
-    "slot": "7",
+    "slot": "6",
     "platform": "C",
     "e": [
      "Wenn Belly dabei ist",
@@ -1263,8 +1262,8 @@
     "alt": "Magical Buffs: The Support Caster is Stronger Than He Realized!",
     "start": "2027-01-08",
     "weekday": "fr",
-    "time": "22:30",
-    "slot": "8",
+    "time": "22:00",
+    "slot": "7",
     "platform": "C",
     "e": [
      "Vielleicht",
@@ -1668,34 +1667,35 @@
     ]
    },
    {
-    "title": "Spirit Circle",
-    "start": "2026-12-27",
-    "weekday": "so",
-    "time": "21:30",
-    "slot": "6",
+    "title": "Kakunaru Ue wa",
+    "alt": "Now That We Draw",
+    "start": "2027-01-08",
+    "weekday": "fr",
+    "time": "22:30",
+    "slot": "8",
     "platform": "C",
     "e": [
      "Vielleicht",
-     "Ja",
-     "Ja",
+     "Vielleicht",
+     "Vielleicht",
      "Default",
+     "Vielleicht",
      "Ja",
-     "Ja",
-     "Allein",
-     "Ja",
+     "Nein",
+     "Nein",
      "Nein",
      "Vielleicht",
      "Default"
     ],
     "m": [
      "maybe",
-     "yes",
-     "yes",
+     "maybe",
+     "maybe",
      "default",
+     "maybe",
      "yes",
-     "yes",
-     "alone",
-     "yes",
+     "no",
+     "no",
      "no",
      "maybe",
      "default"
@@ -2073,7 +2073,6 @@
     "title": "Everyday Host (Sequel)",
     "alt": "Everyday HOST CLUB (Sequel)",
     "start": "2027-01-13",
-    "weekday": "mi",
     "time": "16:26",
     "e": [
      "Nein",
@@ -2303,7 +2302,27 @@
      "Allein",
      "Ja",
      "Nein",
+     "Ja",
+     "Default"
+    ]
+   },
+   {
+    "title": "Mera × Death: Shinigami to Boku no Ijou na Koi",
+    "alt": "Mera × Death: The Strange Love Between Me and the Reaper",
+    "start": "2026-12-29",
+    "weekday": "di",
+    "time": "12:00",
+    "e": [
      "Vielleicht",
+     "Nein",
+     "Ja",
+     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
      "Default"
     ]
    },
@@ -2615,26 +2634,6 @@
      "Nein",
      "Wenn Belly dabei ist",
      "Nein",
-     "Default"
-    ]
-   },
-   {
-    "title": "Mera × Death: Shinigami to Boku no Ijou na Koi",
-    "alt": "Mera × Death: The Strange Love Between Me and the Reaper",
-    "start": "2027-01-05",
-    "weekday": "di",
-    "time": "14:00",
-    "e": [
-     "Vielleicht",
-     "Nein",
-     "Ja",
-     "Default",
-     "Nein",
-     "Nein",
-     "Nein",
-     "Nein",
-     "Nein",
-     "Ja",
      "Default"
     ]
    },
@@ -3657,7 +3656,7 @@
  },
  "history": {
   "recordedSince": "2026-12-21T08:13:00Z",
-  "versions": 5,
+  "versions": 6,
   "note": "Änderungen werden erst seit Beginn der nächtlichen Sicherung erfasst (2026-12-21); davor ist nur der letzte Stand bekannt."
  },
  "changes": [
@@ -4184,7 +4183,7 @@
    ]
   },
   {
-   "at": "2026-12-29T07:58:34Z",
+   "at": "2026-12-29T08:12:54Z",
    "moved": [
     {
      "title": "Neko to Ryuu 2nd Season",
@@ -4328,6 +4327,211 @@
       "time": "00:00",
       "slot": "11"
      }
+    }
+   ]
+  },
+  {
+   "at": "2026-12-30T07:54:23Z",
+   "moved": [
+    {
+     "title": "Isekai Tensei Soudouki",
+     "from": {
+      "weekday": "mi",
+      "time": "14:30",
+      "slot": "1"
+     },
+     "to": {
+      "weekday": "mi",
+      "time": "19:00",
+      "slot": "1"
+     }
+    },
+    {
+     "title": "Kekkaishi no Ichirinka",
+     "from": {
+      "weekday": "mi",
+      "time": "15:00",
+      "slot": "2"
+     },
+     "to": {
+      "weekday": "mi",
+      "time": "19:30",
+      "slot": "2"
+     }
+    },
+    {
+     "title": "Spirit Circle",
+     "from": {
+      "weekday": "so",
+      "time": "21:30",
+      "slot": "6"
+     },
+     "to": {
+      "weekday": "fr",
+      "time": "19:30",
+      "slot": "2"
+     }
+    },
+    {
+     "title": "Sekai Saikou no Ansatsusha, Isekai Kizoku ni Tensei suru Season2",
+     "from": {
+      "weekday": "mi",
+      "time": "14:30",
+      "slot": "3"
+     },
+     "to": {
+      "weekday": "mi",
+      "time": "20:00",
+      "slot": "3"
+     }
+    },
+    {
+     "title": "Ookami to Koushinryou MERCHANT MEETS THE WISE WOLF 2nd Season",
+     "from": {
+      "weekday": "mi",
+      "time": "16:00",
+      "slot": "4"
+     },
+     "to": {
+      "weekday": "mi",
+      "time": "20:30",
+      "slot": "4"
+     }
+    },
+    {
+     "title": "Magic Knight Rayearth (2026)",
+     "from": {
+      "weekday": "mi",
+      "time": "16:45",
+      "slot": "5"
+     },
+     "to": {
+      "weekday": "mi",
+      "time": "21:00",
+      "slot": "5"
+     }
+    },
+    {
+     "title": "Sekiro: No Defeat (TV)",
+     "from": {
+      "weekday": "mi",
+      "time": "17:00",
+      "slot": "6"
+     },
+     "to": {
+      "weekday": "mi",
+      "time": "21:30",
+      "slot": "6"
+     }
+    },
+    {
+     "title": "BLESS",
+     "from": {
+      "weekday": "fr",
+      "time": "21:00",
+      "slot": "5"
+     },
+     "to": {
+      "weekday": "fr",
+      "time": "20:00",
+      "slot": "3"
+     }
+    },
+    {
+     "title": "BanG Dream! MyGO!!!!! // Ave Mujica",
+     "from": {
+      "weekday": "fr",
+      "time": "21:30",
+      "slot": "6"
+     },
+     "to": {
+      "weekday": "fr",
+      "time": "20:30",
+      "slot": "4"
+     }
+    },
+    {
+     "title": "Kininatteru Hito ga Otoko ja Nakatta",
+     "from": {
+      "weekday": "fr",
+      "time": "20:30",
+      "slot": "4"
+     },
+     "to": {
+      "weekday": "fr",
+      "time": "21:00",
+      "slot": "5"
+     }
+    },
+    {
+     "title": "Historie",
+     "from": {
+      "weekday": "fr",
+      "time": "20:00",
+      "slot": "3"
+     },
+     "to": {
+      "weekday": "fr",
+      "time": "21:30",
+      "slot": "6"
+     }
+    },
+    {
+     "title": "Isekai Munchkin: HP1 no Mama de Saikyou Saisoku Dungeon Kouryaku",
+     "from": {
+      "weekday": "fr",
+      "time": "22:00",
+      "slot": "7"
+     },
+     "to": {
+      "weekday": "so",
+      "time": "22:00",
+      "slot": "6"
+     }
+    },
+    {
+     "title": "Zatsuyou Fuyo Jutsushi ga Jibun no Saikyou ni Kizuku made: Meiwaku wo Kakenai You ni Shite Kimashita ga, Tsuihou sareta node Suki ni Ikiru Koto ni Shimashita",
+     "from": {
+      "weekday": "fr",
+      "time": "22:30",
+      "slot": "8"
+     },
+     "to": {
+      "weekday": "fr",
+      "time": "22:00",
+      "slot": "7"
+     }
+    },
+    {
+     "title": "Kakunaru Ue wa",
+     "from": {
+      "weekday": "fr",
+      "time": "19:30",
+      "slot": "2"
+     },
+     "to": {
+      "weekday": "fr",
+      "time": "22:30",
+      "slot": "8"
+     }
+    },
+    {
+     "title": "Everyday Host (Sequel)",
+     "from": {
+      "weekday": "mi",
+      "time": "16:26"
+     },
+     "to": {
+      "time": "16:26"
+     }
+    }
+   ],
+   "entries": [
+    {
+     "title": "Spirit Circle",
+     "person": "MaRyo",
+     "from": "Vielleicht",
+     "to": "Ja"
     }
    ]
   }
