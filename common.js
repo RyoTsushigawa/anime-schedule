@@ -1126,6 +1126,28 @@ const headersAs = (person, own = {}) =>
   memberHeaders({ ...own, ...(typeof Identity !== 'undefined' && person && Identity.headers(person)) });
 // signed in, or (still) holding the group code: the helper will answer
 const isMember = () => !!(savedGroupCode() || memberLogin());
+// Release times the group noted itself (moves.json "releases"): they count instead of LiveChart's. streams-de.json
+// stays as the jobs write it; its dates move by the difference, so they still fit the show's offset to Japan.
+function withOwnReleases(streams, releases) {
+  if (!streams || !releases?.length) return streams;
+  const release = { ...streams.release },
+    status = { ...streams.status };
+  for (const { id, offset, service } of releases) {
+    const by = offset - (release[id]?.offset || 0),
+      moved = a => a && { ...a, at: a.at + by },
+      s = status[id];
+    release[id] = { ...release[id], offset, service };
+    if (s)
+      status[id] = {
+        ...s,
+        ...(s.next && { next: moved(s.next) }),
+        ...(s.airings && { airings: s.airings.map(moved) })
+      };
+  }
+  return { ...streams, release, status };
+}
+const goodReleases = list =>
+  (Array.isArray(list) ? list : []).filter(r => Number.isSafeInteger(r?.id) && Number.isSafeInteger(r.offset));
 // "19:30" in the browser's locale; one formatter for all (toLocaleTimeString builds a new one on every call)
 const clockHM = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 // C3: the shared date formats, one formatter each: "18. Dez." and the Berlin day as "2026-12-18"

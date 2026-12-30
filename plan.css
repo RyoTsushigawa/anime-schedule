@@ -735,8 +735,8 @@ header.away ~ main .friend-summary { top: 0; }
 #list .watch.save-failed { border-style: dashed; }
 
 /* Shared editor rhythm and quiet background-refresh status. */
-:is(#moveDlg, #planDlg, #splitDlg, #delayDlg, #dayDlg, #scoreDlg) { box-sizing: border-box; padding: 20px; max-height: calc(100dvh - 24px); overflow-y: auto; }
-:is(#moveDlg, #planDlg, #splitDlg, #delayDlg, #dayDlg, #scoreDlg) form { gap: var(--sp-3); }
+:is(#moveDlg, #planDlg, #releaseDlg, #splitDlg, #delayDlg, #dayDlg, #scoreDlg) { box-sizing: border-box; padding: 20px; max-height: calc(100dvh - 24px); overflow-y: auto; }
+:is(#moveDlg, #planDlg, #releaseDlg, #splitDlg, #delayDlg, #dayDlg, #scoreDlg) form { gap: var(--sp-3); }
 .dlg :is(#moveMsg, #planMsg, #splitMsg, #delayMsg, #dayMsg, #scoreMsg) { line-height: 1.45; overflow-wrap: anywhere; }
 .dlg :is(#moveMsg, #planMsg, #splitMsg, #delayMsg, #dayMsg, #scoreMsg):empty { display: none; }
 #refreshFeedback { position: fixed; z-index: calc(var(--z-toast) + 5); right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: inline-flex; align-items: center; gap: var(--sp-2); padding: 6px 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--card); color: var(--muted); font-size: var(--fs-sm); pointer-events: none; box-shadow: 0 4px 14px color-mix(in srgb, var(--bg) 55%, transparent); }
@@ -747,10 +747,10 @@ body:has(#notice:not([hidden])) #refreshFeedback { bottom: calc(86px + env(safe-
 .status .empty-action { display: block; margin: 12px auto 0; }
 .status .status-actions { display: flex; gap: var(--sp-2); justify-content: center; margin-top: 12px; }
 @media (max-width: 560px) {
- :is(#moveDlg, #planDlg, #splitDlg, #delayDlg, #dayDlg, #scoreDlg) { padding: 16px; }}
+ :is(#moveDlg, #planDlg, #releaseDlg, #splitDlg, #delayDlg, #dayDlg, #scoreDlg) { padding: 16px; }}
 
 /* Visual audit: consistent controls without changing the service-button alignment. */
-:is(#moveDlg, #planDlg, #splitDlg, #delayDlg, #dayDlg, #scoreDlg) .dlg-row > .pill {
+:is(#moveDlg, #planDlg, #releaseDlg, #splitDlg, #delayDlg, #dayDlg, #scoreDlg) .dlg-row > .pill {
  min-height: 36px; display: inline-flex; align-items: center; justify-content: center; line-height: 1.25;
 }
 #delayDlg #delayMinutes { align-items: stretch; }
@@ -761,7 +761,7 @@ body:has(#notice:not([hidden])) #refreshFeedback { bottom: calc(86px + env(safe-
  min-width: 34px; min-height: 30px; line-height: 1; border-radius: var(--r-pill);
 }
 @media (max-width: 560px) {
- :is(#moveDlg, #planDlg, #splitDlg, #delayDlg, #dayDlg, #scoreDlg) .dlg-row > .pill,
+ :is(#moveDlg, #planDlg, #releaseDlg, #splitDlg, #delayDlg, #dayDlg, #scoreDlg) .dlg-row > .pill,
  #delayDlg #delayMinutes button { min-height: 44px; }
  #delayDlg #delayDice { flex-basis: 44px; }
  .day h2 :is(.day-delay, .day-absent-button, .pause-shift, .close-gap, .day-discord, .day-edit) { min-width: 44px; min-height: 44px; }}

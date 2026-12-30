@@ -250,11 +250,29 @@ object-src 'none'; base-uri 'none'; form-action 'none'">
 <button type="button" id="moveDouble" class="move-menu-row" aria-pressed="false" title="Diese Woche zwei Folgen (die vorige kommt dazu)">Doppelt<small>2 Folgen diese Woche</small></button>
 <button type="button" id="moveLong" class="move-menu-row" aria-pressed="false" title="Diese Woche eine lange Folge: sie braucht zwei Slots, die späteren rücken 30 Min. nach">Lang<small>2 Slots</small></button>
 <button type="button" id="moveSplit" class="move-menu-row" title="Mehrere Folgen auf einmal erschienen: auf verschiedene Abende verteilen" hidden>Folgen aufteilen<small>auf mehrere Abende</small></button>
+<button type="button" id="moveRelease" class="move-menu-row" title="Offizielle Release-Zeit eintragen; gilt für alle und jede Woche" hidden>Release-Zeit<small id="moveReleaseNow"></small></button>
 <button type="button" id="moveSkip" class="move-menu-row" title="Diese Woche nicht schauen; sie bleibt durchgestrichen an ihrem Platz, die späteren Slots rücken 30 Min. vor">Skippen<small>diese Woche</small></button>
 <label class="toggle move-menu-toggle" id="keepSkipOption" title="Beim Skip behalten die übrigen Serien ihre bisherigen Uhrzeiten."><input type="checkbox" id="keepSkipTime">Beim Skippen: Zeiten beibehalten</label>
 <button type="button" id="moveReset" class="move-menu-row" title="Zurück in den Guckplan-Slot">Zurück in den Guckplan-Slot</button>
 </div>
 <div class="dlg-row dlg-foot">
+<button value="cancel" class="pill">Abbrechen</button>
+</div>
+</form>
+</dialog>
+<dialog id="releaseDlg" class="dlg" aria-labelledby="releaseName">
+<form method="dialog">
+<b id="releaseName"></b>
+<div class="muted" id="releaseFrom"></div>
+<div class="dlg-row">
+<select id="releaseDay" aria-label="Tag"></select>
+<input id="releaseTime" placeholder="z. B. 1700" inputmode="numeric" maxlength="5" aria-label="Offizielle Release-Zeit (auch 1700 oder 17)">
+</div>
+<div class="dlg-row"><select id="releaseService" aria-label="Dienst"></select></div>
+<div class="muted" id="releaseMsg" role="status"></div>
+<div class="dlg-row dlg-foot">
+<button type="button" id="releaseSave" class="pill primary">Speichern</button>
+<button type="button" id="releaseRemove" class="pill" title="Wieder die automatische Release-Zeit" hidden>Zurücksetzen</button>
 <button value="cancel" class="pill">Abbrechen</button>
 </div>
 </form>

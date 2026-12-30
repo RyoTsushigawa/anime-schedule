@@ -16,7 +16,8 @@ let streamsAt = 0;
 async function loadStreams() {
   streamsAt = Date.now();
   const res = await fetch('streams-de.json', { cache: 'no-cache' });
-  streamsDe = await res.json();
+  streamsFile = await res.json();
+  applyOwnReleases();
 }
 const streamsReady = loadStreams().catch(e => {
   console.warn('streams-de.json not loaded:', e);
@@ -164,8 +165,8 @@ $('updateReload').onclick = () => {
 };
 // When the newest feature went live: set it with each new feature (the Patch-Notes show the time since)
 const LAST_FEATURE = {
-  at: '2026-12-29T21:00:00Z',
-  name: 'Main Character Wordle: an jedem Monatsersten bei den Spielen'
+  at: '2026-12-30T17:30:00Z',
+  name: 'Offizielle Release-Zeit einer Serie selbst eintragen'
 };
 const PATCH_NOTES = [
   {

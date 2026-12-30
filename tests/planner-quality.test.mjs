@@ -178,7 +178,7 @@ test('planner starts with one schedule column and keeps rules, comparison, and s
  const { window } = new JSDOM(html, { url:'https://example.test/planner.html', runScripts:'outside-only' });
  try {
   window.eval(`const $=id=>document.getElementById(id);
-   const esc=String, personStyle=()=>'', NIGHT_UNTIL=6;
+   const withOwnReleases=s=>s, goodReleases=()=>[], esc=String, personStyle=()=>'', NIGHT_UNTIL=6;
    const parseTime=value=>/^[0-9]{2}:[0-9]{2}$/.test(value)?value.split(':').map(Number):null;
    const fetch=async()=>({json:async()=>({})});
    const guckplanTabs=async()=>[], sheetIndex=async()=>'';

@@ -273,6 +273,12 @@ try {
 const requestedView = new URLSearchParams(location.search).get('view');
 if (['week', 'catchup', 'pace', 'score'].includes(requestedView)) view = requestedView;
 let streamsDe = null;
+// streams-de.json as loaded, and the release times the group noted itself (streamsDe is both together)
+let streamsFile = null,
+  ownReleases = [];
+const applyOwnReleases = () => {
+  streamsDe = withOwnReleases(streamsFile, ownReleases);
+};
 titleSource = id => streamsDe?.status?.[id]?.titles;
 let fallbackLinks = { byAnilist: {} };
 // N55: link fixes taken over from reports (link-fixes.json), applied on top of the generated links

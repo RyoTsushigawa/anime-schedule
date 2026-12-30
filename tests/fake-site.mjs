@@ -194,12 +194,13 @@ export function fakeSite(opts = {}) {
       }
       (state.delayPosts ||= []).push(op);
       // v30: the Plan, the editors and the delay reasons, as the helper saves them into moves.json
-      if (!opts.movesReply && (op.moves || op.editors || op.reasons)) {
+      if (!opts.movesReply && (op.moves || op.editors || op.reasons || op.release)) {
         if (fail.has('helper')) return json({ error: 'Speicher-Dienst antwortet 502' }, 502);
         const file = state.movesSaved || opts.githubFile || opts.movesFile || { moves: [] };
         const editors = op.editors ? op.editors.map(person => ({ person, at: new Date(NOW).toISOString() })) : file.editors;
         state.movesSaved = { ...file, updated: new Date(NOW).toISOString(), ...(op.moves && { moves: op.moves }), ...(op.reasons && { reasons: op.reasons }), ...(editors?.length ? { editors } : {}) };
         if (!editors?.length) delete state.movesSaved.editors;
+        if (op.release) state.movesSaved.releases = [...(file.releases || []).filter(r => r.id !== op.release.id), ...(op.release.remove ? [] : [op.release])];
         state.movesMessage = (op.reasons ? 'Verspätungsgründe' : op.editors ? 'Bearbeiter' : 'Move shows') + ' (Ryo)';
         return json(state.movesSaved);
       }

@@ -766,5 +766,15 @@
   "Zuschauer im falschen Discord-Kanal",
   "Ein Zuschauer muss noch „nur kurz“ etwas erledigen",
   "Escanor"
+ ],
+ "releases": [
+  {
+   "id": 202503,
+   "title": "The Reincarnated Elf Left on a Journey to Master His Magic and With His Extra Lifespan Became a Living Legend",
+   "offset": 3600,
+   "service": "Crunchyroll",
+   "by": "Ryo",
+   "at": "2026-12-30T16:45:18.000Z"
+  }
  ]
 }

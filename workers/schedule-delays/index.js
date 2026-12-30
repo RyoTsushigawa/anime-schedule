@@ -12,6 +12,8 @@
 // the row, over the service binding VOTES) and into moves.json "addedShows", which the Plan reads for the show's
 // airings (an AniList id, or a weekly schedule of its own for shows AniList doesn't have).
 // v35: the bot's "Zeiten beibehalten" after an absence (`botPauses`), the same entry as the switch on a day in the Plan.
+// v36: a show's official release time, noted in the Plan by the owner or an editor (`release`): one entry per show in
+// moves.json "releases" ({ id, title, offset in seconds after the Japanese time, service, by, at }).
 // The reason must be one from moves.json "reasons" (edited on the site with the GitHub key; the bot
 // picks its random reason there too): nothing typed, so no names or jokes about real people. Without a
 // list there, REASONS (the same as DELAY_REASONS in app.js) counts and is written in.
@@ -34,7 +36,7 @@
 //   BOT_KEY         a long random password (16+ characters, 32+ is better) the Discord bot signs its /delay requests
 //                    with; the key itself never travels (optional)
 // Raised with every change; the weekly delay check compares it with this file to spot an old copy on Cloudflare
-const HELPER_VERSION = '35';
+const HELPER_VERSION = '36';
 const REPO = 'RyoTsushigawa/anime-schedule';
 const ORIGIN = 'https://ryotsushigawa.github.io';
 const DAY = 86400000;
@@ -452,6 +454,15 @@ function checkedMoves(list) {
   }
   return list;
 }
+// One show's own release time: up to a day before Japan and a week after it, or { id, remove: true }
+function checkedRelease(r) {
+  if (!Number.isSafeInteger(r?.id) || !r.id) return 'ungültige Serie';
+  if (r.remove === true) return { id: r.id, remove: true };
+  if (!Number.isSafeInteger(r.offset) || r.offset < -2 * 86400 || r.offset > 8 * 86400) return 'ungültige Release-Zeit';
+  const title = clean(r.title, 200), service = clean(r.service, 40);
+  if (!title || LINK.test(service)) return 'ungültige Release-Zeit';
+  return { id: r.id, title, offset: r.offset, service };
+}
 export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(startDailyPost(env, event.cron));
@@ -609,12 +620,14 @@ export default {
     }
     // Bearbeitungsrechte: moves from the owner or an editor, the editors list and the delay reasons from the owner;
     // each checked against the file as it is now (a right taken away a second ago counts)
-    if (op?.moves !== undefined || op?.editors !== undefined || op?.reasons !== undefined) {
+    if (op?.moves !== undefined || op?.editors !== undefined || op?.reasons !== undefined || op?.release !== undefined) {
       if (fromBot) return reply(403, { error: 'nicht vom Bot' });
       const list = op.moves !== undefined ? checkedMoves(op.moves) : null;
       if (typeof list === 'string') return reply(400, { error: list });
       const reasons = op.reasons !== undefined ? checkedReasons(op.reasons) : null;
       if (typeof reasons === 'string') return reply(400, { error: reasons });
+      const release = op.release !== undefined ? checkedRelease(op.release) : null;
+      if (typeof release === 'string') return reply(400, { error: release });
       const who = await loginPerson(request, env);
       if (!who.person) return reply(who.status, { error: who.error });
       if ((op.editors !== undefined || reasons) && who.person !== OWNER) return reply(403, { error: 'Das darf nur ' + OWNER });
@@ -630,7 +643,12 @@ export default {
         if (typeof editors === 'string') return reply(400, { error: editors });
         const next = { ...file, updated: new Date().toISOString(), ...(list && { moves: stampMoves(list, file.moves, who.person) }), ...(reasons && { reasons }), editors };
         if (!editors.length) delete next.editors;
-        const what = reasons ? 'Verspätungsgründe' : op.editors !== undefined ? 'Bearbeiter' : 'Move shows';
+        if (release) {
+          next.releases = (Array.isArray(file.releases) ? file.releases : []).filter(r => r?.id !== release.id)
+            .concat(release.remove ? [] : { ...release, by: who.person, at: next.updated }).slice(-200);
+          if (!next.releases.length) delete next.releases;
+        }
+        const what = release ? 'Release-Zeit' : reasons ? 'Verspätungsgründe' : op.editors !== undefined ? 'Bearbeiter' : 'Move shows';
         const put = await fetch(api, { method: 'PUT', headers, body: JSON.stringify({
           message: what + ' (' + who.person + ')', content: toBase64(JSON.stringify(next, null, 1) + '\n'), branch: 'main', sha: meta.sha }) });
         if (put.ok) return reply(200, next);

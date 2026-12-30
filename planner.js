@@ -168,9 +168,9 @@ return [...all]
 }
 const plannerJson = name => fetch(name, { signal: AbortSignal.timeout(4000) })
  .then(r => r.ok ? r.json() : null).catch(() => null);
-const plannerAssets = Promise.all([plannerJson('streams-de.json'), plannerJson('seasons.json')])
- .then(([streams, seasons]) => {
-  streamsDe = streams;
+const plannerAssets = Promise.all([plannerJson('streams-de.json'), plannerJson('seasons.json'), plannerJson('moves.json')])
+ .then(([streams, seasons, calendar]) => {
+  streamsDe = withOwnReleases(streams, goodReleases(calendar?.releases));
   return Object.values(seasons?.seasons || {}).flat();
  });
 const ready = Promise.all([guckplanTabs(), seasonListTabs().catch(() => [])])
