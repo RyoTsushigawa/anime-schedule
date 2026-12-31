@@ -1019,23 +1019,24 @@ $('syncBoth').onchange = () => {
 const updateWrappedBanner = () => {
   // gone once this browser has opened the Wrapped in that week (wrapped.js notes it)
   $('seasonWrapped').hidden = !isSeasonFinalWeek() || stash.get('wrappedDone') === seasonQuarter();
-  // S7: in the season's last 3 days, what this browser has not done yet before the season ends (Awards, Jar)
+  // S7: from the season's last 3 days, what this browser has not done yet: the Jar closes with the season, its Awards
+  // a week later
   const now = new Date(),
-    after3 = seasonQuarter(new Date(now.getTime() + 3 * 86400000)) !== seasonQuarter(now),
+    day = 86400000,
+    closing = closingQuarter(now),
+    [y, q] = closing.split('-').map(Number),
+    end = Date.UTC(y, q * 3, 1),
+    soon = seasonQuarter(new Date(now.getTime() + 3 * day)) !== closing,
     open = [
-      ['awards', 'Awards abstimmen', 'awards.html'],
-      ['jar', 'Jar versiegeln', 'season-club.html']
-    ].filter(([what]) => stash.get(what + 'Done') !== seasonQuarter(now));
-  $('seasonDeadline').hidden = !after3 || !open.length;
-  if ($('seasonDeadline').hidden) return;
-  const [y, q] = seasonQuarter(now).split('-').map(Number);
-  const last = new Intl.DateTimeFormat('de-DE', {
-    timeZone: 'UTC',
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short'
-  }).format(Date.UTC(y, q * 3, 0));
-  $('seasonDeadlineText').textContent = `Noch bis ${last}: ${open.map(o => o[1]).join(' · ')}`;
+      ['jar', 'Jar versiegeln', 'season-club.html', end - day, soon && seasonQuarter(now) === closing],
+      ['awards', 'Awards abstimmen', 'awards.html', end + AFTER_SEASON_MS - day, soon]
+    ].filter(([what, , , , due]) => due && stash.get(what + 'Done') !== closing);
+  $('seasonDeadline').hidden = !open.length;
+  if (!open.length) return;
+  const date = new Intl.DateTimeFormat('de-DE', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
+  $('seasonDeadlineText').textContent = open
+    .map(([, text, , last], i) => `${i ? 'bis' : 'Noch bis'} ${date.format(last)}: ${text}`)
+    .join(' · ');
   $('seasonDeadline').href = open[0][2];
 };
 updateWrappedBanner();

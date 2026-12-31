@@ -52,7 +52,7 @@ async function page(t, down = [], aniList = null, more = [], before = () => {}) 
     const anilist = async () => (await window.aniList, { Page: { media: [] } });
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Herbst 2026' }];
     ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
-    const tabFor = tabs => tabs[0];
+    const tabFor = tabs => tabs[0]; const closingTab = tabFor, closingQuarter = () => "";
     const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['Mia'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }, { romaji: 'Beta', english: 'Beta EN' }, ...(window.shows || [])] });

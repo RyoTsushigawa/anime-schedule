@@ -43,7 +43,7 @@ test('seasonal ballots isolate voters and seasons, persist choices, and share th
     const norm = value => value.toLowerCase();
     const guckplanTabs = async () => testTabs;
     ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
-    const tabFor = tabs => tabs[0];
+    const tabFor = tabs => tabs[0]; const closingTab = tabFor, closingQuarter = () => "";
     const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async tab => loadTestPlan(tab);
@@ -145,7 +145,7 @@ test('shared voting: who voted shows before Auflösen; then the Eurovision show 
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Herbst 2026' }];
     ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
-    const tabFor = tabs => tabs[0];
+    const tabFor = tabs => tabs[0]; const closingTab = tabFor, closingQuarter = () => "";
     const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['MaRyo', 'Mia', 'Rei'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }, { romaji: 'Beta', english: 'Beta EN' }, { romaji: 'Gamma', english: 'Gamma EN' }] });
@@ -304,7 +304,7 @@ test('N84 Ruhmeshalle: only revealed seasons, their winners, and who picked winn
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => [{ gid: '3', name: 'Guckplan Winter 2027' }, { gid: '2', name: 'Guckplan Herbst 2026' }];
     ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
-    const tabFor = tabs => tabs[0];
+    const tabFor = tabs => tabs[0]; const closingTab = tabFor, closingQuarter = () => "";
     const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['Ryo', 'Mia', 'Rei'], shows: [{ romaji: 'Frieren', english: 'Frieren' }] });
@@ -355,7 +355,7 @@ test('only for yourself: your AniList login picks and confirms you; without AniL
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Herbst 2026' }];
     ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
-    const tabFor = tabs => tabs[0];
+    const tabFor = tabs => tabs[0]; const closingTab = tabFor, closingQuarter = () => "";
     const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['MaRyo', 'Rei'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }] });
@@ -432,7 +432,7 @@ test('signed out: the page says how to sign in; name and PIN are remembered, the
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Herbst 2026' }];
     ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
-    const tabFor = tabs => tabs[0];
+    const tabFor = tabs => tabs[0]; const closingTab = tabFor, closingQuarter = () => "";
     const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['Rei'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }] });
@@ -483,7 +483,7 @@ test('U59 Auslassen and U54 deadline: skipped categories are sent apart; a close
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Herbst 2026' }];
     ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
-    const tabFor = tabs => tabs[0];
+    const tabFor = tabs => tabs[0]; const closingTab = tabFor, closingQuarter = () => "";
     const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['Rei'], shows: [{ romaji: 'Alpha', english: 'The Alpha' }] });
@@ -535,7 +535,7 @@ test('a 2-cour show counts in both seasons, like a split one: only Überraschung
     const norm = value => value.toLowerCase();
     const guckplanTabs = async () => testTabs;
     ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
-    const tabFor = tabs => tabs[0];
+    const tabFor = tabs => tabs[0]; const closingTab = tabFor, closingQuarter = () => "";
     const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async () => ({ people: ['Ryo'], shows: [] });
@@ -594,7 +594,7 @@ test('yearly awards: Jahr 2026 gathers the year\'s Guckpläne, is open until Jan
     const config = async () => ({ previewVotesUrl: 'https://votes.test/' });
     const guckplanTabs = async () => [...['Frühling', 'Sommer', 'Herbst'].map((s, i) => ({ gid: String(i + 1), name: 'Guckplan ' + s + ' 2026' })), { gid: '4', name: 'Aniplan Winter 2026' }];
     ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
-    const tabFor = tabs => tabs[2];
+    const tabFor = tabs => tabs[2]; const closingTab = tabFor, closingQuarter = () => "";
     const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace(/^(Guck|Ani)plan /, '');
     const loadPlan = async tab => { if (tab.name.includes(window.failing || '-')) throw Error('offline'); return { people: ['Rei'], shows: [{ romaji: tab.name, english: tab.name + ' EN' }] }; };
@@ -653,7 +653,7 @@ test('yearly awards keep the rules: genre and new/sequel by title, shows without
     const anilist = async (q, v) => { requests++; if (!v) { if (failChars) throw Error('429'); return Object.fromEntries([...q.matchAll(/(m\\d+): Media/g)].map(([, k]) => [k, { characters: { edges: [{ role: 'SUPPORTING', node: { name: { full: 'Yuuji ' + k } } }] } }])); } if (v.season === failSeason) throw Error('weg'); if (v.from) { asked.push([v.from, v.to]); return { Page: { media: v.from < 20260900 ? [film] : [] } }; } return { Page: { pageInfo: {}, media: answer[v.season + v.year] || [] } }; };
     const guckplanTabs = async () => [{ gid: '2', name: 'Guckplan Sommer 2026' }, { gid: '1', name: 'Guckplan Winter 2026' }];
     ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
-    const tabFor = tabs => tabs[0];
+    const tabFor = tabs => tabs[0]; const closingTab = tabFor, closingQuarter = () => "";
     const pickSeason = () => {};
     const tabSeason = t => t.name.replace('Guckplan ', '');
     const titles = { 1: ['Kaiyu no Hajimari', 'Vorjahr Laeufer', 'Unbekannt', 'Verschollen Season 2'], 2: ['Sommerliebe Anime'] };

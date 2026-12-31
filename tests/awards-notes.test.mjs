@@ -29,7 +29,7 @@ test('the Merkzettel lists this season\'s notes and the top tier, and forgets a 
     const norm = value => value.toLowerCase();
     const guckplanTabs = async () => testTabs;
     ${read('common.js').match(/function withYears[\s\S]*?\n}\n/)[0]}
-    const tabFor = tabs => tabs[0];
+    const tabFor = tabs => tabs[0]; const closingTab = tabFor, closingQuarter = () => "";
     const pickSeason = () => {};
     const tabSeason = t => String(t?.name || '').replace('Guckplan ', '');
     const loadPlan = async tab => loadTestPlan(tab);

@@ -948,7 +948,7 @@ async function wrappedInitialize(fresh = false){
     $('season').replaceChildren(group('Season',wrappedTabs),group('Ganzes Jahr',wrappedYears));
     const season = new URLSearchParams(location.search).get('season');
     const linked = [...wrappedTabs,...wrappedYears].find(tab=>tabSeason(tab)===season);
-    $('season').value=wrappedTab(selectedTab)?selectedTab:(linked || tabFor(wrappedTabs,new Date())).gid;
+    $('season').value=wrappedTab(selectedTab)?selectedTab:(linked || closingTab(wrappedTabs)).gid;
     if(!selectedTab)pickSeason($('season'));
     await wrappedLoad(fresh);
     if(isSeasonFinalWeek())markSeasonDone('wrapped'); // the Plan's banner has done its job
