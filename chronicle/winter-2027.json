@@ -2019,7 +2019,7 @@
      "Nein",
      "Nein",
      "Wenn Belly dabei ist",
-     "Vielleicht",
+     "Ja",
      "Default"
     ],
     "m": [
@@ -2032,7 +2032,7 @@
      "no",
      "no",
      "yes",
-     "maybe",
+     "yes",
      "default"
     ]
    },
@@ -2307,26 +2307,6 @@
     ]
    },
    {
-    "title": "Mera × Death: Shinigami to Boku no Ijou na Koi",
-    "alt": "Mera × Death: The Strange Love Between Me and the Reaper",
-    "start": "2026-12-29",
-    "weekday": "di",
-    "time": "12:00",
-    "e": [
-     "Vielleicht",
-     "Nein",
-     "Ja",
-     "Default",
-     "Nein",
-     "Nein",
-     "Nein",
-     "Nein",
-     "Nein",
-     "Ja",
-     "Default"
-    ]
-   },
-   {
     "title": "Majutsu wo Kiwamete Tabi ni Deta Tensei Elf, Moteamashita Jumyou de Ikeru Densetsu to Naru",
     "alt": "The Reincarnated Elf Left on a Journey to Master His Magic and With His Extra Lifespan Became a Living Legend",
     "start": "2026-12-30",
@@ -2352,6 +2332,7 @@
     "start": "2026-12-31",
     "weekday": "do",
     "time": "13:00",
+    "platform": "C",
     "e": [
      "Ja",
      "Ja",
@@ -2638,6 +2619,26 @@
     ]
    },
    {
+    "title": "Mera × Death: Shinigami to Boku no Ijou na Koi",
+    "alt": "Mera × Death: The Strange Love Between Me and the Reaper",
+    "start": "2027-01-05",
+    "weekday": "di",
+    "time": "14:00",
+    "e": [
+     "Vielleicht",
+     "Nein",
+     "Ja",
+     "Default",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Nein",
+     "Ja",
+     "Default"
+    ]
+   },
+   {
     "title": "Matsurika Kanriden",
     "alt": "Tales of Matsurika: The Girl Who Never Forgets",
     "start": "2027-01-05",
@@ -2704,7 +2705,7 @@
     "alt": "Getting Shots on a Frying Pan",
     "start": "2027-01-05",
     "weekday": "di",
-    "time": "17:29",
+    "time": "17:35",
     "e": [
      "Vielleicht",
      "Nein",
@@ -3656,7 +3657,7 @@
  },
  "history": {
   "recordedSince": "2026-12-21T08:13:00Z",
-  "versions": 6,
+  "versions": 7,
   "note": "Änderungen werden erst seit Beginn der nächtlichen Sicherung erfasst (2026-12-21); davor ist nur der letzte Stand bekannt."
  },
  "changes": [
@@ -4331,7 +4332,7 @@
    ]
   },
   {
-   "at": "2026-12-30T07:54:23Z",
+   "at": "2026-12-30T08:12:59Z",
    "moved": [
     {
      "title": "Isekai Tensei Soudouki",
@@ -4530,6 +4531,17 @@
     {
      "title": "Spirit Circle",
      "person": "MaRyo",
+     "from": "Vielleicht",
+     "to": "Ja"
+    }
+   ]
+  },
+  {
+   "at": "2026-12-31T07:53:23Z",
+   "entries": [
+    {
+     "title": "Majutsu wo Kiwamete Tabi ni Deta Tensei Elf, Moteamashita Jumyou de Ikeru Densetsu to Naru",
+     "person": "Matthias",
      "from": "Vielleicht",
      "to": "Ja"
     }
