@@ -1904,23 +1904,23 @@ const showFormat = (id, steps) => {
 function showBeats(steps, id) {
   const format = showFormat(id, steps),
     all = showRanked(id, steps),
-    beats = [{ scene: 'title', ms: steps.length ? 4000 : 0, board: [], fresh: [] }],
+    beats = [{ scene: 'title', ms: steps.length ? 5000 : 0, board: [], fresh: [] }],
     add = (scene, ms, more) => beats.push({ scene, ms, board: [], fresh: [], ...more });
   if (!steps.length) return beats;
   if (format === 'tower')
     steps.forEach((step, i) => {
       const next = steps[i + 1],
         last = i === steps.length - 1;
-      if (step.points === 12) add('hold', last ? 3200 : 1500, { board: steps.slice(0, i), step, last });
+      if (step.points === 12) add('hold', last ? 4500 : 2600, { board: steps.slice(0, i), step, last });
       // 8 and 10 points of one person come together
       if (step.points === 8 && next?.person === step.person && next.points === 10) return;
       const from = step.points === 10 && steps[i - 1]?.person === step.person ? i - 1 : i;
-      add('vote', step.points === 12 ? 2300 : 2000, { board: steps.slice(0, i + 1), fresh: steps.slice(from, i + 1) });
+      add('vote', step.points === 12 ? 4200 : 3800, { board: steps.slice(0, i + 1), fresh: steps.slice(from, i + 1) });
     });
   else if (format === 'race' || format === 'duel') {
     const two = all.slice(0, 2).map(([title]) => title),
       mine = format === 'duel' ? steps.filter(s => two.includes(s.pick)) : steps;
-    if (format === 'duel') add('versus', 3600);
+    if (format === 'duel') add('versus', 5500);
     // the last ballot is one with points for the winner, so nothing is decided before it
     const order = [...new Set(mine.map(s => s.person))],
       closing = mine.findLast(s => s.pick === two[0]).person,
@@ -1928,17 +1928,17 @@ function showBeats(steps, id) {
     order.push(...order.splice(order.indexOf(closing), 1));
     order.forEach(person => {
       const fresh = mine.filter(s => s.person === person);
-      if (person === closing) add('hold', 2600, { board: [...done], step: fresh[0], last: true });
+      if (person === closing) add('hold', 4000, { board: [...done], step: fresh[0], last: true });
       done.push(...fresh);
-      add('vote', format === 'duel' ? 2200 : 2900, {
+      add('vote', format === 'duel' ? 4500 : 5500, {
         board: [...done],
         fresh
       });
     });
   } else {
     for (let place = Math.min(all.length, 8); place > 1; place--)
-      add('place', place === 2 ? 3400 : 2600, { board: steps, up: place, now: place });
-    add('drum', 2600, { board: steps, up: 2, now: 1 });
+      add('place', place === 2 ? 5000 : 4200, { board: steps, up: place, now: place });
+    add('drum', 3600, { board: steps, up: 2, now: 1 });
   }
   add('winner', 0, { board: steps, up: 1, now: 1 });
   return beats;
@@ -2016,20 +2016,30 @@ function showWall() {
         .map(t => [winnerCover(t), t])
     ).values()
   ];
-  return Array.from({ length: covers.length ? 44 : 0 }, (_, i) => {
+  return Array.from({ length: covers.length ? 36 : 0 }, (_, i) => {
     const img = showImage(covers[(i * 7) % covers.length] || covers[i % covers.length], 'medium');
-    img.style.setProperty('--col', (i % 11) - 5);
-    img.style.setProperty('--row', Math.floor(i / 11) - 1.5);
+    img.style.setProperty('--col', (i % 9) - 4);
+    img.style.setProperty('--row', Math.floor(i / 9) - 1.5);
     return img;
   });
 }
-// the light and colours of the room: the cover of the title it is about, large and blurred, over the one before
+// the light and colours of the room: the cover of the title it is about, drawn tiny and so blurred by enlarging it
+// (a live blur over the whole stage made weaker PCs stutter), over the one before
 function showBackdrop(title) {
   const box = $('awardsShowBack'),
     img = title && showImage(title, 'medium');
-  if (!img || box.lastElementChild?.src === img.src) return;
-  box.append(img);
-  while (box.children.length > 2) box.firstElementChild.remove();
+  if (!img || box.dataset.title === title) return;
+  box.dataset.title = title;
+  img.addEventListener('load', () => {
+    const small = document.createElement('canvas'),
+      draw = small.getContext('2d');
+    if (!draw || box.dataset.title !== title) return;
+    small.width = small.height = 64;
+    draw.filter = 'blur(4px) saturate(1.7) brightness(.85)';
+    draw.drawImage(img, -8, -20, 80, 112);
+    box.append(small);
+    while (box.children.length > 2) box.firstElementChild.remove();
+  });
 }
 // the anime behind a winner: "Name (Anime)", "Anime – OP1 …" or the title itself
 const showOf = winner =>
@@ -2281,7 +2291,7 @@ function drawShow() {
   const lead = beat.fresh.at(-1)?.pick || (beat.now && scene !== 'drum' && ranks[beat.now - 1]?.[0]);
   showBackdrop(scene === 'winner' ? ranks[0][0] : scene === 'title' || show.at ? [...showCast.keys()][0] : lead);
   $('awardsShowConfetti').replaceChildren(
-    ...Array.from({ length: (scene === 'winner' && id !== 'worst') || scene === 'end' ? 70 : 0 }, (_, i) => {
+    ...Array.from({ length: (scene === 'winner' && id !== 'worst') || scene === 'end' ? 36 : 0 }, (_, i) => {
       const bit = document.createElement('i');
       bit.style.left = Math.random() * 100 + '%';
       bit.style.background = ['#ffd45c', '#e4573d', '#5fa8d8', '#fbf3df'][i % 4];
