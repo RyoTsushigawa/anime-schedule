@@ -140,6 +140,9 @@ Der Postillon, Die Synchronsprecher sind krank.
 **More uses for Taler (24 December):** picked and built: own buzzer sound, giving shop items as a gift, renting Bocchi's status for a
 day, epitaphs in the Anime-Friedhof. Not picked: jokers for Jeopardy, giving someone a title, a Discord colour.
 
+**Tresor in the Taler-Shop (31 December):** picked and built: the Börse's Tresor counts as shop money, plus seven items only Tresor
+money buys. Not picked: taking the Tresor back into the running Börse season.
+
 **Feature sweep (24 December):** picked and built: the Awards show ranks ties like the results, Winter 2026 counts in the year's Awards.
 Not picked: a Wrapped card about the strongest weekday changing over the seasons. The Zeitmaschine with two plans is N6 again.
 
