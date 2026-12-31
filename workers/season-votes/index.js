@@ -1,7 +1,7 @@
 import {dailyProgress} from '../../game-progress.mjs';
 import {solveWordle} from './wordle-solver.mjs';
 import {gameTaler} from '../../game-rewards.mjs';
-import {itemOf,cleanLine,cleanTitle,cleanSaying,rentDays,wearing,SLOTS,RENT,EPITAPH,GIFT_MESSAGE_MAX} from '../../shop-core.mjs';
+import {itemOf,cleanLine,cleanTitle,cleanSaying,rentDays,wearing,SLOTS,RENT,EPITAPH,GIFT_MESSAGE_MAX,LETTER,LETTERS} from '../../shop-core.mjs';
 import {cleanTypes} from '../../profil-core.mjs';
 export {BuzzerRoom} from './buzzer.js';
 export {BetRoom} from './bets.js';
@@ -2512,7 +2512,7 @@ async function tarotPost(body,request,env,now){
 // sticker, title }, gifts: [{ item, from, text, at }], sound }; what is worn travels in its metadata, so one list read gives
 // every card. Ryo (BOARD_OWNER) can remove a custom title that does not fit, and a rented day or an epitaph (the Taler go
 // back). "buzzsound:Name" = the WAV of an own buzzer sound, "bocchi" = [{ day, person, text }], "epitaphs" = { "Season|Title":
-// { person, text } }.
+// { person, text } }. "letters" = the last LETTERS_KEPT letters [{ id, kind, to, by, why, at, status, judge }], status: sent, accepted, appeal, lifted, upheld.
 // { earned, vault }: vault is the Tresor money of closed seasons (without Sammlerstücke, they are kept as shares). The
 // earned Taler went through the same wallet and already count as earned, so they come off the vault. Spending changes
 // nothing in the Börse accounts, so the Gesamtwertung stays.
@@ -2554,6 +2554,10 @@ async function shopRented(env){
  return JSON.parse(await awardsStore(env).get('bocchi')||'[]').filter(r=>r.day>=today);
 }
 const shopEpitaphs=async env=>JSON.parse(await awardsStore(env).get('epitaphs')||'{}');
+const LETTERS_KEPT=60;
+const shopLetters=async env=>JSON.parse(await awardsStore(env).get('letters')||'[]');
+// an objection makes a letter public; before that only its two people read it (person '' = nobody signed in as themselves)
+const lettersFor=(letters,person)=>letters.filter(l=>l.judge||l.status==='appeal'||(person&&(l.to===person||l.by===person)));
 // the state after paying, or 409; fromVault: an item only the Tresor pays for
 async function shopPaid(env,person,state,price,fromVault=false){
  const {balance,vaultLeft}=shopLeft(await shopEarned(env,person),state),left=fromVault?vaultLeft:balance;
@@ -2653,6 +2657,37 @@ async function shopPost(body,request,env){
   const epitaphs={...all,[grave]:{person,text}};
   await store.put('epitaphs',JSON.stringify(epitaphs));
   return {ok:true,epitaphs};
+ }
+ if(body.action==='letter'){
+  const to=str(body.to),kind=str(body.kind),why=cleanLine(body.why,LETTER.max),letters=await shopLetters(env);
+  if(!LETTERS.some(k=>k.id===kind))fail(400,'Diesen Vordruck gibt es nicht.');
+  if(!why)fail(400,'Festgestellt wurde: höchstens '+LETTER.max+' Zeichen, ohne < und >.');
+  if(to===person)fail(400,'Sich selbst schreibt das Amt nicht.');
+  if(!(await shopPeople(env)).includes(to))fail(400,'Diese Person gibt es hier nicht.');
+  if(letters.some(l=>l.by===person&&l.to===to&&l.status==='sent'))fail(409,to+' hat dein letztes Schreiben noch nicht geöffnet.');
+  await shopSave(env,person,await shopPaid(env,person,state,LETTER.price));
+  const next=[{id:crypto.randomUUID(),kind,to,by:person,why,at:new Date(now).toISOString(),status:'sent'},...letters].slice(0,LETTERS_KEPT);
+  await store.put('letters',JSON.stringify(next));
+  return {ok:true,...await shopView(env,person),letters:lettersFor(next,person)};
+ }
+ if(['letter-accept','letter-appeal','letter-judge','letter-clear'].includes(body.action)){
+  let letters=await shopLetters(env);const l=letters.find(x=>x.id===str(body.id));
+  if(!l)fail(404,'Dieses Schreiben gibt es nicht mehr.');
+  if(body.action==='letter-clear'){
+   if(person!==BOARD_OWNER)fail(403,'Das kann nur '+BOARD_OWNER+' entfernen.');
+   letters=letters.filter(x=>x!==l);
+  }else if(body.action==='letter-judge'){
+   if(l.to===person||l.by===person)fail(403,'Wer beteiligt ist, darf nicht richten.');
+   if(l.status!=='appeal')fail(409,l.judge?l.judge+' hat schon geurteilt.':'Hier gibt es keinen Einspruch.');
+   Object.assign(l,{status:body.lift===true?'lifted':'upheld',judge:person,at:new Date(now).toISOString()});
+  }else{
+   if(l.to!==person)fail(403,'Das Schreiben ist nicht an dich.');
+   if(l.status!=='sent')fail(409,'Darauf hast du schon geantwortet.');
+   Object.assign(l,{status:body.action==='letter-appeal'?'appeal':'accepted',at:new Date(now).toISOString()});
+  }
+  await store.put('letters',JSON.stringify(letters));
+  if(body.action==='letter-clear')await shopRefund(env,l.by,LETTER.price);
+  return {ok:true,...await shopView(env,person),letters:lettersFor(letters,person)};
  }
  if(body.action==='rent-clear'||body.action==='epitaph-clear'){
   if(person!==BOARD_OWNER)fail(403,'Das kann nur '+BOARD_OWNER+' entfernen.');
@@ -2835,8 +2870,8 @@ const handler = {
     await authorized(request,env);
     const person=await verifiedPerson(request,env,new URL(request.url).searchParams.get('person'));
     let prefs=null;try{prefs=JSON.parse(await awardsStore(env).get('notify:'+person)||'null');}catch{}
-    // the bell asks this first on every visit: gifts from the Taler-Shop come along
-    return json({person,prefs,gifts:(await shopState(env,person)).gifts.slice(0,5)},200,cors);
+    // the bell asks this first on every visit: gifts and letters from the Taler-Shop come along
+    return json({person,prefs,gifts:(await shopState(env,person)).gifts.slice(0,5),letters:lettersFor(await shopLetters(env),person).slice(0,10)},200,cors);
    }
    if(request.method==='POST'&&path==='/notify-prefs'){
     const raw=await request.text();if(raw.length>4096)fail(413,'Anfrage zu groß.');
@@ -2939,6 +2974,7 @@ const handler = {
     // the messages on gifts are for that person only; own=1 says that their own sign-in is in this request
     const own=asked.get('own')==='1'&&await verifiedPerson(request,env,person).then(()=>true,()=>false);
     return json({...await shopView(env,person),owner:BOARD_OWNER,people:await shopPeople(env).catch(()=>[]),
+     letters:lettersFor(await shopLetters(env),own?person:''),
      ...(own&&{gifts:(await shopState(env,person)).gifts})},200,cors);
    }
    // the bot reads the rented days (no sign-in: they are its public status)

@@ -94,6 +94,47 @@ export const ITEMS = [
 export const RENT = { price: 300, max: 60, days: 14 };
 export const EPITAPH = { price: 200, max: 120 };
 export const GIFT_MESSAGE_MAX = 80;
+// "Amtliches Schreiben": a stiff letter to somebody, around the sender's own reason. The person accepts it or objects;
+// then the first member who is neither sender nor recipient decides.
+export const LETTER = { price: 50, max: 80 };
+export const LETTERS = [
+  {
+    id: 'mahnung',
+    name: 'Mahnung',
+    intro: 'Trotz mehrfacher Hinweise durch vorwurfsvolles Schweigen wurde Folgendes festgestellt:',
+    end: 'Wir bitten um Erledigung bis gestern.'
+  },
+  {
+    id: 'spoiler',
+    name: 'Verwarnung wegen Spoilergefahr',
+    intro: 'Zeugen berichten übereinstimmend:',
+    end: 'Das Wort „übrigens“ ist Ihnen bis auf Weiteres untersagt.'
+  },
+  {
+    id: 'lob',
+    name: 'Belobigung',
+    intro: 'Mit Verwunderung nimmt das Amt zur Kenntnis:',
+    end: 'Es handelt sich hoffentlich um einen Einzelfall.'
+  },
+  {
+    id: 'geschmack',
+    name: 'Bescheid über mangelnden Geschmack',
+    intro: 'Nach Durchsicht Ihrer Bewertungen steht fest:',
+    end: 'Eine Nachprüfung ist möglich, aber peinlich.'
+  },
+  {
+    id: 'vorladung',
+    name: 'Vorladung',
+    intro: 'Sie werden gebeten, sich zu folgendem Vorwurf zu äußern:',
+    end: 'Erscheinen Sie pünktlich. Popcorn wird gestellt, aber nicht geteilt.'
+  },
+  {
+    id: 'vermisst',
+    name: 'Vermisstenanzeige',
+    intro: 'Seit dem letzten Guckabend fehlt jede Spur. Zuletzt wurde beobachtet:',
+    end: 'Sachdienliche Hinweise nimmt jede Couch entgegen.'
+  }
+];
 // one item of each of these kinds is worn at a time, saved under the kind's name; the own title is a text of its own
 export const SLOTS = ['frame', 'name', 'bg', 'sticker'];
 export const TITLE_MAX = 24;

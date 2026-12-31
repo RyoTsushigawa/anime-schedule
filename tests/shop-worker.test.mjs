@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { EPITAPH, ITEMS } from '../shop-core.mjs';
+import { EPITAPH, ITEMS, LETTER } from '../shop-core.mjs';
 import { SOUND_SECONDS, base64, wavOf } from '../shop-sound.mjs';
 import worker from '../workers/season-votes/index.js';
 import './votes-identity-stub.mjs';
@@ -193,4 +193,36 @@ test('a sound is brought to one loudness, never clips and ends silent', () => {
 test('the Museum names the same price and length for an epitaph as the shop', () => {
   const src = readFileSync(new URL('../museum.js', import.meta.url), 'utf8');
   assert.ok(src.includes(`EPITAPH_PRICE=${EPITAPH.price},EPITAPH_MAX=${EPITAPH.max};`));
+});
+test('an Amtliches Schreiben: paid by the sender, private until an objection, then a third person decides once', async () => {
+  const e = environment(); wallets(e);
+  const act = (person, token, body) => call(e, '/shop', { person, ...body }, token);
+  const ryo = b => act('Ryo', 'tok-RyoTsushigawa', b), marvin = b => act('Marvin', 'tok-MilkyWay95', b);
+  const letter = { action: 'letter', to: 'Marvin', kind: 'mahnung', why: 'Hat beim  Finale geschlafen' };
+  for (const bad of [{ to: 'Ryo' }, { to: 'Nobody' }, { kind: 'x' }, { why: '' }, { why: '<b>' }, { why: 'x'.repeat(81) }])
+    assert.equal((await ryo({ ...letter, ...bad })).status, 400, JSON.stringify(bad));
+  const sent = await ryo(letter), { id } = sent.letters[0];
+  assert.deepEqual([sent.balance, sent.letters[0].why, sent.letters[0].status], [1550, 'Hat beim Finale geschlafen', 'sent']);
+  assert.equal((await ryo(letter)).status, 409, 'one unopened letter at a time');
+  assert.equal(spent(e, 'Ryo'), LETTER.price, 'what failed cost nothing');
+  assert.deepEqual((await call(e, '/shop?person=Marvin')).letters, [], 'nobody else reads it');
+  assert.equal((await call(e, '/shop?person=Marvin&own=1', null, 'tok-MilkyWay95')).letters.length, 1);
+  assert.equal((await call(e, '/notify-prefs?person=Marvin', null, 'tok-MilkyWay95')).letters.length, 1, 'for the bell');
+  assert.equal((await ryo({ action: 'letter-accept', id })).status, 403, 'only the recipient answers');
+  assert.equal((await marvin({ action: 'letter-appeal', id })).letters[0].status, 'appeal');
+  assert.equal((await marvin({ action: 'letter-accept', id })).status, 409, 'answered once');
+  assert.equal((await call(e, '/shop?person=Terra')).letters.length, 1, 'public after the objection');
+  for (const party of [ryo, marvin]) assert.equal((await party({ action: 'letter-judge', id, lift: true })).status, 403);
+  // somebody else decides: the same case between two others, so Ryo may
+  const stored = JSON.parse(e.data.get('letters').value);
+  e.data.set('letters', { value: JSON.stringify([{ ...stored[0], by: 'Terra' }]) });
+  const verdict = await ryo({ action: 'letter-judge', id, lift: true });
+  assert.deepEqual([verdict.letters[0].status, verdict.letters[0].judge], ['lifted', 'Ryo']);
+  assert.equal((await ryo({ action: 'letter-judge', id, lift: false })).status, 409, 'the first verdict stays');
+  assert.equal((await marvin({ action: 'letter-clear', id })).status, 403);
+  await marvin({ ...letter, to: 'Ryo' });
+  const own = JSON.parse(e.data.get('letters').value)[0].id;
+  assert.equal(spent(e, 'Marvin'), 50);
+  assert.equal((await ryo({ action: 'letter-clear', id: own })).status, 200);
+  assert.equal(spent(e, 'Marvin'), 0, 'the Taler come back');
 });
