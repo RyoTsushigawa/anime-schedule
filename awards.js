@@ -1144,7 +1144,7 @@ async function loadShowInfo(tabs, draw) {
   draw(first);
   // shows with more than 25 characters: the next pages (up to 100 per show), 20 shows per request
   try {
-    for (let todo; (todo = [...shown].filter(m => m.next).slice(0, 20)).length;) {
+    for (let todo; (todo = [...shown].filter(m => m.next).slice(0, 20)).length; ) {
       const data = await anilist(
         `query { ${todo.map(m => `m${m.id}: Media(id: ${m.id}) { characters(sort: [ROLE, RELEVANCE], page: ${m.next}, perPage: 25) { pageInfo { hasNextPage } edges { role node { name { full } gender } } } }`).join(' ')} }`
       );
