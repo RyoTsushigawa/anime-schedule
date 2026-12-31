@@ -1332,7 +1332,8 @@ function settled(a,today){
 }
 const accountValue=(a,prices)=>cents((a.cash??STOCK_CASH)+(a.pending||[]).reduce((n,p)=>n+p.amount,0)+betsLockedSum(a)+Object.entries(a.holdings||{}).reduce((n,[t,c])=>n+c*(prices.get(t)??100),0));
 // Multi-season Börse: one Depot for all seasons. A new season brings +1000 Taler; from the season before at most
-// STOCK_CARRY Taler in cash go along (no snowballing), the rest stays there as the Tresor (prestige, later the shop).
+// STOCK_CARRY Taler in cash go along (no snowballing), the rest stays there as the Tresor, which
+// can be spent in the Taler-Shop (shopEarned).
 // When a season is over, each share still held:
 //  - of a show that goes on (a 2-cour listed in the next season too): moves along and keeps trading there;
 //  - marked as Sammlerstück: stays as a frozen collectible (last close), shown on the profile, part of the Tresor;
@@ -2507,11 +2508,14 @@ async function tarotPost(body,request,env,now){
 }
 
 // Taler-Shop (shop.html): its own balance, apart from the Börse: everything earned by taking part, over all seasons
-// (each season wallet's "earned"), minus what was bought. "shop:Name" = { owned: [ids], spent, wish: { frame, name, bg,
+// (each season wallet's "earned"), plus the Tresor of closed seasons, minus what was bought. "shop:Name" = { owned: [ids], spent, vaultSpent, wish: { frame, name, bg,
 // sticker, title }, gifts: [{ item, from, text, at }], sound }; what is worn travels in its metadata, so one list read gives
 // every card. Ryo (BOARD_OWNER) can remove a custom title that does not fit, and a rented day or an epitaph (the Taler go
 // back). "buzzsound:Name" = the WAV of an own buzzer sound, "bocchi" = [{ day, person, text }], "epitaphs" = { "Season|Title":
 // { person, text } }.
+// { earned, vault }: vault is the Tresor money of closed seasons (without Sammlerstücke, they are kept as shares). The
+// earned Taler went through the same wallet and already count as earned, so they come off the vault. Spending changes
+// nothing in the Börse accounts, so the Gesamtwertung stays.
 async function shopEarned(env,person){
  const store=awardsStore(env),keys=[];let cursor;
  do{
@@ -2519,18 +2523,25 @@ async function shopEarned(env,person){
   for(const k of page.keys||[])if(k.name.endsWith(':'+person))keys.push(k.name);
   cursor=page.list_complete?null:page.cursor;
  }while(cursor);
- let earned=0;
- for(const key of keys){const a=JSON.parse(await store.get(key)||'null');if(a)earned+=Number(earnedOf(a))||0;}
- return cents(earned);
+ let earned=0,vault=0;
+ for(const key of keys){
+  const a=JSON.parse(await store.get(key)||'null');if(!a)continue;
+  const own=Number(earnedOf(a))||0;earned+=own;
+  if(a.closed)vault+=Math.max(0,(a.cash??0)-(a.closed.carried||0)-own);
+ }
+ return {earned:cents(earned),vault:cents(vault)};
 }
 async function shopState(env,person){
  const saved=JSON.parse(await awardsStore(env).get('shop:'+person)||'null')||{};
  const owned=Array.isArray(saved.owned)?saved.owned.filter(id=>itemOf(id)):[];
- return {owned,spent:Number(saved.spent)||0,wish:saved.wish||{},gifts:saved.gifts||[],sound:saved.sound||''};
+ return {owned,spent:Number(saved.spent)||0,vaultSpent:Number(saved.vaultSpent)||0,wish:saved.wish||{},gifts:saved.gifts||[],sound:saved.sound||''};
 }
+// what can still be spent: vaultSpent went to Tresor items; other purchases use the earned Taler first, then the Tresor
+const shopLeft=({earned,vault},{spent,vaultSpent})=>({balance:cents(earned+vault-spent-vaultSpent),
+ vaultLeft:cents(Math.max(0,vault-vaultSpent-Math.max(0,spent-earned)))});
 async function shopView(env,person){
- const [earned,state,rented]=await Promise.all([shopEarned(env,person),shopState(env,person),shopRented(env)]);
- return {person,earned,spent:state.spent,balance:cents(earned-state.spent),owned:state.owned,wearing:wearing(state.owned,state.wish),
+ const [income,state,rented]=await Promise.all([shopEarned(env,person),shopState(env,person),shopRented(env)]);
+ return {person,...income,spent:cents(state.spent+state.vaultSpent),...shopLeft(income,state),owned:state.owned,wearing:wearing(state.owned,state.wish),
   sound:state.sound,rented};
 }
 // everyone who can sign in, so who a gift can go to
@@ -2543,11 +2554,11 @@ async function shopRented(env){
  return JSON.parse(await awardsStore(env).get('bocchi')||'[]').filter(r=>r.day>=today);
 }
 const shopEpitaphs=async env=>JSON.parse(await awardsStore(env).get('epitaphs')||'{}');
-// the state after paying, or 409
-async function shopPaid(env,person,state,price){
- const left=await shopEarned(env,person)-state.spent;
- if(left<price)fail(409,'Nicht genug Taler: '+Math.floor(left)+' von '+price+'.');
- return {...state,spent:cents(state.spent+price)};
+// the state after paying, or 409; fromVault: an item only the Tresor pays for
+async function shopPaid(env,person,state,price,fromVault=false){
+ const {balance,vaultLeft}=shopLeft(await shopEarned(env,person),state),left=fromVault?vaultLeft:balance;
+ if(left<price)fail(409,(fromVault?'Nicht genug Geld im Tresor: ':'Nicht genug Taler: ')+Math.floor(left)+' von '+price+'.');
+ return fromVault?{...state,vaultSpent:cents(state.vaultSpent+price)}:{...state,spent:cents(state.spent+price)};
 }
 async function shopRefund(env,person,price){
  const state=await shopState(env,person);
@@ -2586,7 +2597,7 @@ async function shopPost(body,request,env){
   const item=itemOf(str(body.item));
   if(!item)fail(400,'Das gibt es im Shop nicht.');
   if(state.owned.includes(item.id))fail(409,'Schon gekauft.');
-  const next={...await shopPaid(env,person,state,item.price),owned:[...state.owned,item.id],
+  const next={...await shopPaid(env,person,state,item.price,item.vault),owned:[...state.owned,item.id],
    wish:{...state.wish,...(SLOTS.includes(item.kind)&&{[item.kind]:item.id})}};
   await shopSave(env,person,next);
   return {ok:true,...await shopView(env,person)};
@@ -2616,7 +2627,7 @@ async function shopPost(body,request,env){
   if(!(await shopPeople(env)).includes(to))fail(400,'Diese Person gibt es hier nicht.');
   const other=await shopState(env,to);
   if(other.owned.includes(item.id))fail(409,to+' hat das schon.');
-  await shopSave(env,person,await shopPaid(env,person,state,item.price));
+  await shopSave(env,person,await shopPaid(env,person,state,item.price,item.vault));
   await shopSave(env,to,{...other,owned:[...other.owned,item.id],
    gifts:[{item:item.id,from:person,text,at:new Date(now).toISOString()},...other.gifts].slice(0,20)});
   return {ok:true,...await shopView(env,person)};

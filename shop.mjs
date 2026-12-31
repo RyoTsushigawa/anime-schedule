@@ -1,5 +1,5 @@
 // Taler-Shop (shop.html): frames, backgrounds, name styles, stickers and an own title for the profile card, paid from the shop
-// balance (everything earned by taking part, over all seasons; the Börse stays apart). Catalog: shop-core.mjs.
+// balance (everything earned by taking part, over all seasons; plus the Tresor of closed Börse seasons). Catalog: shop-core.mjs.
 // "Zum Benutzen": an own buzzer sound for Jeopardy, gifts, a day of the bot's status; the epitaphs are bought in the Museum.
 import { ITEMS, TITLE_MAX, RENT, EPITAPH, GIFT_MESSAGE_MAX, itemOf, rentDays, wornItem } from './shop-core.mjs';
 import { SHARED_COLUMNS, peopleOf } from './profil-core.mjs';
@@ -18,6 +18,8 @@ let api = '',
   state = null;
 
 const request = (path, body) => helperCall(api, path, { person, ...body }, Identity.headers(person));
+// Tresor items take only what is left in the Tresor
+const tooDear = item => (item.vault ? state.vaultLeft || 0 : state.balance) < item.price;
 const preview = item =>
   item.kind === 'frame'
     ? `<div class="sh-frame ${item.id}"><i></i></div>`
@@ -92,27 +94,36 @@ function draw(message = '') {
       worn = wornItem(w, item.kind) === item.id;
     let action;
     if (!has)
-      action = `<button type="button" class="pill sh-buy" data-buy="${item.id}"${state.balance < item.price ? ' disabled' : ''}>${coin}${taler(item.price)}</button>`;
+      action = `<button type="button" class="pill sh-buy" data-buy="${item.id}"${tooDear(item) ? ' disabled' : ''}>${coin}${taler(item.price)}</button>`;
     else if (item.kind === 'title')
       action = `<form class="sh-title" data-title><input name="t" maxlength="${TITLE_MAX}" value="${esc(w.title || '')}" placeholder="z. B. Isekai-Truck-Fahrer" aria-label="Eigener Titel"><button class="pill" type="submit">Tragen</button></form>`;
     else
       action = `<button type="button" class="pill sh-wear${worn ? ' on' : ''}" data-wear="${item.id}">${worn ? '✓ Getragen' : 'Tragen'}</button>`;
     return `<li class="sh-item${has ? ' owned' : ''}"><div class="sh-prev">${preview(item)}</div><b>${esc(item.name)}</b><small>${esc(item.text)}</small>${action}</li>`;
   };
+  const section = (items, head, sub) =>
+    `<h2 class="sh-h">${head} <small>${sub}</small></h2><ul class="sh-grid">${items.map(card).join('')}</ul>`;
   const group = (kind, head, sub) =>
-    `<h2 class="sh-h">${head} <small>${sub}</small></h2><ul class="sh-grid">${ITEMS.filter(i => i.kind === kind)
-      .map(card)
-      .join('')}</ul>`;
+    section(
+      ITEMS.filter(i => i.kind === kind && !i.vault),
+      head,
+      sub
+    );
   // V47: signed out, the offer shows too; buying waits for the sign-in above
   const top = state.guest
     ? '<p class="sh-msg">Das ist das Angebot. Kaufen und Tragen gehen, sobald du oben angemeldet bist.</p>'
     : `<div class="sh-top"><span class="sh-coin big" aria-hidden="true">T</span><div><b>${taler(state.balance)} Taler</b>
-      <small>${esc(person)} · verdient mit Spielen, Guckplan-Stimmen, Troddl, Club und Awards (${taler(state.earned)}), davon ausgegeben ${taler(state.spent)}. Die Börse bleibt davon unberührt.</small></div>
+      <small>${esc(person)} · verdient mit Spielen, Guckplan-Stimmen, Troddl, Club und Awards (${taler(state.earned)})${state.vault > 0 ? `, dazu ${taler(state.vault)} aus dem Börsen-Tresor` : ''}, davon ausgegeben ${taler(state.spent)}.${state.vault > 0 ? ` Im Tresor sind noch ${taler(state.vaultLeft)}.` : ''} Die laufende Börse und die Gesamtwertung bleiben davon unberührt.</small></div>
       <a class="pill" href="profil.html?p=${encodeURIComponent(person)}">Zum Profil</a></div>`;
   $('shShop').innerHTML = `${top}
     ${message ? `<p class="sh-msg" role="status">${esc(message)}</p>` : ''}
     ${gifts()}
     ${tools(own)}
+    ${section(
+      ITEMS.filter(i => i.vault),
+      'Aus dem Tresor',
+      'nur mit Geld, das beim Season-Ende der Börse übrig bleibt'
+    )}
     ${group('frame', 'Kartenrahmen', 'um deine Profilkarte; ohne Rahmen bleibt der Holo-Rand')}
     ${group('bg', 'Kartenhintergrund', 'das Innere deiner Profilkarte')}
     ${group('sticker', 'Sticker', 'klebt an deinem Foto')}
@@ -182,7 +193,7 @@ function openGift() {
           `<optgroup label="${head}">${ITEMS.filter(i => i.kind === kind)
             .map(
               i =>
-                `<option value="${i.id}"${state.balance < i.price ? ' disabled' : ''}>${esc(i.name)} (${taler(i.price)})</option>`
+                `<option value="${i.id}"${tooDear(i) ? ' disabled' : ''}>${esc(i.name)} (${taler(i.price)}${i.vault ? ' aus dem Tresor' : ''})</option>`
             )
             .join('')}</optgroup>`
       )

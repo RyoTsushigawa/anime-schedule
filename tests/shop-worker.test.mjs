@@ -38,6 +38,33 @@ test('the balance is what was earned over all seasons, not the Börse cash', asy
   assert.equal(r.status, 200);
   assert.deepEqual([r.earned, r.spent, r.balance], [1600, 0, 1600]);
 });
+test('the Tresor of a closed season can be spent, earned Taler never count twice, the Börse account stays', async () => {
+  const e = environment('2027-01-09T12:00:00Z');
+  const put = (season, a) => e.data.set(`market:${season}:Ryo`, { value: JSON.stringify({ person: 'Ryo', ...a }) });
+  // 2600 cash, 1000 went along: 1600 Tresor, 300 of it earned (already in the shop); the Sammlerstück is no money
+  put('Herbst 2026', { cash: 2600, earned: 300, closed: { carried: 1000, collectibles: [{ title: 'Witch', count: 2, price: 100 }] } });
+  // less Tresor (50) than earned (80): nothing on top, never negative; a running season gives no Tresor
+  put('Sommer 2026', { cash: 1050, earned: 80, closed: { carried: 1000 } });
+  put('Winter 2027', { cash: 9000, earned: 20 });
+  const r = await call(e, '/shop?person=Ryo', null, '');
+  assert.deepEqual([r.earned, r.vault, r.balance], [400, 1300, 1700]);
+  const before = e.data.get('market:Herbst 2026:Ryo').value;
+  assert.equal((await call(e, '/shop', { person: 'Ryo', action: 'buy', item: 'gradient' })).balance, 200);
+  assert.equal(e.data.get('market:Herbst 2026:Ryo').value, before);
+  // the gradient took the 400 earned first and 1100 of the Tresor: 200 left there, too little for a Tresor item
+  const poor = await call(e, '/shop', { person: 'Ryo', action: 'buy', item: 'sticker-safe' });
+  assert.deepEqual([poor.status, poor.error], [409, 'Nicht genug Geld im Tresor: 200 von 1000.']);
+});
+test('Tresor items take only Tresor money, never earned Taler', async () => {
+  const e = environment('2027-01-09T12:00:00Z');
+  e.data.set('market:Herbst 2026:Ryo', { value: JSON.stringify({ person: 'Ryo', cash: 5200, earned: 3000, closed: { carried: 1000 } }) });
+  assert.equal((await call(e, '/shop', { person: 'Ryo', action: 'buy', item: 'sticker-bars' })).status, 409, '1200 in the Tresor, 3000 earned');
+  const r = await call(e, '/shop', { person: 'Ryo', action: 'buy', item: 'sticker-safe' });
+  assert.deepEqual([r.balance, r.vaultLeft, r.spent, r.wearing.sticker], [3200, 200, 1000, 'sticker-safe']);
+  const again = await call(e, '/shop', { person: 'Ryo', action: 'buy', item: 'title' });
+  assert.deepEqual([again.balance, again.vaultLeft], [2200, 200], 'the rest stays earned first');
+  assert.equal((await call(e, '/shop', { person: 'Ryo', action: 'gift', item: 'sticker-safe', to: 'Marvin' })).status, 409, 'a gift too');
+});
 test('buying takes from the shop balance only, wearing needs ownership', async () => {
   const e = environment(); wallets(e);
   const gold = await call(e, '/shop', { person: 'Ryo', action: 'buy', item: 'frame-gold' });
