@@ -1917,20 +1917,57 @@ function tieText([[first, points], [second]], steps) {
 }
 const showEl = (tag, cls, text = '') =>
   Object.assign(document.createElement(tag), { className: cls, textContent: text });
+// a look of its own for every category: [drawing in awards-manga.svg, colour of the page]
+const SHOW_LOOKS = {
+  best: ['crown', '#c98a1c'],
+  new: ['sprout', '#4f8a4a'],
+  sequel: ['tbc', '#b0672a'],
+  surprise: ['surprise', '#b3452f'],
+  disappointment: ['broken', '#56698c'],
+  underdog: ['gem', '#2c776d'],
+  finale: ['kan', '#8a6a3c'],
+  worst: ['bin', '#666a50'],
+  action: ['swords', '#a83d2c'],
+  comedy: ['laugh', '#bd7424'],
+  romance: ['heart', '#a84c69'],
+  drama: ['umbrella', '#3b5a86'],
+  fantasy: ['truck', '#3b7d5c'],
+  sliceoflife: ['ramen', '#bb7140'],
+  protagonist: ['hero', '#3b6aa6'],
+  supporting: ['penlight', '#6d549c'],
+  villain: ['mask', '#4d3678'],
+  couple: ['hearts', '#a64560'],
+  waifu: ['bow', '#a94f77'],
+  husbando: ['glasses', '#3d5b8a'],
+  group: ['team', '#38728a'],
+  animation: ['pencil', '#417f84'],
+  soundtrack: ['note', '#4a5e9e'],
+  voicecast: ['mic', '#934a59'],
+  design: ['palette', '#99603c'],
+  fight: ['vs', '#73304c'],
+  opening: ['record', '#2b7480'],
+  ending: ['moon', '#444078'],
+  ceddl: ['who', '#6b7638'],
+  own: ['star', '#56668a']
+};
 const showCover = (title, cls = '') => {
   const src = winnerCover(title);
   return src ? [Object.assign(showEl('img', cls), { src, alt: '' })] : [];
 };
-// a hand of covers, each picture once
-function showFan(titles) {
-  const fan = showEl('div', 'awards-fan'),
-    seen = new Set();
+// the covers of some titles, each picture once
+function showCovers(titles, most) {
+  const covers = new Map();
   for (const title of titles) {
-    const [img] = showCover(title);
-    if (!img || seen.has(img.src) || seen.size === 7) continue;
-    seen.add(img.src);
-    fan.append(img);
+    const [img] = covers.size < most ? showCover(title) : [];
+    if (img && !covers.has(img.src)) covers.set(img.src, img);
   }
+  return [...covers.values()];
+}
+const showPicks = () =>
+  (shared.ballots || []).flatMap(b => Object.values(b.picks || {}).flatMap(picksOf)).filter(Boolean);
+function showFan(titles) {
+  const fan = showEl('div', 'awards-fan');
+  fan.append(...showCovers(titles, 5));
   [...fan.children].forEach((img, i) => img.style.setProperty('--at', i - (fan.children.length - 1) / 2));
   return fan;
 }
@@ -2010,15 +2047,18 @@ function drawShow() {
     people = [...new Set(steps.map(s => s.person))];
   const voice = () => showEl('small', '', `Stimme ${people.indexOf(person) + 1} von ${people.length}`);
   if (scene === 'poster') {
+    const splash = showEl('b', 'awards-splash', voted.length);
+    splash.append(showEl('span', '', voted.length === 1 ? 'Preis!' : 'Preise!'));
     hero.replaceChildren(
-      Object.assign(showEl('img', 'awards-cup'), { src: 'pokal.svg', alt: '' }),
-      showEl('strong', '', isYearly() ? 'Jahres-Anime-Awards' : 'Seasonal Anime Awards')
+      showEl('small', '', 'Die Sonderausgabe'),
+      showEl('strong', '', isYearly() ? 'Jahres-Anime-Awards' : 'Seasonal Anime Awards'),
+      splash
     );
-    line.textContent = `${voted.length} ${voted.length === 1 ? 'Preis' : 'Preise'}, ${shared.ballots?.length || 0} Stimmzettel. Vorhang auf!`;
+    line.textContent = `${shared.ballots?.length || 0} Stimmzettel sind ausgezählt. Umblättern und los!`;
   } else if (scene === 'end') {
     const { wins, hits } = showTally();
     board = wins.slice(0, 16);
-    hero.replaceChildren(showFan(wins.map(([t]) => t)), showEl('strong', '', 'Das waren die Awards'));
+    hero.replaceChildren(showEl('small', '', 'Letzte Seite'), showEl('strong', '', 'Das waren die Awards'));
     const top = hits.filter(h => h[1] === hits[0][1]).map(h => h[0]);
     line.textContent = !hits.length
       ? ''
@@ -2026,12 +2066,13 @@ function drawShow() {
   } else if (scene === 'title') {
     // in a fixed mixed order, so the hand gives nothing away
     hero.replaceChildren(
-      showFan(seededOrder([...new Set(steps.map(s => s.pick))], seasonName() + id)),
-      showEl('strong', '', label)
+      showEl('small', '', `Kapitel ${voted.findIndex(([c]) => c === id) + 1}`),
+      showEl('strong', '', label),
+      showFan(seededOrder([...new Set(steps.map(s => s.pick))], seasonName() + id))
     );
     line.textContent = steps.length ? 'Gleich geht es los …' : 'In dieser Kategorie hat niemand abgestimmt.';
   } else if (scene === 'hold') {
-    hero.replaceChildren(voice(), showEl('strong', '', person), showEl('b', 'awards-twelve', '12'));
+    hero.replaceChildren(voice(), showEl('strong', '', person), showEl('b', 'awards-splash awards-twelve', '12'));
     line.textContent = `${person}: „… und unsere 12 Punkte gehen an …“`;
     if (beat.step === steps.length - 1 && showOpen(board, steps, beat.step))
       line.append(document.createElement('br'), 'Diese 12 Punkte können noch alles drehen!');
@@ -2058,6 +2099,16 @@ function drawShow() {
     line.textContent = `${winner} gewinnt mit ${points} Punkten.`;
     if (board.length > 1 && points === board[1][1]) line.textContent = tieText(board, steps);
   }
+  // the drawing and colour of the category, and the manga sound of the moment
+  const [motif, colour] = show.at ? ['', scene === 'end' ? '#3d5a94' : '#b8432f'] : SHOW_LOOKS[id] || SHOW_LOOKS.own;
+  stage.style.setProperty('--cat', colour);
+  const sound = { hold: 'doki', drum: 'gogo', winner: id === 'worst' ? 'gaan' : 'don' }[scene];
+  $('awardsShowMotif').setAttribute('href', motif && 'awards-manga.svg#' + motif);
+  $('awardsShowKana').setAttribute('href', sound ? 'awards-manga.svg#' + sound : '');
+  // the cover of the magazine and the last page: a wall of the covers of the evening
+  $('awardsShowWall').replaceChildren(
+    ...(show.at ? showCovers(seededOrder([...new Set(showPicks())], seasonName()), 40) : [])
+  );
   // long titles in smaller letters, so they stay on the stage
   const big = hero.querySelector('strong');
   big.classList.toggle('long', big.textContent.length > 28);
@@ -2088,7 +2139,7 @@ function drawShow() {
     ...Array.from({ length: (scene === 'winner' && id !== 'worst') || scene === 'end' ? 70 : 0 }, (_, i) => {
       const bit = document.createElement('i');
       bit.style.left = Math.random() * 100 + '%';
-      bit.style.background = ['#ffd66b', '#e39a63', '#a99ae0', '#f3f5fc'][i % 4];
+      bit.style.background = ['#ffd45c', '#e4573d', '#5fa8d8', '#fbf3df'][i % 4];
       bit.style.animationDelay = Math.random() * 1.6 + 's';
       bit.style.setProperty('--turn', Math.round(Math.random() * 900 - 450) + 'deg');
       return bit;
