@@ -143,6 +143,10 @@ day, epitaphs in the Anime-Friedhof. Not picked: jokers for Jeopardy, giving som
 **Tresor in the Taler-Shop (31 December):** picked and built: the Börse's Tresor counts as shop money, plus seven items only Tresor
 money buys. Not picked: taking the Tresor back into the running Börse season.
 
+**Interaction in the Taler-Shop (31 December):** picked and built: "Amtliches Schreiben" with objection and verdict. Not picked: a cat that
+wanders between the profile cards or sits at the till, an Isekai truck for somebody, a shared kitty for a cat day, reviews of items,
+receipt, refusal letter, exchange desk and previews that react to a click.
+
 **Feature sweep (24 December):** picked and built: the Awards show ranks ties like the results, Winter 2026 counts in the year's Awards.
 Not picked: a Wrapped card about the strongest weekday changing over the seasons. The Zeitmaschine with two plans is N6 again.
 

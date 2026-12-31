@@ -13,7 +13,7 @@ const NotifyCore = (() => {
         ['news', 'Ankündigungen'],
         ['feature', 'Neue Features'],
         ['trailer', 'Trailer watch: am Tag davor und am Tag'],
-        ['gift', 'Geschenke aus dem Taler-Shop']
+        ['gift', 'Geschenke und Amtliche Schreiben aus dem Taler-Shop']
       ]
     ],
     [
@@ -193,6 +193,31 @@ const NotifyCore = (() => {
           text: g.text ? '„' + g.text + '“' : 'Schau im Taler-Shop nach.',
           link: 'shop.html'
         });
+    // letters: one for me, a case I may decide, the verdict on one of mine
+    if (isOn(prefs, 'gift'))
+      for (const l of (d.letters || []).filter(l => recent(l.at.slice(0, 10), 14))) {
+        const mine = l.to === d.person || l.by === d.person;
+        const title =
+          l.status === 'sent' && l.to === d.person
+            ? 'Post vom Amt'
+            : l.status === 'appeal' && !mine
+              ? 'Ein Fall wartet auf ein Urteil'
+              : l.judge && mine
+                ? 'Urteil: ' + (l.status === 'lifted' ? 'Bescheid aufgehoben' : 'Bescheid bestätigt')
+                : '';
+        if (title)
+          out.push({
+            id: 'letter:' + l.id + ':' + l.status,
+            cat: 'event',
+            title,
+            text: l.judge
+              ? l.judge + ' hat über das Schreiben von ' + l.by + ' an ' + l.to + ' entschieden.'
+              : mine
+                ? l.by + ' hat dir ein Amtliches Schreiben zustellen lassen.'
+                : l.to + ' wehrt sich gegen ein Schreiben von ' + l.by + '.',
+            link: 'shop.html'
+          });
+      }
     // deadlines
     const draft = d.draft;
     if (draft?.open && draft.locks?.length) {

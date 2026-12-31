@@ -58,3 +58,12 @@ test('a gift from the Taler-Shop shows for two weeks, unless switched off', () =
   assert.deepEqual(seen(null, '2027-01-10T10:00:00Z'), []);
   assert.deepEqual(seen({ on: { gift: false } }, '2026-12-25T10:00:00Z'), []);
 });
+
+test('a letter rings for its recipient, an objection for those who may judge, a verdict for both sides', () => {
+  const now = Date.parse('2027-01-02T10:00:00Z');
+  const seen = (person, l) => N.personal(N.merge(null), { person, letters: [{ id: 'a', to: 'Ryo', by: 'Marvin', at: '2027-01-01T10:00:00.000Z', ...l }] }, now).map(x => x.title);
+  assert.deepEqual([seen('Ryo', { status: 'sent' }), seen('Marvin', { status: 'sent' })], [['Post vom Amt'], []]);
+  assert.deepEqual([seen('Terra', { status: 'appeal' }), seen('Ryo', { status: 'appeal' })], [['Ein Fall wartet auf ein Urteil'], []]);
+  const lifted = { status: 'lifted', judge: 'Terra' };
+  assert.deepEqual([seen('Ryo', lifted), seen('Marvin', lifted), seen('Terra', lifted)], [['Urteil: Bescheid aufgehoben'], ['Urteil: Bescheid aufgehoben'], []]);
+});

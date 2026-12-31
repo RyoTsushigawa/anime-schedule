@@ -182,7 +182,7 @@
       return null;
     }
   }
-  async function loadPersonal(gifts) {
+  async function loadPersonal(gifts, letters) {
     personal = [];
     if (!person) return;
     const on = k => !!prefs.on[k],
@@ -261,6 +261,7 @@
         person,
         gaps,
         gifts,
+        letters,
         catalog: seasonLists,
         trailerWatch,
         draft,
@@ -335,7 +336,7 @@
       savedPrefs = !!prefsRes?.prefs;
     }
     announcements = Array.isArray(annRes?.items) ? annRes.items : [];
-    await loadPersonal(prefsRes?.gifts).catch(() => {
+    await loadPersonal(prefsRes?.gifts, prefsRes?.letters).catch(() => {
       personal = [];
     });
     put(

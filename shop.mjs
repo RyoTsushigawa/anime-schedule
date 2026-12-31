@@ -1,7 +1,18 @@
 // Taler-Shop (shop.html): frames, backgrounds, name styles, stickers and an own title for the profile card, paid from the shop
 // balance (everything earned by taking part, over all seasons; plus the Tresor of closed Börse seasons). Catalog: shop-core.mjs.
-// "Zum Benutzen": an own buzzer sound for Jeopardy, gifts, a day of the bot's status; the epitaphs are bought in the Museum.
-import { ITEMS, TITLE_MAX, RENT, EPITAPH, GIFT_MESSAGE_MAX, itemOf, rentDays, wornItem } from './shop-core.mjs';
+// "Zum Benutzen": an own buzzer sound for Jeopardy, gifts, a day of the bot's status, letters from the "Amt"; the epitaphs are bought in the Museum.
+import {
+  ITEMS,
+  TITLE_MAX,
+  RENT,
+  EPITAPH,
+  GIFT_MESSAGE_MAX,
+  LETTER,
+  LETTERS,
+  itemOf,
+  rentDays,
+  wornItem
+} from './shop-core.mjs';
 import { SHARED_COLUMNS, peopleOf } from './profil-core.mjs';
 import { SOUND_SECONDS, base64, cutSound, readSound } from './shop-sound.mjs';
 import { addSound, playSound } from './game-sounds.mjs';
@@ -36,6 +47,7 @@ const ICONS = {
   sound: 'M4 10v4h4l5 4V6L8 10zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11',
   gift: 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2-5-7-4-5-1 1 1 3 1 5 1zM12 7c2-5 7-4 5-1-1 1-3 1-5 1z',
   rent: 'M4 5h16v11H11l-5 4v-4H4zM8 9h8M8 12h5',
+  letter: 'M6 3h9l4 4v14H6zM15 3v4h4M9 11h7M9 14h7M9 17h4',
   epitaph: 'M6 20V10a6 6 0 0 1 12 0v10M3.5 20h17M12 8v6M10 10h4'
 };
 const dayName = day =>
@@ -68,6 +80,12 @@ function tools(own) {
       `<button type="button" class="pill sh-buy" data-tool="rent"${state.guest ? ' disabled' : ''}>${price(RENT.price)}</button>`
     ),
     tool(
+      'letter',
+      'Amtliches Schreiben',
+      'Ein Bescheid für jemand anderen, mit deinem Grund. Bei Einspruch richtet eine dritte Person',
+      `<button type="button" class="pill sh-buy" data-tool="letter"${can(LETTER.price)}>${price(LETTER.price)}</button>`
+    ),
+    tool(
       'epitaph',
       'Grabrede',
       `Dein Nachruf auf einem Grab im Anime-Friedhof (${EPITAPH.price} Taler)`,
@@ -85,6 +103,38 @@ const gifts = () =>
         )
         .join('')}</ul>`
     : '';
+
+const formOf = l => LETTERS.find(k => k.id === l.kind) || LETTERS[0];
+const isParty = l => l.to === person || l.by === person;
+const toOpen = l => l.status === 'sent' && l.to === person;
+const toJudge = l => l.status === 'appeal' && !isParty(l) && !state.guest;
+const VERDICT = { lifted: 'Aufgehoben', upheld: 'Rechtskräftig' };
+const standing = l =>
+  l.judge
+    ? `${VERDICT[l.status]}, geurteilt hat ${l.judge}`
+    : { sent: 'Noch ungeöffnet', accepted: 'Eingesehen', appeal: 'Einspruch läuft' }[l.status];
+function letters() {
+  const all = state.letters || [],
+    waiting = all.filter(l => toOpen(l) || toJudge(l)),
+    rest = all.filter(l => !waiting.includes(l)).slice(0, 8);
+  const mail = l =>
+    `<div class="sh-mail"><span>${
+      toOpen(l)
+        ? `<b>Du hast Post vom Amt.</b> Beantragt von ${esc(l.by)}.`
+        : `<b>Ein Fall wartet auf ein Urteil.</b> ${esc(l.to)} wehrt sich gegen ein Schreiben von ${esc(l.by)}.`
+    }</span><button type="button" class="pill primary" data-letter="${esc(l.id)}">${toOpen(l) ? 'Öffnen' : 'Richten'}</button></div>`;
+  return (
+    waiting.map(mail).join('') +
+    (rest.length
+      ? `<h2 class="sh-h">Amtsblatt <small>Schreiben mit Einspruch sehen alle, die übrigen nur die Beteiligten</small></h2><ul class="sh-gifts sh-gazette">${rest
+          .map(
+            l =>
+              `<li><span><b>${esc(formOf(l).name)}</b> an ${esc(l.to)} von ${esc(l.by)} <small>${esc(standing(l))}</small></span><button type="button" class="pill" data-letter="${esc(l.id)}">Lesen</button></li>`
+          )
+          .join('')}</ul>`
+      : '')
+  );
+}
 
 function draw(message = '') {
   const own = id => state.owned.includes(id),
@@ -117,6 +167,7 @@ function draw(message = '') {
       <a class="pill" href="profil.html?p=${encodeURIComponent(person)}">Zum Profil</a></div>`;
   $('shShop').innerHTML = `${top}
     ${message ? `<p class="sh-msg" role="status">${esc(message)}</p>` : ''}
+    ${letters()}
     ${gifts()}
     ${tools(own)}
     ${section(
@@ -244,6 +295,66 @@ function openRent() {
       });
   });
 }
+function openNewLetter() {
+  openDialog(
+    'Amtliches Schreiben',
+    `<label>An wen<select name="to" required><option value="">Bitte wählen</option>${(state.people || [])
+      .filter(p => p !== person)
+      .map(p => `<option>${esc(p)}</option>`)
+      .join('')}</select></label>
+    <label>Vordruck<select name="kind">${LETTERS.map(k => `<option value="${k.id}">${k.name}</option>`).join('')}</select></label>
+    <label>Festgestellt wurde<input name="why" maxlength="${LETTER.max}" required placeholder="z. B. Hat beim Finale geschlafen" autocomplete="off"></label>
+    <p class="muted">Die Person findet das Schreiben im Taler-Shop und in ihrer Glocke. Legt sie Einspruch ein, können alle es lesen, und wer zuerst richtet, entscheidet.</p>`,
+    `Für ${LETTER.price} Taler zustellen`,
+    async form => {
+      const to = form.to.value;
+      await post({ action: 'letter', to, kind: form.kind.value, why: form.why.value });
+      return `Zugestellt. ${to} hat jetzt Post vom Amt.`;
+    }
+  );
+}
+function openLetter(id) {
+  const l = state.letters.find(x => x.id === id),
+    form = formOf(l),
+    judging = toJudge(l),
+    opening = toOpen(l);
+  const answer = async (body, done) => {
+    await post({ id, ...body });
+    return done;
+  };
+  const dlg = openDialog(
+    opening ? 'Post vom Amt' : judging ? 'Dein Urteil' : 'Amtsblatt',
+    `<div class="sh-paper"><small>Taler-Shop, Amt für Zwischenmenschliches</small><h3>${esc(form.name)}</h3>
+      <p>Guten Tag ${esc(l.to)},</p><p>${esc(form.intro)}</p><p><b>„${esc(l.why)}“</b></p><p>${esc(form.end)}</p>
+      <p>Im Auftrag von ${esc(l.by)}</p><span class="sh-stamp">${VERDICT[l.status] || 'Amtlich'}</span></div>
+    ${judging ? `<p class="muted">${esc(l.to)} hat Einspruch eingelegt. Dein Urteil ist endgültig, auch wenn es keinen Sinn ergibt.</p>` : opening ? '' : `<p class="muted">${esc(standing(l))}.</p>`}
+    ${person === state.owner && !opening && !judging ? '<div class="dlg-row"><button type="button" class="pill" data-clear>Entfernen, Taler zurück</button></div>' : ''}`,
+    opening ? 'Einspruch einlegen' : judging ? 'Einspruch stattgeben' : 'OK',
+    () =>
+      opening
+        ? answer(
+            { action: 'letter-appeal' },
+            'Einspruch eingelegt. Jetzt muss jemand richten, der nicht beteiligt ist.'
+          )
+        : judging
+          ? answer({ action: 'letter-judge', lift: true }, `${l.to} ist unschuldig. ${l.by} soll sich schämen.`)
+          : ''
+  );
+  const second = dlg.querySelector('[value=cancel]');
+  if (!opening && !judging) second.remove();
+  else {
+    second.textContent = opening ? 'Einsehen' : 'Bescheid bestätigen';
+    second.onclick = () =>
+      dlg.run(() =>
+        opening
+          ? answer({ action: 'letter-accept' }, 'Eingesehen. Das Amt ist verunsichert, das kommt sonst nie vor.')
+          : answer({ action: 'letter-judge', lift: false }, `Der Bescheid gegen ${l.to} ist rechtskräftig.`)
+      );
+  }
+  const clear = dlg.querySelector('[data-clear]');
+  if (clear)
+    clear.onclick = () => dlg.run(() => answer({ action: 'letter-clear' }, `Entfernt. ${l.by} hat die Taler zurück.`));
+}
 function openSound() {
   let sound = null;
   const dlg = openDialog(
@@ -327,8 +438,10 @@ async function act(body, done) {
 document.addEventListener('click', async e => {
   const buy = e.target.closest('[data-buy]'),
     wear = e.target.closest('[data-wear]'),
-    use = e.target.closest('[data-tool]')?.dataset.tool;
-  if (use && !busy && mayAct()) ({ gift: openGift, rent: openRent, sound: openSound })[use]();
+    use = e.target.closest('[data-tool]')?.dataset.tool,
+    letter = e.target.closest('[data-letter]')?.dataset.letter;
+  if (use && !busy && mayAct()) ({ gift: openGift, rent: openRent, sound: openSound, letter: openNewLetter })[use]();
+  if (letter && !busy && mayAct()) openLetter(letter);
   if (buy && !busy) {
     const item = ITEMS.find(i => i.id === buy.dataset.buy);
     if (await askConfirm(`${item.name} für ${taler(item.price)} Taler kaufen?`, 'Kaufen'))
