@@ -89,3 +89,15 @@ test('a row with only the English title does not end the plan (Winter 2026)',asy
   assert.deepEqual(titles,['A','B EN','C']);
  }finally{p.close();}
 });
+
+test('a finished Allein show is left out instead of coming back without episode data',async()=>{
+ const p=await open();try{
+  const shown=status=>p.run(`(()=>{const at=d=>new Date('2026-'+d+'T15:30:00Z')/1000;
+   streamsDe.status[999001]={titles:['Solo Ende','Solo End'],next:null,news:[],airings:[{episode:11,at:at('10-23')}],airingStatus:${JSON.stringify(status)}};
+   for(const sheet of lastWeekRender[2].values()) if(!sheet.shows.some(s=>s.english==='Solo End')) sheet.shows.push({romaji:'Solo Ende',english:'Solo End',wo:'',tag:'Fr.',time:'',votes:{MaRyo:'Allein'}});
+   render(...lastWeekRender);return document.querySelector('#days, main').textContent.includes('Solo End');})()`);
+  assert.equal(shown({status:'FINISHED',endDate:{year:2026,month:10,day:23},episodes:11}),false);
+  p.run('delete streamsDe.status[999001];render(...lastWeekRender)');
+  assert.match([...p.document.querySelectorAll('.alone-row')].map(r=>r.textContent).join(),/Solo End/,'unknown shows still appear');
+ }finally{p.close();}
+});

@@ -2856,6 +2856,8 @@ function render(
   for (const selected of chosen.values())
     for (const [show, slot] of selected) {
       if (!slot.alone || days.some(d => d.rows.some(r => r.show === show))) continue;
+      // left out on purpose above (over, not started yet, dropped), not a failed match
+      if (streamsDe && !unknown.some(u => u.show === show)) continue;
       const day = days.find(d => WEEKDAYS.indexOf(norm(slot.tag).slice(0, 2)) === (d.date.getDay() + 6) % 7);
       if (!day) continue;
       const [id] =
