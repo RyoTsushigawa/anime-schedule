@@ -358,7 +358,7 @@ test('the winner on the Jeopardy certificate', () => {
   assert.equal(victory(game, play).person, 'Rei und Belly');
 });
 test('sounds: audible, never clipped, no click at the end', () => {
-  for (const name of ['buzz', 'roll', 'hit', 'applause']) {
+  for (const name of ['buzz', 'roll', 'hit', 'applause', 'longroll', 'points', 'twelve', 'fanfare', 'womp']) {
     const s = samples(name, 8000),
       peak = Math.max(...s.map(Math.abs));
     assert.ok(peak > 0.2 && peak <= 1, `${name} ${peak}`);

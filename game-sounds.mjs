@@ -2,6 +2,29 @@
 // Sounds for a game night (Jeopardy, Wrapped), computed here instead of loaded: no files, no licences.
 const KEY = 'gameSounds'; // 'off' when switched off; one switch for both pages, per browser
 const noise = () => Math.random() * 2 - 1;
+// snare strokes that get louder
+/** @returns {[number, () => (t: number) => number]} */
+const roll = seconds => [
+  seconds,
+  () => t =>
+    (noise() * 0.6 + Math.sin(2 * Math.PI * 190 * t) * 0.4) *
+    Math.exp(-(t % 0.045) * 45) *
+    (0.2 + 0.6 * (t / seconds)) *
+    Math.min(1, (seconds - t) * 60)
+];
+// notes one after the other: [start, frequency], each fading out by itself
+/** @returns {[number, () => (t: number) => number]} */
+const notes = (seconds, fade, loud, list) => [
+  seconds,
+  () => t =>
+    list.reduce((sum, [at, hz]) => {
+      const x = t - at;
+      if (x < 0) return sum;
+      const wave =
+        Math.sin(2 * Math.PI * hz * x) + 0.4 * Math.sin(4 * Math.PI * hz * x) + 0.2 * Math.sin(6 * Math.PI * hz * x);
+      return sum + wave * loud * Math.exp(-x * fade) * Math.min(1, x * 200);
+    }, 0) * Math.min(1, (seconds - t) * 12)
+];
 
 // each: seconds, then a function (rate) => sample at time t, between -1 and 1
 const SOUNDS = {
@@ -18,14 +41,41 @@ const SOUNDS = {
     0.5,
     () => t => Math.sin(2 * Math.PI * (t < 0.22 ? 440 : 330) * t) * 0.4 * Math.min(1, (t % 0.22) * 200, (0.5 - t) * 12)
   ],
-  // snare strokes that get louder
-  roll: [
-    0.85,
-    () => t =>
-      (noise() * 0.6 + Math.sin(2 * Math.PI * 190 * t) * 0.4) *
-      Math.exp(-(t % 0.045) * 45) *
-      (0.2 + 0.6 * (t / 0.85)) *
-      Math.min(1, (0.85 - t) * 60)
+  roll: roll(0.85),
+  // the Awards: a long roll before the winner, points, the 12, the winner, and the worst anime's sad trombone
+  longroll: roll(2.3),
+  points: notes(0.6, 9, 0.24, [
+    [0, 660],
+    [0.09, 880]
+  ]),
+  twelve: notes(1.1, 4, 0.15, [
+    [0, 523],
+    [0.09, 659],
+    [0.18, 784],
+    [0.27, 1047]
+  ]),
+  fanfare: notes(2.4, 2.2, 0.11, [
+    [0, 392],
+    [0.16, 392],
+    [0.32, 392],
+    [0.48, 523],
+    [0.48, 659],
+    [0.84, 587],
+    [1.02, 784],
+    [1.02, 523],
+    [1.02, 659]
+  ]),
+  womp: [
+    2.2,
+    () => t => {
+      const n = Math.min(3, Math.floor(t / 0.42)),
+        x = t - n * 0.42,
+        hz = [233, 220, 208, 196][n],
+        wah = n === 3 ? 6 * Math.sin(2 * Math.PI * 5 * x) : 0;
+      let sum = 0;
+      for (let k = 1; k < 7; k++) sum += Math.sin(k * (2 * Math.PI * hz * x + wah * 0.12)) / k;
+      return sum * 0.28 * Math.min(1, x * 40, ((n === 3 ? 0.94 : 0.42) - x) * 14);
+    }
   ],
   // the drum and cymbal after it
   hit: [

@@ -81,18 +81,97 @@
 .awards-ceddl-add { display: flex; flex-wrap: wrap; gap: .4rem; }
 .awards-ceddl-add input { flex: 1 1 10rem; min-width: 0; }
 .awards-ceddl-add select { flex: 0 1 12rem; width: auto; min-width: 0; }
-/* the reveal show */
-.awards-show { padding: 1rem; border-radius: var(--ui-dialog-radius); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--card); margin-bottom: 1rem; }
-.awards-show h2 { margin: 0 0 .5rem; }
-.awards-show-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; }
-.awards-show-line { min-height: 1.5em; font-size: 1.05rem; margin: .8rem 0; }
-.awards-board { list-style: none; margin: 0 0 .8rem; padding: 0; display: grid; gap: .3rem; }
-.awards-board li { position: relative; display: flex; justify-content: space-between; gap: .6rem; padding: .35rem .6rem; border-radius: var(--r-sm); overflow: hidden; font-size: var(--fs-base); transition: background .3s; }
-.awards-board li i { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--accent) 16%, transparent); z-index: 0; transition: width .4s; }
-.awards-board li span, .awards-board li b { position: relative; z-index: 1; }
-.awards-board li.fresh { background: color-mix(in srgb, var(--accent) 10%, transparent); }
-.awards-board li.winner { font-weight: 700; }
-.awards-board li.winner span::before { content: '🏆 '; }
+/* the reveal show: a dark stage in every theme, like Wrapped's cards and the Jeopardy studio. Sizes go by the stage
+   (cq units), so it looks the same on the page and in fullscreen. data-scene: poster, title, hold, vote, drum, winner, end */
+@font-face { font-family: 'Barlow Condensed'; font-weight: 700; font-display: swap; src: url(barlow-condensed-700.woff2) format('woff2'); }
+.awards-show { margin-bottom: 1rem; }
+.awards-stage {
+  --light: #8f86d8; --glow: .3; --text: #f3f5fc; --muted: #b8bfdc; --gold: #ffd66b;
+  position: relative; container-type: size; height: min(36rem, 82dvh); overflow: hidden; isolation: isolate; display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 1rem; padding: 1.25rem; border-radius: var(--ui-dialog-radius);
+  color: var(--text); background: radial-gradient(ellipse 70% 34% at 50% 104%, color-mix(in srgb, var(--light) 55%, transparent), transparent), linear-gradient(#0b0d1c, #161230 70%, #201638);
+}
+.awards-stage:is([data-scene="hold"], [data-scene="vote"], [data-scene="winner"], [data-scene="end"]) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+.awards-stage:is([data-scene="poster"], [data-scene="winner"], [data-scene="end"]) { --light: #ffc65a; --glow: .5; }
+.awards-stage[data-scene="hold"] { --glow: .12; }
+.awards-stage[data-scene="drum"] { --light: #dfe5f5; --glow: .2; }
+.awards-stage.booby { --light: #7f8a78; --glow: .22; }
+.awards-beams { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+.awards-beams i { position: absolute; top: -12%; left: calc(14% + var(--n) * 24%); width: 34cqw; height: 130%; margin-left: -17cqw; opacity: var(--glow); background: linear-gradient(var(--light), transparent 85%); clip-path: polygon(48% 0, 52% 0, 100% 100%, 0 100%); transform-origin: 50% 0; animation: awards-sway 7s ease-in-out calc(var(--n) * -2.3s) infinite alternate; transition: opacity .6s; }
+.awards-beams i:nth-child(1) { --n: 0; } .awards-beams i:nth-child(2) { --n: 1; } .awards-beams i:nth-child(3) { --n: 2; } .awards-beams i:nth-child(4) { --n: 3; }
+.awards-stage[data-scene="drum"] .awards-beams i { animation-duration: .7s; }
+@keyframes awards-sway { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+.awards-show-cat { grid-column: 1 / -1; margin: 0; text-align: center; color: var(--muted); font-size: var(--fs-base); font-weight: 650; letter-spacing: .04em; }
+.awards-show-main { min-width: 0; min-height: 0; display: grid; align-content: center; justify-items: center; gap: 3cqh; text-align: center; }
+.awards-show-hero { display: grid; justify-items: center; gap: 2cqh; min-width: 0; max-width: 100%; }
+.awards-show-hero small { color: var(--gold); font-size: var(--fs-lg); font-weight: 650; }
+.awards-show-hero strong { font: 700 clamp(30px, 11cqmin, 130px)/1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-wrap: balance; overflow-wrap: anywhere; animation: awards-in .5s ease-out; }
+.awards-show-hero strong.long { font-size: clamp(26px, 7.5cqmin, 90px); }
+.awards-show-hero strong.longer { font-size: clamp(22px, 5.5cqmin, 64px); }
+.awards-show-line { margin: 0; min-height: 2.8em; max-width: 34em; line-height: 1.4; font-size: clamp(15px, 3.2cqmin, 30px); overflow-wrap: anywhere; }
+.awards-cup { width: auto; height: 34cqh; filter: drop-shadow(0 0 3cqh #ffc65a88); animation: awards-in .7s ease-out; }
+.awards-fan { display: flex; justify-content: center; padding: 2cqh 0 5cqh; }
+.awards-fan:empty { display: none; }
+.awards-fan img { width: auto; height: min(34cqh, 40cqw); aspect-ratio: 23 / 32; object-fit: cover; margin: 0 calc(min(34cqh, 40cqw) * -.14); border-radius: var(--r-sm); box-shadow: 0 1cqh 3cqh #0009; transform: translateY(calc(var(--at) * var(--at) * .7cqh)) rotate(calc(var(--at) * 5deg)); animation: awards-deal .6s ease-out backwards; animation-delay: calc((var(--at) + 3) * .09s); }
+@keyframes awards-deal { from { opacity: 0; transform: translateY(20cqh); } }
+@keyframes awards-in { from { opacity: 0; transform: scale(.8); } }
+
+.awards-stage[data-scene="end"] .awards-fan img { height: 24cqh; margin: 0 -5cqh; }
+.awards-twelve { display: grid; place-items: center; height: 26cqh; color: var(--gold); font: 700 26cqh/1 'Barlow Condensed', 'Arial Narrow', sans-serif; opacity: .3; animation: awards-pulse .5s ease-in-out infinite alternate; }
+@keyframes awards-pulse { from { opacity: .15; transform: scale(.94); } }
+.awards-given { display: flex; justify-content: center; gap: 4cqh; min-height: 26cqh; }
+.awards-given > div { position: relative; display: grid; place-items: center; min-width: 13cqh; animation: awards-in .4s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+.awards-given > div + div { animation-delay: .35s; }
+.awards-given img { width: auto; height: 26cqh; aspect-ratio: 23 / 32; object-fit: cover; border-radius: var(--r-sm); }
+.awards-given b { display: grid; place-items: center; width: 11cqh; height: 11cqh; border-radius: 50%; color: #1c1430; background: #e4e0fa; font: 700 7cqh/1 'Barlow Condensed', 'Arial Narrow', sans-serif; }
+.awards-given img + b { position: absolute; right: -4cqh; bottom: -2cqh; }
+.awards-given .twelve img { height: 34cqh; box-shadow: 0 0 5cqh #ffc65a88; }
+.awards-given .twelve b { width: 15cqh; height: 15cqh; background: var(--gold); font-size: 10cqh; }
+.awards-win { position: relative; margin-bottom: 2.5cqh; animation: awards-in .7s cubic-bezier(.3, 1.6, .5, 1); }
+.awards-win img:not(.awards-cup) { display: block; width: auto; height: 42cqh; aspect-ratio: 23 / 32; object-fit: cover; border-radius: var(--ui-radius); box-shadow: 0 0 0 .5cqh var(--light), 0 0 9cqh var(--light); }
+.awards-win img + .awards-cup { position: absolute; right: -9cqh; bottom: -3cqh; height: 20cqh; }
+.booby .awards-win .awards-cup { filter: grayscale(1) brightness(.75); transform: rotate(24deg); }
+.awards-board { list-style: none; margin: 0; padding: 0; min-width: 0; min-height: 0; overflow-y: auto; position: relative; align-self: center; max-height: 100%; display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), minmax(0, 9.2cqh)); grid-auto-columns: minmax(0, 1fr); gap: 1cqh; }
+.awards-stage:not([data-scene="hold"], [data-scene="vote"], [data-scene="winner"], [data-scene="end"]) .awards-board { display: none; }
+.awards-board li { position: relative; display: flex; align-items: center; gap: max(8px, 1.2cqw); min-width: 0; padding: 0 max(8px, 1.2cqw) 0 0; border-radius: var(--r-sm); overflow: hidden; background: #ffffff12; font-size: clamp(13px, 2.8cqh, 28px); transition: background .3s; }
+.awards-board li > i { position: absolute; inset: 0 auto 0 0; z-index: 0; background: color-mix(in srgb, var(--light) 26%, transparent); }
+.awards-board li img { position: relative; z-index: 1; flex: none; width: auto; height: 100%; aspect-ratio: 23 / 32; object-fit: cover; }
+.awards-board li span { position: relative; z-index: 1; flex: 1; min-width: 0; line-height: 1.15; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.awards-board li > span:nth-child(2) { padding-left: max(8px, 1.2cqw); }
+.awards-board li b { position: relative; z-index: 1; font-size: 1.15em; font-variant-numeric: tabular-nums; }
+.awards-board li em { position: relative; z-index: 1; font-style: normal; font-weight: 700; color: var(--gold); animation: awards-in .4s ease-out; }
+.awards-board li.fresh { background: #ffffff2e; }
+.awards-board li.winner { background: #ffc65a40; font-weight: 700; box-shadow: inset 0 0 0 2px var(--light); }
+.awards-stage[data-scene="winner"] .awards-board li:not(.winner) { opacity: .7; }
+.awards-confetti { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
+.awards-confetti i { position: absolute; top: -4cqh; width: 1.3cqh; height: 2.2cqh; min-width: 7px; min-height: 12px; border-radius: 2px; animation: awards-fall 3.4s ease-in both; }
+@keyframes awards-fall { to { transform: translateY(112cqh) rotate(var(--turn)); } }
+/* without movement the confetti would only lie across the names */
+@media (prefers-reduced-motion: reduce) { .awards-confetti { display: none; } }
+.awards-show-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: var(--sp-3); }
+.awards-page .awards-show-foot select { width: auto; flex: 0 1 15rem; margin-left: auto; }
+html:has(.awards-show:fullscreen) { scrollbar-gutter: auto; }
+.awards-show:fullscreen { display: flex; flex-direction: column; margin: 0; background: #0b0d1c; }
+.awards-show:fullscreen .awards-stage { flex: 1; height: auto; padding: 3vh 4vw; border-radius: 0; }
+.awards-show:fullscreen .awards-show-foot { margin: 0; padding: var(--sp-2) var(--sp-4); background: var(--bg); }
+@media (max-width: 560px) {
+ .awards-stage { height: min(40rem, 78dvh); padding: 1rem .8rem; }
+ .awards-stage:is([data-scene="hold"], [data-scene="vote"], [data-scene="winner"], [data-scene="end"]) { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); }
+ .awards-show-main { gap: 1.5cqh; }
+ .awards-show-hero { gap: 1cqh; }
+ .awards-stage .awards-board { align-self: start; grid-auto-flow: row; grid-template-rows: none; grid-auto-rows: 2.6rem; }
+ .awards-given, .awards-twelve { min-height: 17cqh; height: 17cqh; }
+ .awards-twelve { font-size: 17cqh; }
+ .awards-given img, .awards-given .twelve img { height: 17cqh; }
+ .awards-given .twelve b { width: 10cqh; height: 10cqh; font-size: 7cqh; }
+ .awards-given b { width: 8cqh; height: 8cqh; font-size: 5cqh; }
+ .awards-stage[data-scene="title"] .awards-fan img { height: 29cqw; margin: 0 -5cqw; }
+ .awards-win .awards-cup { height: 20cqh; }
+ .awards-win img:not(.awards-cup) { height: 24cqh; }
+ .awards-win img + .awards-cup { height: 13cqh; right: -6cqh; }
+ .awards-stage[data-scene="end"] .awards-fan img { height: 16cqh; margin: 0 -3.5cqh; }
+ .awards-page .awards-show-foot select { flex: 1 1 100%; margin: 0; }
+}
 .awards-all { margin: 1rem 0; }
 .awards-all > summary { cursor: pointer; margin-bottom: .6rem; }
 /* U59: a category left out on purpose; U54: voting closed */
@@ -109,7 +188,6 @@
 .awards-cats > .awards-listen { grid-column: 1 / -1; margin: 0; background: var(--bg); }
 .awards-which { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .awards-which .awards-hint { flex-basis: 100%; margin: 0; }
-#awardsShowSong { margin: 0 0 .7rem; }
 .awards-songs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .awards-listen > summary { cursor: pointer; font-weight: 650; }
 .awards-listen-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .7rem 0 .5rem; }

@@ -5,7 +5,7 @@ import vm from 'node:vm';
 // K3: the Awards rules without the page (awards-core.js)
 const core = vm.runInNewContext(
   readFileSync(new URL('../awards-core.js', import.meta.url), 'utf8') +
-    '\n;({ AWARD_GROUPS, POINTS, voters, picksOf, yearlySeason, awardCategories, revealOrderOf, awardsResults, winnersOf, deadlineText, seededOrder, matchTitle })',
+    '\n;({ AWARD_GROUPS, POINTS, voters, picksOf, yearlySeason, awardCategories, revealOrderOf, awardsResults, winnersOf, deadlineText, seededOrder, suspenseOrder, matchTitle })',
   { norm: s => String(s || '').toLowerCase().replace(/\b(\d+)(st|nd|rd|th) season\b/g, 'season $1').replace(/[^a-z0-9]/g, '') }
 );
 
@@ -81,6 +81,18 @@ test('a Guckplan show finds its AniList entry despite another spelling, never an
   assert.equal(id('Hell Mode: Yarikomizuki no Gamer Season 3'), null);
   assert.equal(id('Something Else Entirely', 'LIAR GAME'), 4);
   assert.equal(id(undefined, ''), null);
+});
+
+test('the show reads the ballots so that the winner stands as late as possible, the same everywhere', () => {
+  const vote = (person, ...best) => ({ person, picks: { best } });
+  // A wins 34 to 30: with Ryo or Mia last, B still leads (or draws) before the last ballot
+  const ballots = [vote('Ryo', 'A', 'B'), vote('Mia', 'A', 'C'), vote('Rei', 'B', 'A'), vote('Terra', 'B'), vote('Marvin')];
+  const order = core.suspenseOrder(ballots, 'best', 'Herbst 2026:best');
+  assert.equal(order.length, 4, 'an empty ballot is not read out');
+  const lead = list => core.awardsResults(list, [['best']])[0].ranked[0][0];
+  assert.notEqual(lead(order.slice(0, -1)), lead(order));
+  assert.deepEqual(core.suspenseOrder([...ballots].reverse(), 'best', 'Herbst 2026:best').map(b => b.person), order.map(b => b.person));
+  assert.equal(core.suspenseOrder(undefined, 'best', 'x').length, 0);
 });
 
 test('the votes helper takes exactly the categories the page offers', () => {

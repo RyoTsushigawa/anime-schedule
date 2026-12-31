@@ -187,12 +187,13 @@ test("the show plays the winner's song once the winner stands, not before", asyn
     w.HTMLMediaElement.prototype.play = async function () { this.dispatchEvent(new w.Event('play')); };
     w.HTMLMediaElement.prototype.pause = () => {};
   });
-  const song = doc.getElementById('awardsShowSong'), audio = doc.getElementById('awardsAudio'), next = doc.getElementById('awardsShowNext');
+  const song = doc.getElementById('awardsShowSong'), audio = doc.getElementById('awardsAudio'), next = doc.getElementById('awardsShowNext'), skip = doc.getElementById('awardsShowSkip');
+  next.click(); // start
   assert.match(doc.getElementById('awardsShowCat').textContent, /Bestes Opening/);
-  next.click(); next.click();
-  assert.equal(song.hidden, true, 'one vote is still to come');
+  while (doc.getElementById('awardsStage').dataset.scene !== 'drum') skip.click();
+  assert.equal(song.hidden, true, 'the winner is still to come');
   assert.equal(audio.getAttribute('src'), null);
-  next.click();
+  skip.click();
   assert.equal(audio.getAttribute('src'), 'https://a.animethemes.moe/Beta-OP2.ogg');
   assert.equal(song.hidden, false);
   assert.match(song.textContent, /OP2 „Second“/);
