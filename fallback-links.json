@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-31T07:51:53.953Z",
+ "generated": "2026-12-31T15:30:59.011Z",
  "byAnilist": {
   "235": {
    "title": "Meitantei Conan",
@@ -666,7 +666,8 @@
   },
   "213497": {
    "title": "Sudachi no Maoujou",
-   "malId": 64467
+   "malId": 64467,
+   "subsplease": "https://subsplease.org/shows/sudachi-no-maoujou"
   },
   "213498": {
    "title": "Nabe ni Dangan wo Ukenagara",
