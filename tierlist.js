@@ -209,7 +209,7 @@ async function start() {
   const now = Date.now();
   const season = new URLSearchParams(location.search).get('season');
   tabs = withYears(seasons, season);
-  const current = tabs.find(tab=>tabSeason(tab)===season) || tabFor(seasons, now);
+  const current = tabs.find(tab=>tabSeason(tab)===season) || closingTab(seasons, now);
   const group = (label, list) => list.length ? `<optgroup label="${label}">${list.map(t => `<option value="${esc(t.gid)}"${t === current ? ' selected' : ''}>${esc(tabSeason(t))}</option>`).join('')}</optgroup>` : '';
   $('tierSeason').innerHTML = group('Season', tabs.filter(t => !t.yearTabs)) + group('Ganzes Jahr', tabs.filter(t => t.yearTabs));
   pickSeason($('tierSeason'));

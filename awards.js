@@ -2501,7 +2501,7 @@ async function submitBallot() {
       { season: seasonName(), person: personSelect.value, picks, skipped: [...skipped] },
       personSelect.value
     );
-    markSeasonDone('awards');
+    if (seasonSelect.value === closingTab(hallTabs).gid) markSeasonDone('awards', closingQuarter());
     awardsStatus.textContent = 'Stimme von ' + personSelect.value + ' abgegeben. Bis zum Auflösen sieht sie niemand.';
     shared = { ...shared, voters: [...new Set([...(shared?.voters || []), personSelect.value])] };
     drawShared();
@@ -2834,7 +2834,7 @@ async function startAwards() {
   if (!tabs.length) tabs = [FALLBACK_TAB];
   const season = new URLSearchParams(location.search).get('season');
   const options = withYears(tabs, season);
-  const current = options.find(tab => tabSeason(tab) === season) || tabFor(tabs, Date.now()) || options[0];
+  const current = options.find(tab => tabSeason(tab) === season) || closingTab(tabs) || options[0];
   seasonSelect.replaceChildren(...options.map(tab => new Option(tabSeason(tab), tab.gid)));
   seasonSelect.value = current.gid;
   pickSeason(seasonSelect);

@@ -12,11 +12,12 @@ function previewCall(now = new Date()) {
   if (days < 1 || days > 14 || stash.get('previewDone') === seasonQuarter(now)) return '';
   return `<a class="pill preview-call" href="season-preview.html" title="Trailer ansehen und abstimmen, welche Serien wir schauen">Season Preview ${esc(nextSeasonName(now))} · ${days === 1 ? 'morgen' : `noch ${days} Tage`}</a>`;
 }
-// the last two weeks of a season: what belongs to its end, in one quiet line (no countdown)
+// the last two weeks of a season and the week its Awards stay open: what belongs to its end, in one quiet line (no countdown)
 function seasonEndLine(now = new Date()) {
-  const end = new Date(now.getFullYear(), (Math.floor(now.getMonth() / 3) + 1) * 3, 1);
+  const of = new Date(now - AFTER_SEASON_MS);
+  const end = new Date(of.getFullYear(), (Math.floor(of.getMonth() / 3) + 1) * 3, 1);
   if ((end - now) / 864e5 > 14) return '';
-  const name = `${SOON_SEASONS[Math.floor(now.getMonth() / 3)]} ${now.getFullYear()}`;
+  const name = `${SOON_SEASONS[Math.floor(of.getMonth() / 3)]} ${of.getFullYear()}`;
   return `<p class="season-end">Season-Ende ${esc(name)} · <a href="awards.html">Awards abstimmen</a> · <a href="wrapped.html">Wrapped</a> · <a href="troddl.html">Troddl-Reviews</a></p>`;
 }
 async function loadStartingSoon() {

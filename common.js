@@ -398,6 +398,10 @@ async function savedCovers() {
 function tabFor(tabs, date) {
   return tabs.find(t => t.start <= date) || tabs[tabs.length - 1] || FALLBACK_TAB;
 }
+// a season's Awards stay open for a week after the next one starts (awardClosesAt in the votes helper); until then
+// Awards, Tier-Liste and Wrapped open on it and the Plan still points there
+const AFTER_SEASON_MS = 7 * 86400000;
+const closingTab = (tabs, now = Date.now()) => tabFor(tabs, now - AFTER_SEASON_MS);
 function activeTabs(tabs, date) {
   const tab = tabFor(tabs, date);
   const i = tabs.indexOf(tab);
@@ -1172,7 +1176,8 @@ const seasonQuarter = (now = new Date()) => {
     .map(Number);
   return `${y}-${Math.ceil(m / 3)}`;
 };
-const markSeasonDone = what => stash.set(what + 'Done', seasonQuarter());
+const closingQuarter = (now = new Date()) => seasonQuarter(new Date(now - AFTER_SEASON_MS));
+const markSeasonDone = (what, quarter = seasonQuarter()) => stash.set(what + 'Done', quarter);
 // the Season Preview list of the season after `now`'s, e.g. "Winter 2027" during Herbst 2026 (Plan and Season Preview)
 const nextSeasonName = (now = new Date()) => {
   const [y, q] = seasonQuarter(now).split('-').map(Number);

@@ -189,7 +189,9 @@
       now = Date.now(),
       s = seasonsAround(now),
       hdr = headersFor(person),
-      q = n => encodeURIComponent(n);
+      q = n => encodeURIComponent(n),
+      asked = {},
+      awardsOf = season => (asked[season] ??= opt(helper('/awards?season=' + q(season))));
     const want = {
       draft: on('dl.draft') || on('draftResult'),
       jar: on('dl.jar'),
@@ -220,12 +222,13 @@
       want.nextStocks || on('boerse.bets')
         ? opt(helper('/stocks?season=' + q(s.next) + '&person=' + q(person), hdr))
         : null,
-      want.awards ? opt(helper('/awards?season=' + q(s.cur))) : null,
+      // they close a week after the next season starts, so until then it is the season before
+      want.awards ? awardsOf(seasonsAround(now - 7 * 86400000).cur) : null,
       want.stocks || on('boerse.season')
         ? opt(helper('/stocks?season=' + q(s.cur) + '&person=' + q(person), hdr))
         : null,
       want.board ? readBoardCached() : null,
-      want.lastAwards ? opt(helper('/awards?season=' + q(s.prev))) : null,
+      want.lastAwards ? awardsOf(s.prev) : null,
       on('boerse.halted')
         ? opt(fetch('boerse-prices.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)))
         : null,
