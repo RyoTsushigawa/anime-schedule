@@ -73,6 +73,14 @@ export const ITEMS = [
     text: 'Die Kombination bleibt geheim'
   },
   { id: 'sticker-bars', kind: 'sticker', vault: true, name: 'Goldbarren', price: 1500, text: 'Rechtzeitig verkauft' },
+  {
+    id: 'sticker-muesli',
+    kind: 'sticker',
+    vault: true,
+    name: 'Tresor mit Milch',
+    price: 1000,
+    text: 'Außen knusprig, innen dein Season-Gewinn'
+  },
   // not worn: Jeopardy plays the owner's short sound file when they buzz first (shop-sound.mjs)
   {
     id: 'buzzer',
