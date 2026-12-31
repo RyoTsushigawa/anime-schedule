@@ -152,8 +152,8 @@ const label = d => `${d.at ? `from ${d.at} ` : ''}${d.title} +${d.minutes} · ${
 
 export default [
 	{
-		// the backup German run for the site (german-run.js, off unless GERMAN_BACKUP=on) uses this command's clock
-		everyMinute: () => germanRunTick(),
+		// the backup German run for the site (german-run.js, on unless GERMAN_BACKUP=off) uses this command's clock
+		everyMinute: ({ client }) => germanRunTick(new Date(), client),
 		data: {
 			name: 'delay',
 			description: "Today's delay on the schedule site (Verspätung)",

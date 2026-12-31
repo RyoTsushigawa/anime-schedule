@@ -225,6 +225,16 @@ The name buttons now list every visible column of the current Guckplan (from the
 When the bot can't tell a person from their Discord name, it shows the group's names as buttons ("Wer bist du?" / "Wer ist …?" / "Wessen Schichtplan ist das?"). The name picked there is now remembered for that Discord account (`people-ids.json` next to the bot), so "Heute raus", "Abwesend eintragen", "Als Schichtplan merken" and `/abwesend` without `person` know it from then on. To set or correct it for anyone straight away: right-click the member › **Apps › Name zuordnen** and pick their name (for people with Manage Server). The bot keeps the Discord user ID, so renaming on Discord changes nothing. The IDs stay on the bot's host, not in this (public) repository.
 
 
+## v8.32: the German backup run is on by default and switches itself off when it fails
+
+- The backup German stream run (v8.13) runs without a setting, so it arrives with the automatic update and needs no
+  change to the `.env`. It still does nothing while the PC's data is fresh: one look at the site's stream data at
+  03:17, and the run only when that is more than 8 days old. `GERMAN_BACKUP=off` in the `.env` switches it off.
+- A failed backup run (a blocked host, the helper refusing, a broken tool) logs `German backup run failed: …`, stays
+  off for this bot version (`german-run.json`) and says so in the restart-notice channel. The next bot version tries
+  once more. An update that breaks the bot itself is rolled back by `auto-update.sh` as before.
+- If the VLAN allows only listed hosts, add the five under "Network isolation" in the README.
+
 ## v8.31: move up or keep the times after an absence
 
 - When an absence makes a slot drop out, the private answer asks at once: **Aufrücken** or **Zeiten beibehalten**, naming what drops out. It comes after `/abwesend add`, the buttons under the Daily Post and "Abwesend eintragen". Without an answer the later shows move up, as before.

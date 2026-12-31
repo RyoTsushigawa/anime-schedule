@@ -172,7 +172,7 @@ The bot only makes outgoing HTTPS connections (port 443) and needs no open ports
 | `registry.npmjs.org` | installing packages during an update |
 | `schedule-delays.shigeruhagano.workers.dev` | `/delay` and `/abwesend` (`DELAYS_URL`) |
 | `anime-season-preview-votes.shigeruhagano.workers.dev` | the 09:10 morning check (`/health`, once a day) |
-| `www.livechart.me`, `docs.google.com`, `sheets.googleapis.com`, `graphql.anilist.co`, `www.youtube.com` | only with `GERMAN_BACKUP=on`: the backup German stream run (v8.13) |
+| `www.livechart.me`, `docs.google.com`, `sheets.googleapis.com`, `graphql.anilist.co`, `www.youtube.com` | the backup German stream run (on by default since v8.32; not needed with `GERMAN_BACKUP=off`) |
 
 Discord and GitHub use changing addresses behind content delivery networks, so rules by IP address
 don't hold; use names, or simply allow 443 out and block the home network.

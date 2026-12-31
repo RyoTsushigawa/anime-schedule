@@ -184,6 +184,10 @@ test('PC run: last report from the votes helper, next due date, a stop tries aga
   assert.match(none.text, /noch kein Bericht vom PC · nächster Lauf ab Mo\.?, 21\.12\./);
   const skipped = HealthCore.pcRunState({ at: '2026-12-16T04:01:00Z', status: 'skipped', note: 'Daten 0,7 Tage alt' }, gen, now);
   assert.match(skipped.text, /^zuletzt vor 5 Std\.: übersprungen \(Daten 0,7 Tage alt\)/);
+  // a crashed check no longer stops the upload: the run is done, and says which check broke
+  const checked = HealthCore.pcRunState({ at: '2026-12-16T04:20:00Z', status: 'done', note: 'title-check.mjs brach ab (exit 3)' }, gen, now);
+  assert.equal(checked.level, 'ok');
+  assert.match(checked.text, /^zuletzt vor 5 Std\.: erledigt \(title-check\.mjs brach ab \(exit 3\)\)/);
   const stopped = HealthCore.pcRunState({ at: '2026-12-16T04:20:00Z', status: 'stopped', note: 'publish.mjs brach ab (exit 1)' }, gen, now);
   assert.equal(stopped.level, 'ok');
   assert.match(stopped.wait, /beim nächsten Start wieder/);

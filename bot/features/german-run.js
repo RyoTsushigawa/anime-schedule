@@ -4,13 +4,16 @@
 // tools/build-streams.mjs from the site, run it in a temporary folder (about 15 minutes, LiveChart asks for 5 seconds
 // between requests) and send streams-de.json and seasons.json to the schedule's helper, signed like /delay. The helper
 // saves them only while the PC's data is still over a week old, so the PC always wins.
-//   GERMAN_BACKUP=on  in the .env turns it on (off by default); it also needs DELAYS_URL and DELAYS_KEY
+//   on by default since v8.32 (it only acts when the PC's data is old); GERMAN_BACKUP=off in the .env turns it off.
+//   It needs DELAYS_URL and DELAYS_KEY. A failed run switches it off for this bot version (german-run.json) and says so
+//   in the restart-notice channel; the next bot version tries again
 import { spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { send } from './delay.js';
-import { fetchSite } from '../data.js';
+import { fetchSite, jsonStore } from '../data.js';
 
 // build-streams.mjs and what it loads, and the data it starts from
 const TOOLS = [
@@ -29,7 +32,11 @@ const TIMEZONE = process.env.TIMEZONE || 'Europe/Berlin';
 // 03:17 at night: before the PC's 05:00, and the host's network is quiet
 const AT = { hour: 3, minute: 17 };
 
-export const isOn = (env = process.env) => /^(on|true|yes|1)$/i.test(String(env.GERMAN_BACKUP || '').trim());
+// offIn: the bot version in which a run failed; off until a newer version arrives
+const store = jsonStore('german-run', { offIn: null, reason: '' });
+const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+export const isOn = (env = process.env, offIn = store.data.offIn, version = VERSION) =>
+	!/^(off|false|no|0)$/i.test(String(env.GERMAN_BACKUP || '').trim()) && !(offIn && offIn === version);
 export const isStale = (generated, now = Date.now()) => !(now - Date.parse(generated) < STALE_DAYS * 86400000);
 export function isTime(now = new Date()) {
 	const parts = Object.fromEntries(
@@ -84,7 +91,7 @@ export async function runIfStale() {
 let running = false,
 	lastRun = '';
 // Called every minute (with /delay's clock); the run itself goes on in the background
-export function germanRunTick(now = new Date()) {
+export function germanRunTick(now = new Date(), client = null) {
 	if (!isOn() || running || !isTime(now)) return;
 	const day = now.toISOString().slice(0, 10);
 	if (lastRun === day) return;
@@ -92,7 +99,18 @@ export function germanRunTick(now = new Date()) {
 	running = true;
 	runIfStale()
 		.then(result => console.log(`German backup run: ${result}`))
-		.catch(error => console.error(`German backup run failed: ${error.message}`))
+		.catch(async error => {
+			console.error(`German backup run failed: ${error.message}`);
+			store.data.offIn = VERSION;
+			store.data.reason = error.message.slice(0, 300);
+			store.save();
+			// loaded here, not at the top: settings.js reaches this file through delay.js
+			const text = `⚠️ German backup run failed and is now off (bot v${VERSION}): ${store.data.reason}. The next bot version tries again; GERMAN_BACKUP=off in .env keeps it off for good.`;
+			if (client)
+				await import('./settings.js')
+					.then(({ postNotice }) => postNotice(client, text))
+					.catch(e => console.error('German backup notice failed:', e.message));
+		})
 		.finally(() => {
 			running = false;
 		});

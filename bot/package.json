@@ -1,6 +1,6 @@
 {
   "name": "custom-commands-bot",
-  "version": "8.31.0",
+  "version": "8.32.0",
   "private": true,
   "engines": {
     "node": ">=22"

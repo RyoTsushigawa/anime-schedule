@@ -68,15 +68,26 @@ for (const name of FROM_GITHUB) {
 appendFileSync(LOG, `From GitHub: ${updated.join(', ') || 'nothing'}\n`);
 
 const out = openSync(LOG, 'a');
+// these two only read and print: a crash there is reported, but the new data is still uploaded
+const CHECKS = new Set(['title-check.mjs', 'key-check.mjs']);
+// 0xC0000142: Windows could not start the process at all (e.g. while signing out or waking up); one more try
+const LAUNCH_FAILED = 3221225794;
+const run = script => spawnSync(process.execPath, [here(script)], { cwd: here('..'), stdio: ['ignore', out, out] }).status ?? 1;
 let status = 0, failed = '';
+const checkNotes = [];
 for (const script of ['build-streams.mjs', 'title-check.mjs', 'key-check.mjs', 'publish.mjs']) {
   // a retired check that was deleted from the PC is skipped, not a reason to stop before the upload
   if (!existsSync(here(script))) continue;
-  status = spawnSync(process.execPath, [here(script)], { cwd: here('..'), stdio: ['ignore', out, out] }).status ?? 1;
-  if (status !== 0) { failed = script; break; }
+  let code = run(script);
+  if (code === LAUNCH_FAILED) { appendFileSync(LOG, `Windows could not start ${script}; trying once more.\n`); code = run(script); }
+  if (code === 0) continue;
+  if (CHECKS.has(script)) { checkNotes.push(`${script} brach ab (exit ${code})`); continue; }
+  status = code; failed = script; break;
 }
-appendFileSync(LOG, `[${stamp()}] ${status === 0 ? 'Done' : `Stopped (exit ${status})`}\n`);
-await report(status === 0 ? 'done' : 'stopped', status === 0 ? '' : `${failed} brach ab (exit ${status}), siehe tools/last-run.log`);
+appendFileSync(LOG, `[${stamp()}] ${status === 0 ? 'Done' : `Stopped (exit ${status})`}${checkNotes.length ? ` · ${checkNotes.join(', ')}` : ''}\n`);
+await report(status === 0 ? 'done' : 'stopped', status === 0
+  ? (checkNotes.length ? `${checkNotes.join(', ')}, siehe tools/last-run.log` : '')
+  : `${failed} brach ab (exit ${status}), siehe tools/last-run.log`);
 // Anything above that needs a look goes to the bot test channel (tools/weekly-alert.mjs); all fine sends nothing
 if (existsSync(here('weekly-alert.mjs'))) spawnSync(process.execPath, [here('weekly-alert.mjs')], { cwd: here('..'), stdio: ['ignore', out, out] });
 closeSync(out);

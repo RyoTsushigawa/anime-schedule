@@ -25,10 +25,11 @@ region setting), and GitHub's servers are in the US.
 **When the PC is off for a while:** the Plan keeps working with the last German data; breaks, next episodes and the
 season catalogue still come from the daily GitHub runs. Only new German stream links and the next season's services
 wait; Wartung warns once the stream links are 10 days old. Any computer in Germany with the tools below can do the run meanwhile.
-The Discord bot's host (also in Germany) is the backup for trips: with `GERMAN_BACKUP=on` in its `.env` the bot runs
+The Discord bot's host (also in Germany) is the backup for trips: unless its `.env` says `GERMAN_BACKUP=off`, the bot runs
 `build-streams.mjs` itself when the site's stream data is more than 8 days old, and sends the two files through the
 delays helper (`germanData`, signed with the bot's key), which saves them only while the PC's data is over a week old
-(bot v8.13, helper v27; `bot/README.md`).
+(bot v8.13, on by default since v8.32; helper v27; `bot/README.md`). A failed backup run switches it off until the next
+bot version and says so in the bot's restart-notice channel.
 
 **New PC (or a second one):**
 1. Install Node.js (LTS) and download this repository (`git clone` or "Download ZIP"), then `npm ci` in `tests/`.
