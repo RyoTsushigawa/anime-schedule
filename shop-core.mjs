@@ -79,7 +79,7 @@ export const ITEMS = [
     vault: true,
     name: 'Tresor mit Milch',
     price: 1000,
-    text: 'Außen knusprig, innen dein Season-Gewinn'
+    text: '3 Uhr morgens, nur du und das Licht vom Kühlschrank'
   },
   // not worn: Jeopardy plays the owner's short sound file when they buzz first (shop-sound.mjs)
   {
