@@ -156,7 +156,7 @@ function resultsText() {
 
 // the result as a picture for Discord: one card per category with the winner, its show's cover and the points
 let spareCovers = new Map(); // by title, from the site's season lists while AniList doesn't answer
-const coverOf = t => showInfo.get(t)?.cover || spareCovers.get(norm(t));
+const coverOf = t => t && (showInfo.get(t)?.cover || spareCovers.get(norm(t)));
 const winnerCover = w => coverOf(w) || coverOf(w.match(/\(([^()]+)\)$/)?.[1]) || coverOf(w.split(' – ')[0]) || '';
 const loadCover = src =>
   new Promise(done => {
@@ -1866,19 +1866,82 @@ function drawShared() {
   drawResults();
 }
 
-// After "Auflösen": the show, Eurovision style. One category at a time, voter by voter: 8, 10, then
-// „… und unsere 12 Punkte gehen an …“, with the scoreboard sorting itself. Below, every result at once.
-let show = null;
+// After "Auflösen": the show, on a stage that runs by itself. The covers are the set: every title is a cover standing in
+// the room (#awardsShowBoard), and a category plays in one of five ways (SHOW_LOOKS), so no two in a row are alike:
+// tower (person by person, 8 and 10, then the 12), race (a whole ballot at once), duel (only the two best, hit by hit),
+// cards and records (no ballots: from the last place up to the winner). Below the stage, every result at once.
+let show = null, // { season, at: 'poster' | '' (a category) | 'end', cat, beat, playing }
+  showTimer = 0,
+  showSounds = null,
+  showHush = []; // stops the sounds of the beat before
+const showCast = new Map(); // title → its cover on the stage; they stay from beat to beat, so they can move
+import('./game-sounds.mjs').then(
+  m => {
+    showSounds = m;
+    m.soundButton($('awardsShowSound'));
+  },
+  () => {}
+);
 function showSteps(id) {
-  const ballots = shared?.ballots || [];
-  const order = seededOrder(
-    ballots.map(b => b.person),
-    seasonName() + ':' + id
-  );
-  return order.flatMap(person => {
-    const picks = picksOf(ballots.find(b => b.person === person)?.picks?.[id]);
-    return [2, 1, 0].filter(i => picks[i]).map(i => ({ person, points: POINTS[i], pick: picks[i] }));
+  return suspenseOrder(shared?.ballots, id, seasonName() + ':' + id).flatMap(({ person, picks }) => {
+    const mine = picksOf(picks[id]);
+    return [2, 1, 0].filter(i => mine[i]).map(i => ({ person, points: POINTS[i], pick: mine[i] }));
   });
+}
+// the points of some steps, ranked as in the results (ties: more 12s, then more 10s)
+const showRanked = (id, steps) =>
+  awardsResults(
+    steps.map(s => ({ picks: { [id]: POINTS.map(p => (p === s.points ? s.pick : '')) } })),
+    [[id]]
+  )[0].ranked;
+// how a category plays: a duel needs two titles
+const showFormat = (id, steps) => {
+  const format = (SHOW_LOOKS[id] || SHOW_LOOKS.own)[2];
+  return format === 'duel' && new Set(steps.map(s => s.pick)).size < 2 ? 'tower' : format;
+};
+// One beat: scene, how long it stays while the show runs by itself (ms, 0: until somebody goes on), the steps counted
+// so far (board), the ones just given (fresh), and for cards and records the places turned over (up) and the one now (now)
+function showBeats(steps, id) {
+  const format = showFormat(id, steps),
+    all = showRanked(id, steps),
+    beats = [{ scene: 'title', ms: steps.length ? 4000 : 0, board: [], fresh: [] }],
+    add = (scene, ms, more) => beats.push({ scene, ms, board: [], fresh: [], ...more });
+  if (!steps.length) return beats;
+  if (format === 'tower')
+    steps.forEach((step, i) => {
+      const next = steps[i + 1],
+        last = i === steps.length - 1;
+      if (step.points === 12) add('hold', last ? 3200 : 1500, { board: steps.slice(0, i), step, last });
+      // 8 and 10 points of one person come together
+      if (step.points === 8 && next?.person === step.person && next.points === 10) return;
+      const from = step.points === 10 && steps[i - 1]?.person === step.person ? i - 1 : i;
+      add('vote', step.points === 12 ? 2300 : 2000, { board: steps.slice(0, i + 1), fresh: steps.slice(from, i + 1) });
+    });
+  else if (format === 'race' || format === 'duel') {
+    const two = all.slice(0, 2).map(([title]) => title),
+      mine = format === 'duel' ? steps.filter(s => two.includes(s.pick)) : steps;
+    if (format === 'duel') add('versus', 3600);
+    // the last ballot is one with points for the winner, so nothing is decided before it
+    const order = [...new Set(mine.map(s => s.person))],
+      closing = mine.findLast(s => s.pick === two[0]).person,
+      done = [];
+    order.push(...order.splice(order.indexOf(closing), 1));
+    order.forEach(person => {
+      const fresh = mine.filter(s => s.person === person);
+      if (person === closing) add('hold', 2600, { board: [...done], step: fresh[0], last: true });
+      done.push(...fresh);
+      add('vote', format === 'duel' ? 2200 : 2900, {
+        board: [...done],
+        fresh
+      });
+    });
+  } else {
+    for (let place = Math.min(all.length, 8); place > 1; place--)
+      add('place', place === 2 ? 3400 : 2600, { board: steps, up: place, now: place });
+    add('drum', 2600, { board: steps, up: 2, now: 1 });
+  }
+  add('winner', 0, { board: steps, up: 1, now: 1 });
+  return beats;
 }
 function syncShowPick() {
   const order = revealOrder();
@@ -1895,57 +1958,379 @@ function tieText([[first, points], [second]], steps) {
       : 'nach dem Alphabet, auch 12er und 10er sind gleich.')
   );
 }
-function drawShow() {
+const showEl = (tag, cls, text = '') =>
+  Object.assign(document.createElement(tag), { className: cls, textContent: text });
+// a look of its own for every category: [drawing in awards-manga.svg, colour of the light, how it plays (showBeats)];
+// neighbours in the show's order play differently
+const SHOW_LOOKS = {
+  best: ['crown', '#c98a1c', 'tower'],
+  new: ['sprout', '#4f8a4a', 'tower'],
+  sequel: ['tbc', '#b0672a', 'race'],
+  surprise: ['surprise', '#b3452f', 'cards'],
+  disappointment: ['broken', '#56698c', 'duel'],
+  underdog: ['gem', '#2c776d', 'cards'],
+  finale: ['kan', '#8a6a3c', 'tower'],
+  worst: ['bin', '#666a50', 'race'],
+  action: ['swords', '#a83d2c', 'duel'],
+  comedy: ['laugh', '#bd7424', 'race'],
+  romance: ['heart', '#a84c69', 'cards'],
+  drama: ['umbrella', '#3b5a86', 'tower'],
+  fantasy: ['truck', '#3b7d5c', 'race'],
+  sliceoflife: ['ramen', '#bb7140', 'cards'],
+  protagonist: ['hero', '#3b6aa6', 'duel'],
+  supporting: ['penlight', '#6d549c', 'tower'],
+  villain: ['mask', '#4d3678', 'duel'],
+  couple: ['hearts', '#a64560', 'tower'],
+  waifu: ['bow', '#a94f77', 'cards'],
+  husbando: ['glasses', '#3d5b8a', 'duel'],
+  group: ['team', '#38728a', 'race'],
+  animation: ['pencil', '#417f84', 'tower'],
+  soundtrack: ['note', '#4a5e9e', 'records'],
+  voicecast: ['mic', '#934a59', 'cards'],
+  design: ['palette', '#99603c', 'race'],
+  fight: ['vs', '#73304c', 'duel'],
+  opening: ['record', '#2b7480', 'records'],
+  ending: ['moon', '#444078', 'cards'],
+  ceddl: ['who', '#6b7638', 'duel'],
+  own: ['star', '#56668a', 'cards']
+};
+// AniList's covers come in three sizes under one name: the stage takes a larger one, or the known one when that fails
+function showImage(title, size) {
+  const src = winnerCover(title);
+  if (!src) return null;
+  const img = Object.assign(new Image(), { alt: '', src: src.replace(/\/cover\/(small|medium)\//, `/cover/${size}/`) });
+  img.onerror = () => {
+    img.onerror = null;
+    img.src = src;
+  };
+  return img;
+}
+const showPicks = () =>
+  (shared.ballots || []).flatMap(b => Object.values(b.picks || {}).flatMap(picksOf)).filter(Boolean);
+// the covers of the evening as a round wall, behind the first and the last page
+function showWall() {
+  const covers = [
+    ...new Map(
+      seededOrder([...new Set(showPicks())], seasonName())
+        .filter(winnerCover)
+        .map(t => [winnerCover(t), t])
+    ).values()
+  ];
+  return Array.from({ length: covers.length ? 44 : 0 }, (_, i) => {
+    const img = showImage(covers[(i * 7) % covers.length] || covers[i % covers.length], 'medium');
+    img.style.setProperty('--col', (i % 11) - 5);
+    img.style.setProperty('--row', Math.floor(i / 11) - 1.5);
+    return img;
+  });
+}
+// the light and colours of the room: the cover of the title it is about, large and blurred, over the one before
+function showBackdrop(title) {
+  const box = $('awardsShowBack'),
+    img = title && showImage(title, 'medium');
+  if (!img || box.lastElementChild?.src === img.src) return;
+  box.append(img);
+  while (box.children.length > 2) box.firstElementChild.remove();
+}
+// the anime behind a winner: "Name (Anime)", "Anime – OP1 …" or the title itself
+const showOf = winner =>
+  [...nominees.values()]
+    .filter(t => winner === t || winner.endsWith(` (${t})`) || winner.startsWith(t + ' – '))
+    .sort((a, b) => b.length - a.length)[0];
+// the end of the evening: prizes per anime (the two booby prizes aside) and who gave the winners most 12s
+function showTally() {
+  const wins = new Map(),
+    hits = new Map();
+  for (const r of awardsResults(shared.ballots, allCategories())) {
+    const [winner] = winnersOf(r);
+    if (!winner) continue;
+    const title = showOf(winner);
+    if (title && r.id !== 'worst' && r.id !== 'disappointment') wins.set(title, (wins.get(title) || 0) + 1);
+    for (const b of shared.ballots)
+      if (picksOf(b.picks?.[r.id])[0] === winner) hits.set(b.person, (hits.get(b.person) || 0) + 1);
+  }
+  const most = map => [...map].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'de'));
+  return { wins: most(wins), hits: most(hits) };
+}
+const showState = () => {
   const order = revealOrder();
   if (show.cat >= order.length) show.cat = 0;
-  const [id, label] = order[show.cat];
-  const steps = showSteps(id),
-    done = steps.slice(0, show.step);
-  // the points given so far, ranked as in the results (ties: more 12s, then more 10s)
-  const given = done.map(s => ({ picks: { [id]: POINTS.map(p => (p === s.points ? s.pick : '')) } }));
-  const board = awardsResults(given, [[id, label]])[0].ranked;
-  const last = done[done.length - 1];
-  $('awardsShowCat').textContent = `${show.cat + 1} / ${order.length} · ${label}`;
+  const [id] = order[show.cat],
+    steps = showSteps(id),
+    beats = showBeats(steps, id),
+    beat = show.at ? { scene: show.at, ms: 0, board: [], fresh: [] } : beats[Math.min(show.beat, beats.length - 1)];
+  return { order, steps, beats, beat, finished: !show.at && (beat.scene === 'winner' || !steps.length) };
+};
+// titles that can still win with the last 12 points
+const showOpen = (board, steps, person) => {
+  const theirs = steps.filter(s => s.person === person && s.points !== 12).map(s => s.pick);
+  return board.some(([title, points], i) => i && !theirs.includes(title) && points + 12 > board[0][1]);
+};
+const SHOW_INTRO = {
+  tower: 'Stimme für Stimme wachsen die Türme.',
+  race: 'Ein Rennen: Jeder Stimmzettel schiebt drei nach vorn.',
+  duel: 'Ein Duell: Nur die zwei Besten treten an.',
+  cards: 'Die Karten liegen verdeckt. Aufgedeckt wird von hinten.',
+  records: 'Ein Griff ins Plattenregal, der letzte Platz zuerst.'
+};
+// what is said and written in a scene: [small, large, line]
+function showWords(beat, { id, label, steps, format, board, number }) {
+  const { scene, fresh } = beat,
+    person = (fresh[0] || beat.step)?.person,
+    people = [...new Set(steps.map(s => s.person))],
+    voice = `Stimme ${people.indexOf(person) + 1} von ${people.length}`;
+  if (scene === 'poster')
+    return [
+      seasonName(),
+      isYearly() ? 'Jahres-Anime-Awards' : 'Seasonal Anime Awards',
+      `${shared.ballots?.length || 0} Stimmzettel sind ausgezählt.`
+    ];
+  if (scene === 'end') {
+    const { hits } = showTally(),
+      top = hits.filter(h => h[1] === hits[0][1]).map(h => h[0]);
+    return [
+      seasonName(),
+      'Das waren die Awards',
+      hits.length ? `Bester Riecher: ${top.join(' und ')} mit ${hits[0][1]}-mal 12 Punkten an den Sieger.` : ''
+    ];
+  }
+  if (scene === 'title')
+    return [
+      `Preis ${number}`,
+      label,
+      steps.length ? SHOW_INTRO[format] : 'In dieser Kategorie hat niemand abgestimmt.'
+    ];
+  if (scene === 'versus') {
+    const [a, b] = showRanked(id, steps);
+    return ['Im Finale', '', `${a[0]} gegen ${b[0]}`];
+  }
+  if (scene === 'hold' && format !== 'tower')
+    return ['Alles oder nichts', person, `Der letzte Stimmzettel entscheidet. ${person} hat …`];
+  if (scene === 'hold')
+    return [
+      voice,
+      person,
+      `${person}: „… und unsere 12 Punkte gehen an …“` +
+        (beat.last && showOpen(board, steps, person) ? ' Diese 12 Punkte können noch alles drehen!' : '')
+    ];
+  if (scene === 'vote')
+    return [
+      format === 'duel' ? '' : voice,
+      person,
+      format === 'tower' && fresh[0].points === 12
+        ? `${person}: „… und unsere 12 Punkte gehen an … ${fresh[0].pick}!“`
+        : `${person}: ${fresh.map(s => `${s.points} Punkte an ${s.pick}`).join(', ')}`
+    ];
+  if (scene === 'place') {
+    const [title, points] = board[beat.now - 1],
+      fans = steps.filter(s => s.pick === title && s.points === 12).map(s => s.person);
+    return [
+      `Platz ${beat.now}`,
+      title,
+      `${points} Punkte` +
+        (fans.length
+          ? `, ${fans.length > 1 ? 'je 12' : points > 12 ? '12 davon' : 'alle'} von ${fans.join(' und ')}`
+          : '')
+    ];
+  }
+  if (scene === 'drum') return [label, 'Und der Preis geht an …', ''];
+  const [winner, points] = board[0];
+  return [
+    label,
+    winner,
+    board.length > 1 && points === board[1][1] ? tieText(board, steps) : `${winner} gewinnt mit ${points} Punkten.`
+  ];
+}
+// a title on the stage: its cover, with name and points
+function showActor(title) {
+  const li = document.createElement('li'),
+    card = showEl('div', 'awards-card'),
+    base = document.createElement('i'),
+    img = showImage(title, 'large');
+  if (img) {
+    card.append(img);
+    base.style.backgroundImage = `url("${winnerCover(title)}")`;
+  } else card.dataset.mark = title.slice(0, 1);
+  li.append(base, card, showEl('span', '', title), document.createElement('b'));
+  return li;
+}
+// Every cover gets its place: --at (steps from the middle), --by (0 to 1: its points against the leader's),
+// --back (how far behind the leader, in places) and what is happening to it (classes)
+function placeShow(beat, board, ranks, format) {
+  const list = $('awardsShowBoard'),
+    { scene, fresh } = beat,
+    titles = [...showCast.keys()],
+    middle = i => (i % 2 ? -(i + 1) / 2 : i / 2),
+    top = Math.max(board[0]?.[1] || 0, format === 'race' ? 24 : 12),
+    now = beat.now && ranks[beat.now - 1]?.[0];
+  // only so many towers fit: the leaders, and always the ones who just got points
+  const room = list.clientWidth && list.clientWidth < 600 ? 5 : 7,
+    news = board.filter(([t], i) => i >= room && fresh.some(s => s.pick === t)),
+    seen = board
+      .filter((_, i) => i < room - news.length)
+      .concat(news)
+      .map(([t]) => t);
+  list.style.setProperty('--n', titles.length);
+  titles.forEach((title, i) => {
+    const li = showCast.get(title),
+      rank = board.findIndex(([t]) => t === title),
+      place = ranks.findIndex(([t]) => t === title),
+      points = board[rank]?.[1] || 0,
+      gift = fresh.find(s => s.pick === title),
+      turned = !beat.up || scene === 'winner' || place >= beat.up - 1;
+    // on the title page left and right in turn
+    let at = scene === 'title' ? (i % 2 ? (i + 1) / 2 : -i / 2 - 1) : i - (titles.length - 1) / 2,
+      by = points / top,
+      away = false;
+    if (scene !== 'title' && format === 'tower') {
+      away = !seen.includes(title);
+      at = middle(Math.max(seen.indexOf(title), 0));
+    } else if (scene !== 'title' && format === 'duel') {
+      away = place > 1;
+      // a hit costs the other one: at the winner's last points the loser has nothing left
+      const other = board.find(([t]) => t === ranks[1 - place]?.[0]);
+      at = seededOrder([ranks[0][0], ranks[1][0]], seasonName()).indexOf(title) * 2 - 1;
+      by = 1 - (other?.[1] || 0) / ranks[0][1];
+    } else if (scene !== 'title' && (format === 'cards' || format === 'records')) {
+      away = place > 7;
+      at = format === 'cards' ? middle(place) : (beat.now || 1) - 1 - place;
+    }
+    li.style.setProperty('--i', i);
+    li.style.setProperty('--at', at);
+    li.style.setProperty('--by', by);
+    li.style.setProperty('--back', Math.max(place, 0));
+    li.className = [
+      away && 'away',
+      gift && 'fresh',
+      !turned && 'down',
+      title === now && 'now',
+      scene === 'winner' && place === 0 && 'winner',
+      format === 'duel' && scene !== 'title' && (at < 0 ? 'left' : 'right')
+    ]
+      .filter(Boolean)
+      .join(' ');
+    // a card lying face down says nothing to a screen reader either
+    li.ariaHidden = String(away || !turned || scene === 'title');
+    li.querySelector('b').textContent = turned && scene !== 'title' ? points : '';
+    li.querySelector('em')?.remove();
+    if (gift) li.append(showEl('em', gift.points === 12 ? 'twelve' : '', '+' + gift.points));
+  });
+}
+function drawShow() {
+  const { order, steps, beats, beat, finished } = showState();
+  const [id, label] = order[show.cat],
+    { scene } = beat;
+  drawShowSong();
   $('awardsShowPick').value = String(show.cat);
-  $('awardsShowLine').textContent = !steps.length
-    ? 'In dieser Kategorie hat niemand abgestimmt.'
-    : !last
-      ? 'Gleich geht es los …'
-      : last.points === 12
-        ? `${last.person}: „… und unsere 12 Punkte gehen an … ${last.pick}!“`
-        : `${last.person}: ${last.points} Punkte an ${last.pick}`;
-  const finished = show.step >= steps.length;
-  if (finished && board.length > 1 && board[0][1] === board[1][1])
-    $('awardsShowLine').append(document.createElement('br'), tieText(board, steps));
-  const list = $('awardsShowBoard');
-  list.replaceChildren(
-    ...board.map(([title, points], i) => {
-      const li = document.createElement('li');
-      if (finished && i === 0) li.className = 'winner';
-      if (last?.pick === title) li.classList.add('fresh');
-      const name = document.createElement('span');
-      name.textContent = title;
-      const bar = document.createElement('i');
-      bar.style.width = Math.round((points / (board[0][1] || 1)) * 100) + '%';
-      const pts = document.createElement('b');
-      pts.textContent = points;
-      li.append(name, bar, pts);
-      return li;
+  const more = nextCategory(show.cat) !== null;
+  $('awardsShowNext').textContent =
+    scene === 'poster'
+      ? 'Show starten'
+      : scene === 'end'
+        ? 'Zurück zum Anfang'
+        : finished
+          ? more
+            ? 'Nächste Kategorie ▸'
+            : 'Zum Abschluss ▸'
+          : show.playing
+            ? 'Pause'
+            : 'Weiterlaufen';
+  $('awardsShowSkip').disabled = $('awardsShowAll').disabled = !!show.at || finished;
+  // the picture itself only when something in it changed: pausing must not start its movements again
+  const key = [show.at, show.cat, beats.indexOf(beat)].join();
+  if (show.drawn?.key === key && show.drawn.shared === shared && show.drawn.info === showInfo) return;
+  // the covers of a category come on once and stay; they come anew when more is known about the shows
+  const cast = [show.at, show.cat].join(),
+    list = $('awardsShowBoard'),
+    ranks = show.at === 'end' ? showTally().wins : showRanked(id, show.at ? [] : steps);
+  if (show.drawn?.cast !== cast || show.drawn.shared !== shared || show.drawn.info !== showInfo) {
+    showCast.clear();
+    // in a fixed mixed order, so their places give nothing away
+    for (const title of seededOrder(
+      ranks.map(([t]) => t),
+      seasonName() + id
+    ))
+      showCast.set(title, showActor(title));
+    list.replaceChildren(...showCast.values());
+    $('awardsShowWall').replaceChildren(...(show.at ? showWall() : []));
+  }
+  show.drawn = { key, cast, shared, info: showInfo };
+  const stage = $('awardsStage'),
+    format = show.at ? 'tower' : showFormat(id, steps),
+    board = show.at ? ranks : showRanked(id, beat.board);
+  const [motif, colour] = show.at ? ['', '#c98a1c'] : SHOW_LOOKS[id] || SHOW_LOOKS.own;
+  Object.assign(stage.dataset, { scene, format });
+  stage.classList.toggle('booby', !show.at && id === 'worst');
+  stage.style.setProperty('--cat', colour);
+  const voted = order.filter(([c]) => hasVotes(c)),
+    number = `${voted.findIndex(([c]) => c === id) + 1} von ${voted.length}`;
+  $('awardsShowCat').textContent = show.at ? '' : `${hasVotes(id) ? 'Preis ' + number : 'Ohne Stimmen'} · ${label}`;
+  placeShow(beat, board, ranks, format);
+  const [small, big, line] = showWords(beat, { id, label, steps, format, board, number }),
+    strong = showEl('strong', big.length > 60 ? 'longer' : big.length > 24 ? 'long' : '', big);
+  $('awardsShowHero').replaceChildren(
+    ...(small ? [showEl('small', '', small)] : []),
+    strong,
+    ...(scene === 'winner' ? [Object.assign(showEl('img', 'awards-cup'), { src: 'pokal.svg', alt: '' })] : [])
+  );
+  $('awardsShowLine').textContent = line;
+  // the drawing of the category, and the manga sound of the moment
+  const sound = { hold: 'doki', drum: 'gogo', winner: id === 'worst' ? 'gaan' : 'don' }[scene];
+  $('awardsShowMotif').setAttribute('href', motif && 'awards-manga.svg#' + (scene === 'versus' ? 'vs' : motif));
+  $('awardsShowKana').setAttribute('href', sound ? 'awards-manga.svg#' + sound : '');
+  // the room takes the colours of whoever it is about; before the winner stands it must not tell
+  const lead = beat.fresh.at(-1)?.pick || (beat.now && scene !== 'drum' && ranks[beat.now - 1]?.[0]);
+  showBackdrop(scene === 'winner' ? ranks[0][0] : scene === 'title' || show.at ? [...showCast.keys()][0] : lead);
+  $('awardsShowConfetti').replaceChildren(
+    ...Array.from({ length: (scene === 'winner' && id !== 'worst') || scene === 'end' ? 70 : 0 }, (_, i) => {
+      const bit = document.createElement('i');
+      bit.style.left = Math.random() * 100 + '%';
+      bit.style.background = ['#ffd45c', '#e4573d', '#5fa8d8', '#fbf3df'][i % 4];
+      bit.style.animationDelay = Math.random() * 1.6 + 's';
+      bit.style.setProperty('--turn', Math.round(Math.random() * 900 - 450) + 'deg');
+      return bit;
     })
   );
-  drawShowSong();
-  const more = nextCategory(show.cat) !== null;
-  $('awardsShowNext').textContent = finished ? (more ? 'Nächste Kategorie ▸' : 'Fertig') : 'Nächste Wertung ▸';
-  $('awardsShowNext').disabled = finished && !more;
-  $('awardsShowAll').disabled = finished;
+}
+// goes to a beat: the picture, the sound, and the timer for the next one
+function goShow(next) {
+  Object.assign(show, next);
+  drawShow();
+  const { order, beat } = showState(),
+    [id] = order[show.cat];
+  if (beat.scene === 'winner') playShowSong();
+  for (const stop of showHush) stop();
+  const sounds = {
+    title: ['points'],
+    versus: ['hit'],
+    vote: [beat.fresh.some(s => s.points === 12) ? 'twelve' : 'points'],
+    place: ['points'],
+    hold: beat.last ? ['longroll'] : [],
+    drum: ['longroll'],
+    winner: id === 'worst' ? ['womp'] : showSong() ? ['hit'] : ['fanfare', 'applause'],
+    end: ['applause']
+  }[beat.scene];
+  showHush = (showSounds && sounds ? sounds : []).map(name => showSounds.playSound(name));
+  runShow();
+}
+function runShow() {
+  clearTimeout(showTimer);
+  const { beat } = showState();
+  if (show.playing && beat.ms) showTimer = setTimeout(() => goShow({ beat: show.beat + 1 }), beat.ms);
+}
+function stopShow() {
+  clearTimeout(showTimer);
+  for (const stop of showHush) stop();
+  showHush = [];
+  show = null;
 }
 // Bestes Opening / Ending: the winner's song, only once the winner stands (the button must not give it away)
 function showSong() {
-  const kind = show && revealed() && revealOrder()[show.cat]?.[2];
+  if (!show || show.at || !revealed()) return null;
+  const kind = revealOrder()[show.cat]?.[2];
   if (!kind?.startsWith('theme:')) return null;
   const [id, label] = revealOrder()[show.cat],
     type = kind.slice(6);
-  if (show.step < showSteps(id).length) return null;
+  if (!showState().finished || !hasVotes(id)) return null;
   const winner = winnersOf(awardsResults(shared.ballots, [[id, label]])[0])[0];
   for (const t of nominees.values())
     for (const x of themesOf(t, type))
@@ -1967,17 +2352,20 @@ $('awardsShowSong').onclick = () => {
   else if (audio.paused) startSong();
   else audio.pause();
 };
+const hasVotes = id => (shared?.ballots || []).some(b => picksOf(b.picks?.[id]).some(Boolean));
 // the next category somebody voted in (empty ones are skipped in the show)
 function nextCategory(from) {
   const order = revealOrder();
-  for (let i = from + 1; i < order.length; i++) if (showSteps(order[i][0]).length) return i;
+  for (let i = from + 1; i < order.length; i++) if (hasVotes(order[i][0])) return i;
   return null;
 }
 function drawResults() {
   const box = $('awardsResults'),
     cats = allCategories();
   syncShowPick();
-  if (!show || show.season !== seasonName()) show = { season: seasonName(), cat: nextCategory(-1) ?? 0, step: 0 };
+  if (!show || show.season !== seasonName()) {
+    show = { season: seasonName(), at: 'poster', cat: nextCategory(-1) ?? 0, beat: 0, playing: false };
+  }
   $('awardsShow').hidden = false;
   drawShow();
   const grid = $('awardsResultGrid');
@@ -2040,29 +2428,29 @@ function drawResults() {
   box.hidden = false;
 }
 $('awardsShowNext').onclick = () => {
-  const order = revealOrder();
-  const steps = showSteps(order[show.cat][0]);
-  if (show.step < steps.length) {
-    show.step++;
-    if (show.step === steps.length) playShowSong();
-  } else if (nextCategory(show.cat) !== null) {
-    stopSong();
-    show.cat = nextCategory(show.cat);
-    show.step = 0;
+  if (show.at === 'poster') return goShow({ at: '', beat: 0, playing: true });
+  if (show.at) return goShow({ at: 'poster', cat: nextCategory(-1) ?? 0, playing: false });
+  if (!showState().finished) {
+    show.playing = !show.playing;
+    drawShow();
+    return runShow();
   }
-  drawShow();
+  stopSong();
+  const cat = nextCategory(show.cat);
+  goShow(cat === null ? { at: 'end' } : { cat, beat: 0 });
 };
-$('awardsShowAll').onclick = () => {
-  show.step = showSteps(revealOrder()[show.cat][0]).length;
-  playShowSong();
-  drawShow();
-};
+$('awardsShowSkip').onclick = () => goShow({ beat: show.beat + 1 });
+$('awardsShowAll').onclick = () => goShow({ beat: showState().beats.length - 1 });
 $('awardsShowPick').onchange = () => {
   stopSong();
-  show.cat = Number($('awardsShowPick').value);
-  show.step = 0;
-  drawShow();
+  goShow({ at: '', cat: Number($('awardsShowPick').value), beat: 0, playing: true });
 };
+$('awardsShowFull').hidden = !document.fullscreenEnabled;
+$('awardsShowFull').onclick = () =>
+  (document.fullscreenElement ? document.exitFullscreen() : $('awardsShow').requestFullscreen()).catch(() => {});
+document.addEventListener('fullscreenchange', () => {
+  $('awardsShowFull').textContent = document.fullscreenElement ? 'Vollbild beenden' : 'Vollbild';
+});
 syncShowPick();
 
 async function submitBallot() {
@@ -2126,6 +2514,7 @@ async function loadAwardsSeason(tab) {
   personSelect.disabled = true;
   parkListen();
   stopSong();
+  stopShow();
   ballotElement.replaceChildren();
   copyButton.disabled = true;
   $('awardsManual').hidden = true;
@@ -2211,7 +2600,10 @@ async function loadAwardsSeason(tab) {
     const redraw = () => {
       drawListen();
       if (!revealed()) renderBallot();
-      else drawLists();
+      else {
+        drawLists();
+        if (show) drawShow(); // the covers are there now
+      }
     };
     // what AniList didn't deliver is asked for again a minute later, by itself; the parts it did stay
     const askInfo = () =>

@@ -199,15 +199,34 @@ test('shared voting: who voted shows before Auflösen; then the Eurovision show 
   pick.value = String([...pick.options].findIndex(o => o.text === 'Anime der Season'));
   pick.dispatchEvent(new window.Event('change'));
   assert.equal(pick.options[pick.options.length - 1].text, 'Anime der Season');
-  assert.match(byId('awardsShowLine').textContent, /Gleich geht es los/);
-  const steps = 3 + 2 + 2 + 1;
-  for (let i = 0; i < steps; i++) byId('awardsShowNext').click();
-  assert.match(byId('awardsShowLine').textContent, /12 Punkte|Punkte an/);
+  assert.match(byId('awardsShowLine').textContent, /Stimme für Stimme wachsen die Türme/);
+  // beat by beat: the points, the pause before every 12, the drum roll; the winner only at the very end
+  const lines = [];
+  for (let i = 0; i < 40 && !byId('awardsShowSkip').disabled; i++) {
+    assert.equal(byId('awardsShowBoard').querySelector('li.winner'), null);
+    byId('awardsShowSkip').click();
+    lines.push(byId('awardsShowLine').textContent);
+  }
+  assert.ok(lines.some(l => /unsere 12 Punkte gehen an …“/.test(l)) && lines.some(l => /unsere 12 Punkte gehen an … (Beta EN|The Alpha)!“/.test(l)));
+  assert.equal(byId('awardsStage').dataset.scene, 'winner');
   assert.equal(byId('awardsShowBoard').querySelectorAll('li').length, 3);
   assert.ok(byId('awardsShowBoard').querySelector('li.winner'));
-  assert.equal(byId('awardsShowNext').textContent, 'Fertig');
+  assert.equal(byId('awardsShowNext').textContent, 'Zum Abschluss ▸');
   // both tied shows have two 12s and one 10: the name decides, and the show says so
   assert.match(byId('awardsShowLine').textContent, /Gleichstand mit 34 Punkten: Beta EN gewinnt nach dem Alphabet/);
+  // the end of the evening: prizes per anime; from there back to the start, which runs by itself and can be paused
+  byId('awardsShowNext').click();
+  assert.equal(byId('awardsStage').dataset.scene, 'end');
+  assert.match(byId('awardsShowBoard').textContent, /Beta EN\d/);
+  assert.match(byId('awardsShowLine').textContent, /Bester Riecher: .+-mal 12 Punkten/);
+  byId('awardsShowNext').click();
+  assert.equal(byId('awardsShowNext').textContent, 'Show starten');
+  byId('awardsShowNext').click();
+  assert.equal(byId('awardsShowNext').textContent, 'Pause');
+  byId('awardsShowNext').click();
+  assert.equal(byId('awardsShowNext').textContent, 'Weiterlaufen');
+  pick.value = String(pick.options.length - 1);
+  pick.dispatchEvent(new window.Event('change'));
   assert.ok(calls.includes('POST /awards/reveal'));
   // a tie goes to more 12s in the show too, as in the results
   ballots.clear();
@@ -218,6 +237,21 @@ test('shared voting: who voted shows before Auflösen; then the Eurovision show 
   byId('awardsShowAll').click();
   assert.equal(byId('awardsShowBoard').querySelector('li.winner').textContent, 'Gamma EN24');
   assert.match(byId('awardsShowLine').textContent, /Gleichstand mit 24 Punkten: Gamma EN gewinnt mit mehr 12ern \(2 zu 0\)\./);
+  // the other ways a category plays (race, duel, cards, records) end with the same winner and tell nobody before
+  for (const b of ballots.values()) b.picks = Object.fromEntries(['sequel', 'action', 'romance', 'soundtrack'].map(id => [id, b.picks.best]));
+  await window.eval('loadShared()'); await tick();
+  for (const [id, format] of [['Beste Fortsetzung', 'race'], ['Bester Action-Anime', 'duel'], ['Beste Romanze', 'cards'], ['Bester Soundtrack', 'records']]) {
+    pick.value = String([...pick.options].findIndex(o => o.text === id));
+    pick.dispatchEvent(new window.Event('change'));
+    assert.equal(byId('awardsStage').dataset.format, format);
+    const readable = () => [...byId('awardsShowBoard').querySelectorAll('li:not([aria-hidden="true"]) span')].map(x => x.textContent);
+    for (let i = 0; i < 40 && !byId('awardsShowSkip').disabled; i++) {
+      assert.equal(byId('awardsShowBoard').querySelector('li.winner'), null, id);
+      if (format === 'cards' || format === 'records') assert.ok(!readable().includes('Gamma EN'), 'face down until the end');
+      byId('awardsShowSkip').click();
+    }
+    assert.equal(byId('awardsShowBoard').querySelector('li.winner').textContent, 'Gamma EN24', id);
+  }
 });
 
 test('N84 Ruhmeshalle: only revealed seasons, their winners, and who picked winners most', async t => {

@@ -117,6 +117,28 @@ function awardsResults(ballots, cats) {
     return { id, label, ranked, top: ranked[0]?.[1] || 0 };
   });
 }
+// The order the ballots are read out in: of 40 seeded ones (the same on every device) the one that keeps another title
+// ahead for longest, so the winner stands as late as the votes allow. Ballots without a pick here are left out.
+function suspenseOrder(ballots, id, seed) {
+  const mine = (ballots || []).filter(b => picksOf(b.picks?.[id]).some(Boolean)),
+    leader = list => awardsResults(list, [[id]])[0].ranked[0][0];
+  let best = [],
+    latest = -1;
+  for (let n = 0; n < 40 && latest < mine.length - 1; n++) {
+    const order = seededOrder(
+      mine.map(b => b.person),
+      `${seed}:${n}`
+    ).map(person => mine.find(b => b.person === person));
+    const winner = leader(order);
+    let open = order.length - 1; // after so many ballots somebody else still led
+    while (open > 0 && leader(order.slice(0, open)) === winner) open--;
+    if (open > latest) {
+      latest = open;
+      best = order;
+    }
+  }
+  return best;
+}
 const winnersOf = r => (r.ranked.length ? [r.ranked[0][0]] : []);
 
 function deadlineText(state) {

@@ -65,12 +65,16 @@
 <div id="awardsGroup" class="awards-group" hidden></div>
 <div id="awardsResults" class="awards-results" hidden>
 <section id="awardsShow" class="awards-show" hidden>
-<h2>Die Punktevergabe</h2>
-<div class="awards-show-head"><b id="awardsShowCat"></b><select id="awardsShowPick" class="pill" aria-label="Kategorie wählen"></select></div>
-<p id="awardsShowLine" class="awards-show-line" role="status" aria-live="polite"></p>
-<ol id="awardsShowBoard" class="awards-board"></ol>
-<button type="button" id="awardsShowSong" class="pill" hidden></button>
-<div class="awards-actions"><button type="button" id="awardsShowNext" class="pill primary">Nächste Wertung ▸</button><button type="button" id="awardsShowAll" class="pill">Kategorie ganz zeigen</button></div>
+<div id="awardsStage" class="awards-stage">
+<div class="awards-set" aria-hidden="true"><div id="awardsShowBack" class="awards-back"></div><div id="awardsShowWall" class="awards-wall"></div><svg class="awards-sound"><use id="awardsShowKana"/></svg></div>
+<p id="awardsShowCat" class="awards-show-cat"></p>
+<ol id="awardsShowBoard" class="awards-board" aria-label="Zwischenstand"></ol>
+<svg class="awards-motif" aria-hidden="true"><use id="awardsShowMotif"/></svg>
+<div class="awards-show-main"><div id="awardsShowHero" class="awards-show-hero" aria-hidden="true"></div>
+<p id="awardsShowLine" class="awards-show-line" role="status" aria-live="polite"></p></div>
+<div id="awardsShowConfetti" class="awards-confetti" aria-hidden="true"></div>
+</div>
+<div class="awards-show-foot"><button type="button" id="awardsShowNext" class="pill primary">Show starten</button><button type="button" id="awardsShowSkip" class="pill">Überspringen ▸</button><button type="button" id="awardsShowAll" class="pill">Kategorie ganz zeigen</button><button type="button" id="awardsShowSong" class="pill" hidden></button><select id="awardsShowPick" class="pill" aria-label="Kategorie wählen"></select><button type="button" id="awardsShowSound" class="pill" hidden></button><button type="button" id="awardsShowFull" class="pill" hidden>Vollbild</button></div>
 </section>
 <details class="awards-all"><summary>Alle Ergebnisse auf einmal</summary><div id="awardsResultGrid" class="awards-result-grid"></div></details>
 <details class="awards-ballots"><summary>Wer hat was gewählt?</summary><div id="awardsBallotsList"></div></details>
