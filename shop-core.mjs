@@ -1,7 +1,8 @@
 // @ts-check
 // Taler-Shop: what can be bought, used by the shop page, the profile and the votes helper alike.
 // The shop has its own balance: every Taler earned by taking part (games, Guckplan votes, Troddl, Club, Awards),
-// over all seasons, minus what was bought. Börse trading is not part of it, and buying takes nothing from the Börse.
+// over all seasons, plus the Tresor (Börse money left over from closed seasons), minus what was bought. Buying takes
+// nothing from the running Börse season or the Gesamtwertung.
 export const ITEMS = [
   { id: 'frame-gold', kind: 'frame', name: 'Gold', price: 400, text: 'Ein Rahmen wie die Tarotkarte, für Angeber' },
   { id: 'frame-neon', kind: 'frame', name: 'Neon', price: 400, text: 'Leuchtet wie ein Cyberpunk-Opening' },
@@ -37,6 +38,41 @@ export const ITEMS = [
   { id: 'sticker-cat', kind: 'sticker', name: 'Schwarze Katze', price: 150, text: 'Sagt nichts, urteilt aber' },
   { id: 'sticker-ramen', kind: 'sticker', name: 'Ramen', price: 150, text: 'Für lange Abende' },
   { id: 'sticker-truck', kind: 'sticker', name: 'Isekai-Truck', price: 300, text: 'Nächster Halt: andere Welt' },
+  // vault: only for Tresor money (what is left of a closed Börse season), not for earned Taler
+  {
+    id: 'frame-vault',
+    kind: 'frame',
+    vault: true,
+    name: 'Tresortür',
+    price: 2500,
+    text: 'Gebürsteter Stahl, fest vernietet'
+  },
+  {
+    id: 'frame-diamond',
+    kind: 'frame',
+    vault: true,
+    name: 'Diamant',
+    price: 5000,
+    text: 'Geschliffen, funkelt rund um die Karte'
+  },
+  { id: 'bg-vault', kind: 'bg', vault: true, name: 'Schatzkammer', price: 3000, text: 'Münzen bis zur Decke' },
+  {
+    id: 'name-diamond',
+    kind: 'name',
+    vault: true,
+    name: 'Diamantschliff',
+    price: 3000,
+    text: 'Dein Name, eiskalt geschliffen'
+  },
+  {
+    id: 'sticker-safe',
+    kind: 'sticker',
+    vault: true,
+    name: 'Tresor',
+    price: 1000,
+    text: 'Die Kombination bleibt geheim'
+  },
+  { id: 'sticker-bars', kind: 'sticker', vault: true, name: 'Goldbarren', price: 1500, text: 'Rechtzeitig verkauft' },
   // not worn: Jeopardy plays the owner's short sound file when they buzz first (shop-sound.mjs)
   {
     id: 'buzzer',
