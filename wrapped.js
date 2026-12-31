@@ -504,14 +504,15 @@ async function wrappedHelper(path){
   const res=await fetch(base+path,{cache:'no-store',headers:memberHeaders()});
   return res.ok?res.json():null;
 }
-// the winner per category: most points (12/10/8), ties by more 12s, then 10s, as on the Awards page
-function wrappedAwardWinners(ballots){
+// the winner per category: most points (12/10/8), ties by more 12s, then 10s, then as decided at Auflösen (ties)
+function wrappedAwardWinners(ballots,ties){
   const won=new Map(),cats=new Set(ballots.flatMap(b=>Object.keys(b.picks||{})));
   for(const id of cats){
     const score=new Map();
     for(const b of ballots)(Array.isArray(b.picks[id])?b.picks[id]:[b.picks[id]]).forEach((t,i)=>{if(!t||i>2)return;const s=score.get(t)||{p:0,c:[0,0,0]};s.p+=WRAPPED_POINTS[i];s.c[i]++;score.set(t,s);});
     const best=[...score].sort((a,b)=>b[1].p-a[1].p||b[1].c[0]-a[1].c[0]||b[1].c[1]-a[1].c[1]||a[0].localeCompare(b[0],'de'))[0];
-    if(best)won.set(id,{title:best[0],points:best[1].p});
+    const titles=ties?.[id]?.winners||(best?[best[0]]:[]);
+    if(best)won.set(id,{title:titles.join(' / '),titles,points:best[1].p});
   }
   return won;
 }
@@ -543,7 +544,7 @@ async function wrappedGroupCards(season,person,shared,seasons=[season]){
   const [stockList,awardList,troddl]=await Promise.all([ask('/stocks?season='),ask('/awards?season='),who?null:wrappedHelper('/troddl').catch(()=>null)]);
   const stocks=year?wrappedYearStocks(stockList):stockList[0];
   const decided=awardList.map((a,i)=>[seasons[i],a]).filter(([,a])=>a?.revealed&&a.ballots?.length);
-  const awards=year?{revealed:decided.length>0,ballots:decided.flatMap(([s,a])=>a.ballots.map(b=>({person:b.person,picks:Object.fromEntries(Object.entries(b.picks||{}).map(([id,v])=>[s+':'+id,v]))})))}:awardList[0];
+  const awards=year?{revealed:decided.length>0,ties:Object.assign({},...decided.map(([s,a])=>Object.fromEntries(Object.entries(a.ties||{}).map(([id,t])=>[s+':'+id,t])))),ballots:decided.flatMap(([s,a])=>a.ballots.map(b=>({person:b.person,picks:Object.fromEntries(Object.entries(b.picks||{}).map(([id,v])=>[s+':'+id,v]))})))}:awardList[0];
   const board=stocks?.ranking||[];
   if(board.length){
     const gain=v=>(v>=1000?'+':'−')+Math.abs(Math.round((v/1000-1)*1000)/10).toLocaleString('de-DE')+' %';
@@ -556,18 +557,18 @@ async function wrappedGroupCards(season,person,shared,seasons=[season]){
       note:(stocks.over?'Endstand':'Stand heute')+' der Anime-Börse. Spielgeld, echte Anime; gestartet sind alle mit 1.000 Taler.'});
   }
   if(awards?.revealed&&awards.ballots?.length){
-    const won=wrappedAwardWinners(awards.ballots),best=won.get('best');
+    const won=wrappedAwardWinners(awards.ballots,awards.ties),best=won.get('best');
     const champions=seasons.flatMap(s=>won.has(s+':best')?[[s,won.get(s+':best')]]:[]);
-    if(!who&&year)cards.push({kicker:season+' · Seasonal Anime Awards',title:champions.length===1?champions[0][1].title:'Eure Anime der Seasons.',scene:'gala',champions:champions.map(([,c])=>c.title),
+    if(!who&&year)cards.push({kicker:season+' · Seasonal Anime Awards',title:champions.length===1?champions[0][1].title:'Eure Anime der Seasons.',scene:'gala',champions:champions.flatMap(([,c])=>c.titles),
       html:wrappedRank(champions.map(([s,c])=>[c.title,s]))+wrappedMetrics([[won.size,'Kategorien entschieden'],[awards.ballots.length,'Stimmzettel']]),note:'Aus den aufgelösten Awards dieses Jahres: 12, 10 und 8 Punkte pro Kategorie, wie beim Eurovision Song Contest.'});
-    else if(!who)cards.push({kicker:season+' · Seasonal Anime Awards',title:best?best.title:'Die Awards sind entschieden.',scene:'gala',champions:best?[best.title]:[],
-      html:(best?'<p>ist euer Anime der Season, mit '+best.points+' Punkten.</p>':'')+wrappedMetrics([[won.size,'Kategorien entschieden'],[awards.ballots.length,'Stimmzettel']]),note:'Aus den aufgelösten Awards: 12, 10 und 8 Punkte pro Kategorie, wie beim Eurovision Song Contest.'});
+    else if(!who)cards.push({kicker:season+' · Seasonal Anime Awards',title:best?best.title:'Die Awards sind entschieden.',scene:'gala',champions:best?.titles||[],
+      html:(best?'<p>'+(best.titles.length>1?'teilen sich euren':'ist euer')+' Anime der Season, mit '+best.points+' Punkten.</p>':'')+wrappedMetrics([[won.size,'Kategorien entschieden'],[awards.ballots.length,'Stimmzettel']]),note:'Aus den aufgelösten Awards: 12, 10 und 8 Punkte pro Kategorie, wie beim Eurovision Song Contest.'});
     else{
       const mine=awards.ballots.filter(b=>who.includes(b.person));
       const tops=mine.flatMap(b=>Object.entries(b.picks||{}).map(([id,v])=>[id,(Array.isArray(v)?v:[v])[0]])).filter(([,t])=>t);
-      const hits=tops.filter(([id,t])=>won.get(id)?.title===t).length;
+      const hits=tops.filter(([id,t])=>won.get(id)?.titles.includes(t)).length;
       if(tops.length)cards.push({kicker:season+' · Seasonal Anime Awards',title:hits?(hits===1?'Eine 12 lag richtig.':hits+' Mal lag die 12 richtig.'):'Ein eigener Geschmack.',scene:'gala',
-        html:'<div class="big">'+hits+'</div><p>von '+tops.length+' '+(shared?'euren':'deinen')+' 12-Punkte-Tipps '+(hits===1?'hat':'haben')+' die Kategorie gewonnen.'+(best?' Anime der Season wurde '+wrappedSafe(best.title)+'.':'')+'</p>',note:'Aus den aufgelösten Awards. Gezählt wird, ob die Serie mit '+(shared?'euren':'deinen')+' 12 Punkten die Kategorie gewonnen hat.'});
+        html:'<div class="big">'+hits+'</div><p>von '+tops.length+' '+(shared?'euren':'deinen')+' 12-Punkte-Tipps '+(hits===1?'hat':'haben')+' die Kategorie gewonnen.'+(best?' Anime der Season wurde'+(best.titles.length>1?'n ':' ')+wrappedSafe(best.title)+'.':'')+'</p>',note:'Aus den aufgelösten Awards. Gezählt wird, ob die Serie mit '+(shared?'euren':'deinen')+' 12 Punkten die Kategorie gewonnen hat.'});
     }
   }
   // Troddl: only in the group view (a person's own reviews would give away whose pen name it is)

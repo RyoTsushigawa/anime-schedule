@@ -95,6 +95,16 @@ test('the show reads the ballots so that the winner stands as late as possible, 
   assert.equal(core.suspenseOrder(undefined, 'best', 'x').length, 0);
 });
 
+test('a tie the helper decided: its winners stand first and can share, without ties the alphabet decides as before', () => {
+  const ballots = [{ person: 'A', picks: { best: ['Alpha'] } }, { person: 'B', picks: { best: ['Beta'] } }, { person: 'C', picks: { best: ['', 'Gamma'] } }];
+  const of = ties => core.awardsResults(ballots, [['best']], ties)[0];
+  const plain = x => JSON.parse(JSON.stringify(x));
+  assert.deepEqual(plain(core.winnersOf(of())), ['Alpha']);
+  const beta = of({ best: { winners: ['Beta'] } });
+  assert.deepEqual(plain([core.winnersOf(beta), beta.ranked]), [['Beta'], [['Beta', 12], ['Alpha', 12], ['Gamma', 10]]]);
+  assert.deepEqual(plain(core.winnersOf(of({ best: { winners: ['Alpha', 'Beta'] } }))), ['Alpha', 'Beta']);
+});
+
 test('the votes helper takes exactly the categories the page offers', () => {
   const list = readFileSync(new URL('../workers/season-votes/index.js', import.meta.url), 'utf8').match(/const AWARD_CATEGORIES=\[([^\]]*)\]/)[1];
   const helper = [...list.matchAll(/'(\w+)'/g)].map(m => m[1]);

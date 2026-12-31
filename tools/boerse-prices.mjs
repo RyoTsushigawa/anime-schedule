@@ -13,7 +13,7 @@ import { PRICE, tradingWindow, tradesHidden, earlyFreezeDay, berlinDay, prevDay,
 
 const root = new URL('../', import.meta.url);
 const path = file => fileURLToPath(new URL(file, root));
-const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '');
+export const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '');
 
 // the season's shows: rows under the header with an anime title, not hidden (dropped from the plan), up to the
 // first empty row (below it the Sheet has its counts: "Trailer Liste", the services and ",,,Amount,65")

@@ -232,6 +232,9 @@
  .awards-stage[data-scene="winner"][data-format="records"] .awards-board li.winner { left: 24cqw; }
  .awards-stage[data-scene="winner"][data-format="records"] .awards-show-hero { left: 57cqw; }
 }
+/* a shared win: the covers next to each other, smaller (--share: steps from the middle) */
+.awards-stage.shared[data-scene="winner"] .awards-board, .awards-stage.shared[data-scene="winner"][data-format="records"] .awards-board { --w: min(44cqw / var(--won), 46cqh); }
+.awards-stage.shared[data-scene="winner"] .awards-board li.winner[class] { left: calc(26cqw + var(--share) * (var(--w) + 1.5cqw)); }
 /* light sliding over the cover, on cards a rainbow foil; a record's sleeve stays plain, its record comes out of it */
 .awards-stage[data-scene="winner"]:not([data-format="records"]) li.winner .awards-card { overflow: hidden; }
 .awards-stage[data-scene="winner"] li.winner .awards-card::after { content: ''; position: absolute; inset: 0 -30%; z-index: 2; border: 0; border-radius: 0; opacity: 1; transition: none; background: linear-gradient(110deg, transparent 38%, #ffffff80 50%, transparent 62%); animation: awards-shine 5s ease-in-out 1s infinite backwards; }
@@ -286,6 +289,8 @@ html:has(.awards-show:fullscreen) { scrollbar-gutter: auto; }
  .awards-stage[data-format="duel"]:not([data-scene="title"], [data-scene="winner"]) :is(.left, .right) > b { bottom: 27cqh; font-size: 10cqh; }
  .awards-stage[data-scene="winner"] .awards-board, .awards-stage[data-scene="winner"][data-format="records"] .awards-board { --w: min(54cqw, 32cqh); }
  .awards-stage[data-scene="winner"] .awards-board li.winner { left: 50%; bottom: 68%; }
+ .awards-stage.shared[data-scene="winner"] .awards-board, .awards-stage.shared[data-scene="winner"][data-format="records"] .awards-board { --w: min(84cqw / var(--won), 32cqh); }
+ .awards-stage.shared[data-scene="winner"] .awards-board li.winner[class] { left: calc(50% + var(--share) * (var(--w) + 2cqw)); }
  .awards-stage[data-scene="winner"] .awards-set::before { left: 50%; top: 32%; }
  .awards-stage[data-scene="winner"] .awards-show-hero { inset: 60cqh 5cqw auto; justify-items: center; text-align: center; gap: 1cqh; }
  .awards-cup { display: none; }

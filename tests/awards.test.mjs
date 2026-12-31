@@ -117,13 +117,13 @@ test('shared voting: who voted shows before Auflösen; then the Eurovision show 
   const { document } = window;
   const byId = id => document.getElementById(id);
   // a tiny votes helper: ballots stay here until reveal; Ceddl candidates are collected
-  const ballots = new Map(); let open = true; const calls = []; let ceddl = [];
+  const ballots = new Map(); let open = true, ties; const calls = []; let ceddl = [];
   window.fetch = async (url, options = {}) => {
     const u = new URL(url, 'https://schedule.example/'); calls.push((options.method || 'GET') + ' ' + u.pathname);
     const reply = data => ({ ok: true, status: 200, json: async () => data });
     if (u.host !== 'votes.test') return { ok: false, status: 404, json: async () => ({}) };
     if (u.pathname === '/awards') return reply({ season: u.searchParams.get('season'), revealed: !open, voters: [...ballots.keys()],
-      ...(!open && { ballots: [...ballots.values()] }) });
+      ...(!open && { ballots: [...ballots.values()], ties }) });
     if (u.pathname === '/awards/ceddl' && !options.body) return reply({ candidates: ceddl });
     const body = JSON.parse(options.body);
     if (u.pathname === '/awards/ceddl') { ceddl = [...ceddl, { id: 'c' + ceddl.length, name: body.name, anime: body.anime, by: body.by }]; return reply({ ok: true, candidates: ceddl }); }
@@ -251,6 +251,31 @@ test('shared voting: who voted shows before Auflösen; then the Eurovision show 
       byId('awardsShowSkip').click();
     }
     assert.equal(byId('awardsShowBoard').querySelector('li.winner').textContent, 'Gamma EN24', id);
+  }
+  // still level: the group rating decided, or the win is shared; the co-winner stays face down until the end too
+  for (const [person, title] of [['Marvin', 'Beta EN'], ['Mia', 'The Alpha']]) ballots.get(person).picks = { romance: [title], comedy: [title], action: [title] };
+  ballots.get('Ryo').picks = { romance: ['', 'Gamma EN'] };
+  ties = {
+    comedy: { winners: ['The Alpha'], ratings: { 'Beta EN': 71, 'The Alpha': 80 } },
+    romance: { winners: ['Beta EN', 'The Alpha'], ratings: { 'Beta EN': 71, 'The Alpha': 71 } },
+    action: { winners: ['Beta EN', 'The Alpha'], ratings: { 'Beta EN': 71, 'The Alpha': null } }
+  };
+  await window.eval('loadShared()'); await tick();
+  for (const [id, winners, line] of [
+    ['Beste Comedy', ['The Alpha'], /auch 12er und 10er sind gleich: Eure Wertung entscheidet für The Alpha \(80 zu 71\)\./],
+    ['Beste Romanze', ['Beta EN', 'The Alpha'], /Beta EN und The Alpha teilen sich den Sieg, auch eure Wertung ist gleich \(71\)\./],
+    ['Bester Action-Anime', ['Beta EN', 'The Alpha'], /teilen sich den Sieg\.$/]
+  ]) {
+    pick.value = String([...pick.options].findIndex(o => o.text === id));
+    pick.dispatchEvent(new window.Event('change'));
+    for (let i = 0; i < 40 && !byId('awardsShowSkip').disabled; i++) {
+      if (id === 'Beste Romanze') assert.ok(![...byId('awardsShowBoard').querySelectorAll('li:not([aria-hidden="true"]) span')].some(x => winners.includes(x.textContent)));
+      byId('awardsShowSkip').click();
+    }
+    assert.deepEqual([...byId('awardsShowBoard').querySelectorAll('li.winner span')].map(x => x.textContent).sort(), winners, id);
+    assert.match(byId('awardsShowLine').textContent, line);
+    const card = [...byId('awardsResultGrid').querySelectorAll('.awards-result')].find(c => c.querySelector('h3').textContent === id);
+    assert.deepEqual([...card.querySelectorAll('li.winner span')].map(x => x.textContent), winners);
   }
 });
 

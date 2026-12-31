@@ -937,6 +937,7 @@ async function awardsGet(url,env){
  const closesAt=awardClosesAt(season);
  return {season,revealed,...(revealed&&{revealedAt:meta.revealedAt}),voters:ballots.map(b=>b.person),closesAt,closed:Date.now()>=Date.parse(closesAt),
   ...(customCategories.length&&{customCategories}),
+  ...(revealed&&meta.ties&&{ties:meta.ties}),
   ...(revealed&&{ballots:withSongs(ballots,meta.songs).map(b=>({person:b.person,picks:b.picks,...(b.skipped?.length&&{skipped:b.skipped})}))})};
 }
 const awardTitle=v=>{const t=str(v);if(t.length>TITLE_MAX||/[<>]/.test(t))fail(400,'Ungültiger Anime-Titel.');return t;};
@@ -1020,16 +1021,52 @@ async function ceddlChange(body,env,remove){
  await awardsStore(env).put('ceddl:'+season,JSON.stringify(list));
  return {ok:true,candidates:list};
 }
-// the winner per category: most points (12/10/8), ties by more 12s, then 10s, as on the Awards page
+// who leads per category: most points (12/10/8), ties by more 12s, then 10s, as on the Awards page; whoever is still
+// level after that, all of them (awardTies)
 function awardWinners(ballots,extraIds=[]){
  const won=new Map();
  for(const id of [...AWARD_CATEGORIES,...extraIds]){
   const score=new Map();
   for(const b of ballots)(Array.isArray(b.picks?.[id])?b.picks[id]:b.picks?.[id]?[b.picks[id]]:[]).forEach((t,i)=>{if(!t||i>2)return;const x=score.get(t)||{p:0,c:[0,0,0]};x.p+=[12,10,8][i];x.c[i]++;score.set(t,x);});
-  const best=[...score].sort((a,b)=>b[1].p-a[1].p||b[1].c[0]-a[1].c[0]||b[1].c[1]-a[1].c[1]||a[0].localeCompare(b[0],'de'))[0];
-  if(best)won.set(id,best[0]);
+  const rows=[...score].sort((a,b)=>b[1].p-a[1].p||b[1].c[0]-a[1].c[0]||b[1].c[1]-a[1].c[1]||a[0].localeCompare(b[0],'de')),best=rows[0]?.[1];
+  if(best)won.set(id,rows.filter(([,x])=>x.p===best.p&&x.c[0]===best.c[0]&&x.c[1]===best.c[1]).map(([t])=>t));
  }
  return won;
+}
+// Still level: the higher group rating of the anime behind the pick wins (the lower one for the two booby prizes); the same rating, or one without a rating,
+// shares the win. Decided once at Auflösen and kept in meta.ties, which every page reads, so a rating given later
+// changes nothing (seasons revealed before have none: there the alphabet decided).
+async function awardRatings(env,season){
+ // the Börse's daily group rating; quiz-scores.json (weekly) has the year's other shows and films
+ const url=(env.SITE_URL||'https://ryotsushigawa.github.io/anime-schedule/')+'quiz-scores.json';
+ const seasons=season.startsWith('Jahr')?STOCK_ORDER.map(s=>season.replace('Jahr',s)):[season];
+ try{
+  const res=await fetch(url+'?'+Date.now());
+  if(!res.ok)throw new Error(String(res.status));
+  const ratings=new Map(Object.entries((await res.json()).ratings||{}));
+  for(const s of seasons)for(const [t,x] of Object.entries((await stockPrices(env,s)).shows||{}))if(Number.isFinite(x.group))ratings.set(t,x.group);
+  return ratings;
+ }catch{
+  // not a shared win by accident: nothing is revealed yet, so it can be pressed again
+  fail(503,'Eure Wertungen für einen Gleichstand sind gerade nicht erreichbar. Bitte gleich nochmal auflösen.');
+ }
+}
+// "Name (Anime)", "Anime – OP1 …" or the title itself; a couple from two anime: the average of both
+function awardRating(pick,ratings){
+ const of=part=>ratings.get([...ratings.keys()].filter(t=>part===t||part.endsWith(' ('+t+')')||part.startsWith(t+' – ')).sort((a,b)=>b.length-a.length)[0]);
+ const each=(ratings.has(pick)?[pick]:pick.split(/(?<=\)) × /)).map(of);
+ return each.every(Number.isFinite)?each.reduce((a,b)=>a+b,0)/each.length:null;
+}
+const LOWEST_WINS=new Set(['worst','disappointment']);
+async function awardTies(env,season,won){
+ const level=[...won].filter(([,titles])=>titles.length>1),ties={};
+ if(!level.length)return ties;
+ const ratings=await awardRatings(env,season);
+ for(const [id,titles] of level){
+  const rated=titles.map(t=>awardRating(t,ratings)),top=Math[LOWEST_WINS.has(id)?'min':'max'](...rated);
+  ties[id]={winners:rated.includes(null)?titles:titles.filter((_,i)=>rated[i]===top),ratings:Object.fromEntries(titles.map((t,i)=>[t,rated[i]]))};
+ }
+ return ties;
 }
 // Taler from outside trading (games, votes, reviews, the Club, the Awards bonus): counted in "earned", so the
 // ranking can show what trading made. Accounts from before the counter add up their (last 60) payouts once.
@@ -1048,11 +1085,13 @@ async function awardsReveal(body,env){
  if(meta.revealed)return {ok:true,season,revealed:true};
  if(!cast.length)fail(409,'Noch hat niemand abgestimmt.');
  const songs=neededSongs(cast,body.songs),ballots=withSongs(cast,songs);
- await awardsStore(env).put('meta:'+season,JSON.stringify({revealed:true,revealedAt:new Date(now).toISOString(),...(Object.keys(songs).length&&{songs})}));
- const won=awardWinners(ballots,customCategories.map(c=>c.id)),day=berlinDay(now),bonus={};
+ const won=awardWinners(ballots,customCategories.map(c=>c.id)),ties=await awardTies(env,season,won);
+ for(const [id,tie] of Object.entries(ties))won.set(id,tie.winners);
+ await awardsStore(env).put('meta:'+season,JSON.stringify({revealed:true,revealedAt:new Date(now).toISOString(),...(Object.keys(songs).length&&{songs}),...(Object.keys(ties).length&&{ties})}));
+ const day=berlinDay(now),bonus={};
  const walletSeason=STOCK_SEASON.test(season)?season:earnSeason(now);
  if(walletSeason)for(const b of ballots){
-  const hits=[...won].filter(([id,title])=>(Array.isArray(b.picks?.[id])?b.picks[id][0]:b.picks?.[id])===title).length;
+  const hits=[...won].filter(([id,titles])=>titles.includes(pickList(b.picks?.[id])[0])).length;
   if(!hits)continue;
   const key='market:'+walletSeason+':'+b.person,store=awardsStore(env);
   const a=await openAccount(env,key,await store.get(key),b.person),amount=Math.min(AWARD_BONUS_CAP,hits*AWARD_BONUS);
@@ -1076,7 +1115,9 @@ function heldAtClose(a){
  return held;
 }
 function jarAnswers(priced,won){
- const shows=Object.entries(priced.shows||{}),idOf=t=>Number(priced.shows?.[t]?.id)||null;
+ const shows=Object.entries(priced.shows||{}),
+  // a shared win: a list, each of them is right
+  idOf=titles=>{const ids=(titles||[]).map(t=>Number(priced.shows?.[t]?.id)).filter(Boolean);return ids.length>1?ids:ids[0]??null;};
  const rated=shows.filter(([,x])=>x.ratings>=2&&Number.isFinite(x.group));
  const members=shows.map(([,x])=>x.members).filter(n=>n>0).sort((a,b)=>a-b),median=members[Math.floor(members.length/2)]??Infinity;
  const lowest=[...rated].sort((a,b)=>a[1].group-b[1].group||a[0].localeCompare(b[0],'de'))[0];
@@ -1101,7 +1142,7 @@ async function awardExtras(env,season,walletSeason,won,day){
    let a;try{a=JSON.parse(await store.get(key)||'null');}catch{}
    if(!a?.person)continue;
    const held=heldAtClose(a),titles=[];let amount=0;
-   for(const [id,rate] of Object.entries(AWARD_DIVIDEND)){const t=won.get(id),n=t&&held[t];if(n>0){amount+=n*rate;titles.push(t);}}
+   for(const [id,rate] of Object.entries(AWARD_DIVIDEND))for(const t of won.get(id)||[]){const n=held[t];if(n>0){amount+=n*rate;titles.push(t);}}
    amount=Math.min(AWARD_DIVIDEND_CAP,cents(amount));
    if(amount){await credit(a.person,{day,kind:'award_dividend',titles:[...new Set(titles)],amount});dividends[a.person]=amount;}
   }
@@ -1113,7 +1154,7 @@ async function awardExtras(env,season,walletSeason,won,day){
   if(priced&&Object.keys(priced.shows||{}).length){
    const answers=jarAnswers(priced,won),hits={};
    for(const [person,picks] of Object.entries(jar.entries)){
-    const n=CLUB_CATEGORIES.filter(c=>answers[c]&&picks[c]===answers[c]).length;
+    const n=CLUB_CATEGORIES.filter(c=>answers[c]&&[answers[c]].flat().includes(picks[c])).length;
     hits[person]=n;
     if(n){await credit(person,{day,kind:'club_jar_hits',season,hits:n,amount:n*JAR_HIT});jarHits[person]=n;}
    }

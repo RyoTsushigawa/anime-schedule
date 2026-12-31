@@ -148,7 +148,7 @@ function ballotSummary() {
 }
 
 function resultsText() {
-  const lines = awardsResults(shared?.ballots, allCategories())
+  const lines = awardsResults(shared?.ballots, allCategories(), shared?.ties)
     .filter(r => r.ranked.length)
     .map(r => '**' + r.label + ':** ' + winnersOf(r).join(' / ') + ' (' + r.top + ' Punkte)');
   return [(isYearly() ? '🏆 Jahres-Awards · ' : '🏆 Seasonal Anime Awards · ') + seasonName(), ...lines].join('\n');
@@ -1883,27 +1883,31 @@ import('./game-sounds.mjs').then(
   () => {}
 );
 function showSteps(id) {
-  return suspenseOrder(shared?.ballots, id, seasonName() + ':' + id).flatMap(({ person, picks }) => {
+  return suspenseOrder(shared?.ballots, id, seasonName() + ':' + id, shared?.ties).flatMap(({ person, picks }) => {
     const mine = picksOf(picks[id]);
     return [2, 1, 0].filter(i => mine[i]).map(i => ({ person, points: POINTS[i], pick: mine[i] }));
   });
 }
-// the points of some steps, ranked as in the results (ties: more 12s, then more 10s)
+// the points of some steps, ranked as in the results
 const showRanked = (id, steps) =>
   awardsResults(
     steps.map(s => ({ picks: { [id]: POINTS.map(p => (p === s.points ? s.pick : '')) } })),
-    [[id]]
+    [[id]],
+    shared?.ties
   )[0].ranked;
-// how a category plays: a duel needs two titles
+// how many share the win
+const showWinners = id => shared?.ties?.[id]?.winners.length || 1;
+// how a category plays: a duel needs two titles, and no third one sharing the win
 const showFormat = (id, steps) => {
   const format = (SHOW_LOOKS[id] || SHOW_LOOKS.own)[2];
-  return format === 'duel' && new Set(steps.map(s => s.pick)).size < 2 ? 'tower' : format;
+  return format === 'duel' && (new Set(steps.map(s => s.pick)).size < 2 || showWinners(id) > 2) ? 'tower' : format;
 };
 // One beat: scene, how long it stays while the show runs by itself (ms, 0: until somebody goes on), the steps counted
 // so far (board), the ones just given (fresh), and for cards and records the places turned over (up) and the one now (now)
 function showBeats(steps, id) {
   const format = showFormat(id, steps),
     all = showRanked(id, steps),
+    won = showWinners(id),
     beats = [{ scene: 'title', ms: steps.length ? 5000 : 0, board: [], fresh: [] }],
     add = (scene, ms, more) => beats.push({ scene, ms, board: [], fresh: [], ...more });
   if (!steps.length) return beats;
@@ -1936,9 +1940,9 @@ function showBeats(steps, id) {
       });
     });
   } else {
-    for (let place = Math.min(all.length, 8); place > 1; place--)
-      add('place', place === 2 ? 5000 : 4200, { board: steps, up: place, now: place });
-    add('drum', 3600, { board: steps, up: 2, now: 1 });
+    for (let place = Math.min(all.length, 8); place > won; place--)
+      add('place', place === won + 1 ? 5000 : 4200, { board: steps, up: place, now: place });
+    add('drum', 3600, { board: steps, up: won + 1, now: 1 });
   }
   add('winner', 0, { board: steps, up: 1, now: 1 });
   return beats;
@@ -1948,7 +1952,20 @@ function syncShowPick() {
   $('awardsShowPick').replaceChildren(...order.map(([, label], i) => new Option(label, i)));
 }
 // what decided a tie for first place
-function tieText([[first, points], [second]], steps) {
+function tieText([[first, points], [second]], steps, tie) {
+  if (tie) {
+    const { winners, ratings } = tie,
+      by = ratings[first],
+      others = Object.keys(ratings).filter(t => !winners.includes(t)),
+      rating = n => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+    return (
+      `Gleichstand mit ${points} Punkten, auch 12er und 10er sind gleich: ` +
+      (others.length
+        ? `Eure Wertung entscheidet für ${winners.join(' und ')} (${[by, ...others.map(t => ratings[t])].map(rating).join(' zu ')}).`
+        : `${winners.join(' und ')} teilen sich den Sieg` +
+          (Object.values(ratings).includes(null) ? '.' : `, auch eure Wertung ist gleich (${rating(by)}).`))
+    );
+  }
   const count = (title, p) => steps.filter(s => s.pick === title && s.points === p).length;
   const by = [12, 10].find(p => count(first, p) !== count(second, p));
   return (
@@ -2050,13 +2067,12 @@ const showOf = winner =>
 function showTally() {
   const wins = new Map(),
     hits = new Map();
-  for (const r of awardsResults(shared.ballots, allCategories())) {
-    const [winner] = winnersOf(r);
-    if (!winner) continue;
-    const title = showOf(winner);
-    if (title && r.id !== 'worst' && r.id !== 'disappointment') wins.set(title, (wins.get(title) || 0) + 1);
+  for (const r of awardsResults(shared.ballots, allCategories(), shared.ties)) {
+    const winners = winnersOf(r);
+    for (const title of new Set(winners.map(showOf)))
+      if (title && r.id !== 'worst' && r.id !== 'disappointment') wins.set(title, (wins.get(title) || 0) + 1);
     for (const b of shared.ballots)
-      if (picksOf(b.picks?.[r.id])[0] === winner) hits.set(b.person, (hits.get(b.person) || 0) + 1);
+      if (winners.includes(picksOf(b.picks?.[r.id])[0])) hits.set(b.person, (hits.get(b.person) || 0) + 1);
   }
   const most = map => [...map].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'de'));
   return { wins: most(wins), hits: most(hits) };
@@ -2146,8 +2162,13 @@ function showWords(beat, { id, label, steps, format, board, number }) {
   const [winner, points] = board[0];
   return [
     label,
-    winner,
-    board.length > 1 && points === board[1][1] ? tieText(board, steps) : `${winner} gewinnt mit ${points} Punkten.`
+    board
+      .slice(0, showWinners(id))
+      .map(([t]) => t)
+      .join(' & '),
+    board.length > 1 && points === board[1][1]
+      ? tieText(board, steps, shared.ties?.[id])
+      : `${winner} gewinnt mit ${points} Punkten.`
   ];
 }
 // a title on the stage: its cover, with name and points
@@ -2165,7 +2186,7 @@ function showActor(title) {
 }
 // Every cover gets its place: --at (steps from the middle), --by (0 to 1: its points against the leader's),
 // --back (how far behind the leader, in places) and what is happening to it (classes)
-function placeShow(beat, board, ranks, format) {
+function placeShow(beat, board, ranks, format, won) {
   const list = $('awardsShowBoard'),
     { scene, fresh } = beat,
     titles = [...showCast.keys()],
@@ -2208,12 +2229,13 @@ function placeShow(beat, board, ranks, format) {
     li.style.setProperty('--at', at);
     li.style.setProperty('--by', by);
     li.style.setProperty('--back', Math.max(place, 0));
+    li.style.setProperty('--share', place - (won - 1) / 2);
     li.className = [
       away && 'away',
       gift && 'fresh',
       !turned && 'down',
       title === now && 'now',
-      scene === 'winner' && place === 0 && 'winner',
+      scene === 'winner' && place < won && 'winner',
       format === 'duel' && scene !== 'title' && (at < 0 ? 'left' : 'right')
     ]
       .filter(Boolean)
@@ -2274,7 +2296,10 @@ function drawShow() {
   const voted = order.filter(([c]) => hasVotes(c)),
     number = `${voted.findIndex(([c]) => c === id) + 1} von ${voted.length}`;
   $('awardsShowCat').textContent = show.at ? '' : `${hasVotes(id) ? 'Preis ' + number : 'Ohne Stimmen'} · ${label}`;
-  placeShow(beat, board, ranks, format);
+  const won = show.at ? 1 : showWinners(id);
+  stage.classList.toggle('shared', won > 1);
+  stage.style.setProperty('--won', won);
+  placeShow(beat, board, ranks, format, won);
   const [small, big, line] = showWords(beat, { id, label, steps, format, board, number }),
     strong = showEl('strong', big.length > 60 ? 'longer' : big.length > 24 ? 'long' : '', big);
   $('awardsShowHero').replaceChildren(
@@ -2341,7 +2366,7 @@ function showSong() {
   const [id, label] = revealOrder()[show.cat],
     type = kind.slice(6);
   if (!showState().finished || !hasVotes(id)) return null;
-  const winner = winnersOf(awardsResults(shared.ballots, [[id, label]])[0])[0];
+  const [winner] = winnersOf(awardsResults(shared.ballots, [[id, label]], shared.ties)[0]);
   for (const t of nominees.values())
     for (const x of themesOf(t, type))
       if (x.audio && (winner === t || winner === themeLabel(x, t))) return { ...x, title: t };
@@ -2380,7 +2405,7 @@ function drawResults() {
   drawShow();
   const grid = $('awardsResultGrid');
   grid.replaceChildren();
-  for (const r of awardsResults(shared.ballots, cats)) {
+  for (const r of awardsResults(shared.ballots, cats, shared.ties)) {
     const card = document.createElement('section');
     card.className = 'awards-result';
     const title = document.createElement('h3');
@@ -2392,9 +2417,9 @@ function drawResults() {
       continue;
     }
     const list = document.createElement('ol');
-    r.ranked.forEach(([name, n], i) => {
+    r.ranked.forEach(([name, n]) => {
       const li = document.createElement('li');
-      if (i === 0) li.className = 'winner';
+      if (winnersOf(r).includes(name)) li.className = 'winner';
       const b = document.createElement('span');
       b.textContent = name;
       const c = document.createElement('small');
@@ -2677,7 +2702,7 @@ personSelect.onchange = () => {
 copyButton.onclick = async () => {
   // after "Auflösen": the result as a picture; if the browser can't copy images, the text as before
   if (revealed()) {
-    const rows = awardsResults(shared?.ballots, allCategories())
+    const rows = awardsResults(shared?.ballots, allCategories(), shared?.ties)
       .filter(r => r.ranked.length)
       .map(r => {
         const winner = winnersOf(r).join(' / ');
@@ -2736,7 +2761,9 @@ async function drawHall() {
           const season = tabSeason(tab);
           try {
             const s = await awardsCall('/awards?season=' + encodeURIComponent(season));
-            return s.revealed ? [{ season, ballots: s.ballots || [], custom: s.customCategories || [] }] : [];
+            return s.revealed
+              ? [{ season, ballots: s.ballots || [], ties: s.ties, custom: s.customCategories || [] }]
+              : [];
           } catch {
             failed++;
             return [];
@@ -2757,14 +2784,14 @@ async function drawHall() {
     return;
   }
   const hits = new Map();
-  for (const { season, ballots, custom } of seasons) {
+  for (const { season, ballots, ties, custom } of seasons) {
     const section = document.createElement('section');
     section.className = 'awards-hall-season';
     const h = document.createElement('h3');
     h.textContent = season;
     section.append(h);
     const list = document.createElement('ul');
-    for (const r of awardsResults(ballots, allCategories(custom, season)).filter(r => r.ranked.length)) {
+    for (const r of awardsResults(ballots, allCategories(custom, season), ties).filter(r => r.ranked.length)) {
       const winners = winnersOf(r);
       const li = document.createElement('li');
       const label = document.createElement('span');

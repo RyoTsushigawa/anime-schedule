@@ -576,7 +576,7 @@ async function renderView(want, { push = false } = {}) {
     const r = s?.ranking?.[at];
     if (s?.over && r && (r.profit ?? r.value - 1000) > (bestBoerse?.profit ?? 0))
       bestBoerse = { profit: r.profit ?? r.value - 1000, season: name };
-    const hits = a?.revealed ? awardHits(a.ballots, person) : null;
+    const hits = a?.revealed ? awardHits(a.ballots, person, a.ties) : null;
     if (hits) {
       stamps.push(['AWARDS', hits + '×12', short(name)]);
       hitsAll += hits;

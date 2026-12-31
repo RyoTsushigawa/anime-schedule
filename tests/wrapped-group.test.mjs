@@ -18,8 +18,17 @@ const stocks={over:false,ranking:[{person:'Rei',value:1180},{person:'Marvin',val
 const ballots=[{person:'Marvin',picks:{best:['Frieren','Dandadan'],villain:['Zeta']}},{person:'Ryo',picks:{best:['Dandadan','Frieren']}},{person:'Rei',picks:{best:['Frieren'],villain:['Omega']}}];
 test('Awards winners: points 12/10/8, ties by more 12s',()=>{
  const won=load(stocks,{}).winners(ballots);
- assert.deepEqual(won.get('best'),{title:'Frieren',points:34});
+ assert.deepEqual(won.get('best'),{title:'Frieren',titles:['Frieren'],points:34});
  assert.equal(won.get('villain').title,'Omega');
+ // decided at Auflösen: a shared win counts for both
+ assert.equal(load(stocks,{}).winners(ballots,{villain:{winners:['Omega','Zeta']}}).get('villain').title,'Omega / Zeta');
+});
+test('a shared win counts for everyone whose 12 points it got, in a year too',async()=>{
+ const awards={revealed:true,ballots,ties:{villain:{winners:['Omega','Zeta']}}};
+ for(const seasons of [['Herbst 2026'],['Sommer 2026','Herbst 2026']]){
+  const cards=await load(stocks,awards).cards('x','MaRyo',true,seasons);
+  assert.equal(cards.at(-1).title,2*seasons.length+' Mal lag die 12 richtig.');
+ }
 });
 test('group: the Börse ranking and the Anime der Season',async()=>{
  const cards=await load(stocks,{revealed:true,ballots}).cards('Herbst 2026','',false);

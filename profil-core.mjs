@@ -64,9 +64,10 @@ export const moodOf = behind =>
         ? 'Ein kleiner Stapel'
         : 'Der Stapel wächst';
 
-// Awards: the winner per category (12/10/8 points, ties by more 12s, then 10s) and how often a person's 12 won
+// Awards: the winner per category (12/10/8 points, ties by more 12s, then 10s, then as
+// decided at Auflösen: ties, which can name several) and how often a person's 12 won
 const POINTS = [12, 10, 8];
-export function awardWinners(ballots = []) {
+export function awardWinners(ballots = [], ties) {
   const won = new Map(),
     cats = new Set(ballots.flatMap(b => Object.keys(b.picks || {})));
   for (const id of cats) {
@@ -82,17 +83,17 @@ export function awardWinners(ballots = []) {
     const best = [...score].sort(
       (a, b) => b[1].p - a[1].p || b[1].c[0] - a[1].c[0] || b[1].c[1] - a[1].c[1] || a[0].localeCompare(b[0], 'de')
     )[0];
-    if (best) won.set(id, best[0]);
+    if (best) won.set(id, ties?.[id]?.winners || [best[0]]);
   }
   return won;
 }
-export function awardHits(ballots, person) {
+export function awardHits(ballots, person, ties) {
   const mine = ballots?.find(b => b.person === person);
   if (!mine) return null;
-  const won = awardWinners(ballots);
+  const won = awardWinners(ballots, ties);
   return Object.entries(mine.picks || {}).filter(([id, v]) => {
     const top = Array.isArray(v) ? v[0] : v;
-    return top && won.get(id) === top;
+    return top && won.get(id).includes(top);
   }).length;
 }
 

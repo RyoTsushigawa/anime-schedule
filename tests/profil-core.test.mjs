@@ -32,6 +32,7 @@ test('Awards: how often a person\'s 12 points picked the winner', () => {
   assert.equal(awardHits(ballots, 'Ryo'), 1);
   assert.equal(awardHits(ballots, 'Rei'), 2);
   assert.equal(awardHits(ballots, 'Marvin'), null, 'no ballot: no stamp');
+  assert.equal(awardHits(ballots, 'Terra', { best: { winners: ['A', 'B'] } }), 2, 'a shared win counts for both');
 });
 test('fun facts and watch types come from real data only', () => {
   const day = favouriteDay([{ tag: 'Mi.' }, { tag: 'Mi.' }, { tag: 'So.' }]);
