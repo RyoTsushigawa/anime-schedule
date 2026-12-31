@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ratedByGroup } from '../tools/quiz-scores.mjs';
+import { groupRatings, ratedByGroup } from '../tools/quiz-scores.mjs';
 import { questionsFor, scoreOf, isRight, norm } from '../trivia-core.mjs';
 // The daily Anime-Quiz: the same five questions for everyone on a day, never a wrong answer that is right.
 const media = [
@@ -67,4 +67,15 @@ test('quiz scores: anime four people scored, unscored and adult ones left out', 
   const entry = (id, score, extra) => ({ score, media: { id, title: { english: 'T' + id }, coverImage: { large: 'c' }, ...extra } });
   const lists = ['A', 'B', 'C', 'D'].map((person, i) => ({ person, entries: [entry(1, 50 + i), entry(2, i ? 70 : 0), entry(3, 70, { isAdult: true })] }));
   assert.deepEqual(ratedByGroup(lists), [{ id: 1, title: 'T1', cover: 'c', scores: { A: 50, B: 51, C: 52, D: 53 } }]);
+});
+test('group ratings for a tie in the Awards: this and the last years, a drop counts low, by the plan title too', () => {
+  const entry = (id, year, score, status = 'COMPLETED') => ({ status, progress: 2, score, media: { id, episodes: 12, startDate: { year }, title: { english: 'T' + id, romaji: 'R' + id } } });
+  const lists = [
+    { person: 'A', entries: [entry(1, 2026, 80), entry(1, 2026, 80), entry(2, 2020, 90), entry(3, 2026, 0, 'PLANNING')] },
+    { person: 'B', entries: [entry(1, 2026, 71), entry(4, 2025, 90), entry(5, 2026, 0, 'DROPPED')] }
+  ];
+  const match = (names, all) => all.find(m => m.names.includes(names[0]));
+  const got = groupRatings(lists, [['R1', 'Plan name'], ['R3', 'Unrated'], ['R9', '']], 2025, match);
+  assert.deepEqual({ ...got, T5: undefined }, { T1: 76, T4: 90, 'Plan name': 76, T5: undefined });
+  assert.ok(got.T5 < 41);
 });

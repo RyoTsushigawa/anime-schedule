@@ -481,9 +481,10 @@ async function drawHistory(tab,container,before){
  container.insertBefore(section,before);
 }
 // The season's main Awards (awards.html), once revealed: one request to the votes helper when a season is opened.
-// Winner as on the Awards page: most points (12/10/8), ties by more 12s, then 10s.
+// Winner as on the Awards page: most points (12/10/8), ties by more 12s, then 10s, then as decided at Auflösen (ties).
 const MUSEUM_AWARDS=[['best','Anime der Season'],['new','Beste neue Serie'],['ceddl','Ceddl of the Year']];
-function awardWinner(ballots,id){
+function awardWinner(ballots,id,ties){
+ if(ties?.[id])return ties[id].winners.join(' / ');
  const score=new Map();
  for(const b of ballots)(Array.isArray(b.picks?.[id])?b.picks[id]:b.picks?.[id]?[b.picks[id]]:[]).forEach((t,i)=>{if(!t||i>2)return;const x=score.get(t)||{p:0,c:[0,0,0]};x.p+=[12,10,8][i];x.c[i]++;score.set(t,x);});
  return [...score].sort((a,b)=>b[1].p-a[1].p||b[1].c[0]-a[1].c[0]||b[1].c[1]-a[1].c[1]||a[0].localeCompare(b[0],'de'))[0]?.[0]||'';
@@ -497,7 +498,7 @@ async function drawAwards(tab,box){
   return res.ok?res.json():null;
  })().catch(()=>null));
  const data=await awardsCache.get(season);
- const rows=data?.revealed?MUSEUM_AWARDS.map(([id,name])=>[name,awardWinner(data.ballots||[],id)]).filter(([,w])=>w):[];
+ const rows=data?.revealed?MUSEUM_AWARDS.map(([id,name])=>[name,awardWinner(data.ballots||[],id,data.ties)]).filter(([,w])=>w):[];
  if(!rows.length||selected!==tab.gid)return;
  const h=document.createElement('h4');h.textContent='Awards dieser Season';
  const list=document.createElement('ol');

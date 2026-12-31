@@ -53,6 +53,12 @@ A vote for a show's title in Bestes Opening / Ending counts for its song when th
 songs with `/awards/reveal` (`songs: { opening: { title: 'OP1 „Song“' } }`), the needed ones stay in `meta:<season>` and
 are filled in when the ballots are read. The stored ballots stay as they were cast.
 
+A tie (points, 12s and 10s all equal) goes to the higher group rating of the anime behind the pick (the lower one for
+`worst` and `disappointment`), from `boerse-prices.json` and the `ratings` in `quiz-scores.json`. The same rating, or one
+without a rating, shares the win: bonus, Award-Dividende and Prediction Jar count for each winner. Decided once at
+Auflösen and kept in `meta:<season>` as `ties: { category: { winners, ratings } }`, which `GET /awards` hands to every
+page; seasons revealed before have none and keep their winner (alphabet).
+
 **Ceddl of the Year** candidates are collected over the season: `GET /awards/ceddl?season=…`,
 `POST /awards/ceddl` `{ season, name, anime, by? }`, `POST /awards/ceddl/remove` `{ season, id }` (closed after
 Auflösen, at most 60). The optional group code applies here too. Tests:

@@ -56,8 +56,8 @@ function drawJar(){
    for(const [id,title] of questions){
     const line=document.createElement('p');
     line.textContent=title+' — '+label(entries.find(e=>e.id===picks[id]));
-    if(result?.[id]){const mark=document.createElement('b');const hit=picks[id]===result[id];mark.className=hit?'club-hit':'club-miss';
-     mark.textContent=hit?' ✓':' ✕ richtig: '+label(entries.find(e=>e.id===result[id]));line.append(mark);}
+    if(result?.[id]){const mark=document.createElement('b');const right=[result[id]].flat(),hit=right.includes(picks[id]);mark.className=hit?'club-hit':'club-miss';
+     mark.textContent=hit?' ✓':' ✕ richtig: '+right.map(r=>label(entries.find(e=>e.id===r))).join(' / ');line.append(mark);}
     card.append(line);
    }
    if(result?.hits&&p in result.hits){const sum=document.createElement('small');sum.textContent=result.hits[p]+' von 4 richtig'+(result.hits[p]?' · +'+result.hits[p]*result.paid+' Taler':'');card.append(sum);}

@@ -93,8 +93,11 @@ function revealOrderOf(cats) {
   return [...cats.filter(([id]) => !LAST.includes(id)), ...LAST.flatMap(last => cats.filter(([id]) => id === last))];
 }
 
-// Points per category: 12 / 10 / 8 by place; ties go to more 12s, then more 10s (as at the Eurovision)
-function awardsResults(ballots, cats) {
+// Points per category: 12 / 10 / 8 by place; ties go to more 12s, then more 10s (as at the Eurovision). Still level:
+// the group's rating decided at Auflösen (ties, from the helper: { category: { winners, ratings } }), a win can be
+// shared; seasons revealed before that rule have no ties, there the alphabet decides.
+function awardsResults(ballots, cats, ties) {
+  const won = (id, title) => !!ties?.[id]?.winners.includes(title);
   return cats.map(([id, label]) => {
     const score = new Map();
     for (const b of ballots || [])
@@ -111,17 +114,18 @@ function awardsResults(ballots, cats) {
           b[1].points - a[1].points ||
           b[1].places[0] - a[1].places[0] ||
           b[1].places[1] - a[1].places[1] ||
+          won(id, b[0]) - won(id, a[0]) ||
           a[0].localeCompare(b[0], 'de')
       )
       .map(([title, s]) => [title, s.points]);
-    return { id, label, ranked, top: ranked[0]?.[1] || 0 };
+    return { id, label, ranked, top: ranked[0]?.[1] || 0, winners: ties?.[id]?.winners };
   });
 }
 // The order the ballots are read out in: of 40 seeded ones (the same on every device) the one that keeps another title
 // ahead for longest, so the winner stands as late as the votes allow. Ballots without a pick here are left out.
-function suspenseOrder(ballots, id, seed) {
+function suspenseOrder(ballots, id, seed, ties) {
   const mine = (ballots || []).filter(b => picksOf(b.picks?.[id]).some(Boolean)),
-    leader = list => awardsResults(list, [[id]])[0].ranked[0][0];
+    leader = list => awardsResults(list, [[id]], ties)[0].ranked[0][0];
   let best = [],
     latest = -1;
   for (let n = 0; n < 40 && latest < mine.length - 1; n++) {
@@ -139,7 +143,7 @@ function suspenseOrder(ballots, id, seed) {
   }
   return best;
 }
-const winnersOf = r => (r.ranked.length ? [r.ranked[0][0]] : []);
+const winnersOf = r => (r.ranked.length ? r.winners || [r.ranked[0][0]] : []);
 
 function deadlineText(state) {
   const at = Date.parse(state?.closesAt || '');
