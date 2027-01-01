@@ -700,7 +700,7 @@ $('busyReload').onclick = async () => {
 setButtonBusy(['busyReload'], true);
 setPlanActivity(true, 'Lade Termine aus „Seasonpläne“ …');
 try { planBusy = await seasonplanBusy(data); }
-catch { notice('Seasonpläne konnte nicht gelesen werden'); return; }
+catch { notice('Die Seasonpläne ließen sich nicht lesen.'); return; }
 finally { setButtonBusy(['busyReload'], false); setPlanActivity(false); }
 changed();
 redrawBusy();

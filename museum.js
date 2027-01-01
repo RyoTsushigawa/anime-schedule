@@ -538,7 +538,7 @@ function renderDetails(tab){
 async function loadArchive(){
  showLoading($('museumStatus'),'tiles','Lade das Archiv …');
  const res=await fetch('chronicle-lite.json',{cache:'no-cache'});
- if(!res.ok)throw Error('Season-Chronik nicht erreichbar (HTTP '+res.status+').');
+ if(!res.ok)throw Error('Die Daten vom Museum laden gerade nicht.');
  const now=new Date(),currentSeason=Date.UTC(now.getFullYear(),Math.floor(now.getMonth()/3)*3,1);
  const chronicle=await res.json();
  archive=fromChronicle(chronicle,currentSeason);regulars=currentPeople(chronicle);allLoaded=true;

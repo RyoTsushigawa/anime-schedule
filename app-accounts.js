@@ -231,8 +231,7 @@ async function checkListConnection() {
       }
       if (current()) list.textContent = 'Listenzugriff: Lesen funktioniert.';
     } catch {
-      if (current())
-        list.textContent = 'Listenzugriff: Die aktuelle Liste konnte nicht gelesen werden. Versuche es erneut.';
+      if (current()) list.textContent = 'Deine Liste ließ sich gerade nicht lesen. Versuch es gleich nochmal.';
     }
   } catch (error) {
     if (current())
@@ -241,7 +240,7 @@ async function checkListConnection() {
           ? service + ': Anmeldung ungültig. Bitte neu verbinden.'
           : error.status === 403
             ? service +
-              ': Zugriff verweigert. Das Konto muss nicht abgelaufen sein (Privatsphäre, Sperre oder API-Einschränkung).'
+              ': Zugriff verweigert. Vielleicht ist die Liste privat oder gerade gesperrt; neu anmelden hilft dann nicht.'
             : service + ': Anmeldung konnte gerade nicht geprüft werden. Versuche es erneut.';
   } finally {
     if (run === accountCheckRun) retry.disabled = false;

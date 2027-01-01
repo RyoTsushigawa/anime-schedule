@@ -12,13 +12,28 @@ function previewCall(now = new Date()) {
   if (days < 1 || days > 14 || stash.get('previewDone') === seasonQuarter(now)) return '';
   return `<a class="pill preview-call" href="season-preview.html" title="Trailer ansehen und abstimmen, welche Serien wir schauen">Season Preview ${esc(nextSeasonName(now))} · ${days === 1 ? 'morgen' : `noch ${days} Tage`}</a>`;
 }
+// S7: from the season's last 3 days, what this browser has not done yet: the Jar closes with the season, its Awards
+// a week later. The banner above the week shows them and links to the first.
+function openDeadlines(now = new Date()) {
+  const day = 86400000,
+    closing = closingQuarter(now),
+    [y, q] = closing.split('-').map(Number),
+    end = Date.UTC(y, q * 3, 1),
+    soon = seasonQuarter(new Date(now.getTime() + 3 * day)) !== closing;
+  return [
+    ['jar', 'Jar versiegeln', 'season-club.html', end - day, soon && seasonQuarter(now) === closing],
+    ['awards', 'Awards abstimmen', 'awards.html', end + AFTER_SEASON_MS - day, soon]
+  ].filter(([what, , , , due]) => due && stash.get(what + 'Done') !== closing);
+}
 // the last two weeks of a season and the week its Awards stay open: what belongs to its end, in one quiet line (no countdown)
 function seasonEndLine(now = new Date()) {
   const of = new Date(now - AFTER_SEASON_MS);
   const end = new Date(of.getFullYear(), (Math.floor(of.getMonth() / 3) + 1) * 3, 1);
   if ((end - now) / 864e5 > 14) return '';
   const name = `${SOON_SEASONS[Math.floor(of.getMonth() / 3)]} ${of.getFullYear()}`;
-  return `<p class="season-end">Season-Ende ${esc(name)} · <a href="awards.html">Awards abstimmen</a> · <a href="wrapped.html">Wrapped</a> · <a href="troddl.html">Troddl-Reviews</a></p>`;
+  // the banner right above already leads to the Awards
+  const awards = openDeadlines(now)[0]?.[0] === 'awards' ? '' : '<a href="awards.html">Awards abstimmen</a> · ';
+  return `<p class="season-end">Season-Ende ${esc(name)} · ${awards}<a href="wrapped.html">Wrapped</a> · <a href="troddl.html">Troddl-Reviews</a></p>`;
 }
 async function loadStartingSoon() {
   const name = nextSeasonName();
