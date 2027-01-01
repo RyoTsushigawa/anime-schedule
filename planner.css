@@ -55,6 +55,7 @@ main.planner { max-width: 1180px; display: grid; grid-template-columns: 328px mi
 
 /* result */
 .plan-out { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); align-content: start; }
+.plan-setup:empty + .plan-out:has(> .status-box) { grid-column: 1 / -1; }
 .plan-out > * { margin: 0; }
 .plan-busy { display: grid; justify-items: center; gap: var(--sp-3); }
 .plan-busy progress { width: min(220px, 100%); height: 8px; accent-color: var(--accent); }

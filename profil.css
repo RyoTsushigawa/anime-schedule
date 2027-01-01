@@ -114,10 +114,11 @@
 .pfe-close{width:30px;height:30px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;display:grid;place-items:center}
 .pfe fieldset{border:0;margin:0;padding:0;display:grid;gap:6px;min-width:0}
 .pfe legend,.pfe label{font-size:var(--fs-sm);font-weight:700;color:var(--muted);padding:0}
+.pfe legend{margin-bottom:6px}
 .pfe label{display:grid;gap:6px}
 .pfe legend small,.pfe-count{font-weight:500;font-size:var(--fs-xs)}
 .pfe-lab{display:flex;justify-content:space-between;gap:var(--sp-2)}
-.pfe input{font:inherit;font-size:var(--fs-md);color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 10px}
+.pfe input{font:inherit;font-weight:400;font-size:var(--fs-md);color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 10px}
 .pfe-chips,.pfe-favs,.pfe-colours{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .pfe-chip{display:inline-flex;align-items:center;justify-content:center;gap:4px;font:inherit;font-size:var(--fs-sm);font-weight:600;padding:4px 10px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
 .pfe-chip:disabled{opacity:.45;border-style:dashed;cursor:help}

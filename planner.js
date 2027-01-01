@@ -477,8 +477,10 @@ data = await plannerData(tab, true);
 } catch (e) {
 if(active()){
  setPlanActivity(false);
- $('planOut').innerHTML = `<div class="status">Die Plandaten konnten nicht geladen werden (${esc(e.message)}). <button type="button" id="planRetry" class="pill">Nochmal versuchen</button></div>`;
- $('planRetry').onclick=loadPlanner;
+ $('planOut').innerHTML = '<div class="status-box"></div>';
+ const box=$('planOut').firstElementChild;
+ box.textContent=failText(e,'Die Plandaten konnten nicht geladen werden');
+ retrySoon(box,()=>{if(active()&&box.isConnected)loadPlanner();});
 }
 return;
 }

@@ -6,6 +6,7 @@ main.tier-page { max-width: 1180px; display: grid; gap: var(--sp-3); }
 .tier-own { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-md); color: var(--muted); cursor: pointer; }
 .tier-own input { accent-color: var(--accent); margin: 0; }
 .tier-spacer { flex: 1; }
+@media (min-width: 561px) and (max-width: 899px) { .tier-spacer { flex-basis: 100%; } }
 .tier-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 650; }
 .tier-editor { position: relative; margin: 0; }
 .tier-editor > summary { list-style: none; display: inline-flex; align-items: center; cursor: pointer; }

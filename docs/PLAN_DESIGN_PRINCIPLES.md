@@ -61,6 +61,7 @@ One language on the Plan and every tool page. Keep to it when adding or changing
 **Dialogs**
 - Footer: the main action first, then "Abbrechen" (or "Zurück"), both at the right (`.dlg-foot`, style.css).
 - A dialog that only informs closes with "OK". "Schließen" only as the second button next to a main action (Discord: Kopieren, Schließen).
+- A dialog taller than the screen keeps its footer in view: `.dlg-foot` sticks to the lower edge (as in Hilfe, the Börse course and "Mein Stimmzettel"), and it opens at the top.
 - A ✕ at the top right only on large dialogs with several areas (Abwesenheiten, Wochenübersicht, Lokale Liste exportieren).
 - Touch targets on phones stay at least 40 px high; make text buttons narrower (padding, 12 px or 11.5 px text) rather than lower so a heading's actions share one line.
 

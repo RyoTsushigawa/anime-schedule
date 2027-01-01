@@ -44,6 +44,8 @@ background: conic-gradient(#8e7cc3, #b6d7a8, #ee6fa7, #0000ff, #9900ff, #a4c2f4,
 .login-ending > span { flex: 1; min-width: 0; }
 .login-ending > button { flex: none; min-height: 30px; padding: 3px 12px; }
 .sync-row { display: flex; gap: var(--sp-2); align-items: center; padding: 4px 10px 10px; }
+.sync-row > label[for="transferAniUser"] { flex-basis: 100%; }
+.sync-row:has(> #transferAniUser) { flex-wrap: wrap; padding-inline: 0; }
 .sync-row select { flex: 1; min-width: 0; border-radius: var(--r-sm); font-size: var(--fs-sm); padding: 6px 8px; }
 #accountMenu {
 width: min(256px, calc(100vw - 24px));
@@ -317,7 +319,7 @@ background: linear-gradient(var(--line), var(--line)) 8px 8px / 50px 70px no-rep
 .cr { min-height: 36px; }
 .watch-space { width: 36px; }}
 .fallback-prime { margin-top: 6px; }
-.season-wrapped { display: flex; align-items: center; justify-content: center; gap: var(--sp-4); max-width: 1000px; margin: 14px auto 0; padding: 14px 20px; border: 1px solid var(--accent); border-radius: var(--ui-dialog-radius); background: var(--today); color: var(--text); text-decoration: none; }.season-wrapped[hidden] { display: none; }.season-wrapped span:first-child { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .12em; color: var(--accent-ink); }@media (max-width: 560px) {.season-wrapped { margin: 12px 16px 0; gap: 10px; font-size: var(--fs-md); }.season-wrapped span:first-child { display: none; }}
+.season-wrapped { display: flex; align-items: center; justify-content: center; gap: var(--sp-4); margin: 14px max(16px, (100% - 1000px) / 2) 0; padding: 14px 20px; border: 1px solid var(--accent); border-radius: var(--ui-dialog-radius); background: var(--today); color: var(--text); text-decoration: none; }.season-wrapped[hidden] { display: none; }.season-wrapped span:first-child { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .12em; color: var(--accent-ink); }@media (max-width: 560px) {.season-wrapped { margin: 12px 16px 0; gap: 10px; font-size: var(--fs-md); }.season-wrapped span:first-child { display: none; }}
 .misc-tools { position: relative; }.misc-trigger[aria-expanded="true"] { border-color: var(--accent); color: var(--accent-ink); background: var(--today); }
 .misc-menu.site-tools { position: absolute; top: calc(100% + 9px); right: -74px; left: auto; max-width: calc(100vw - 32px); max-height: calc(100dvh - 100px); overflow: auto; overscroll-behavior: contain; display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: flex-start; margin: 0; border: 1px solid var(--line); background: var(--card); color: var(--text); box-shadow: var(--shadow-dialog); z-index: var(--z-overlay); }
 .misc-menu.site-tools > * { flex-shrink: 0; }
@@ -1399,7 +1401,7 @@ header .header-primary .round.misc-trigger { flex: 0 0 34px; }
    before it can push the day actions out of place; those keep their size.
    The full names remain available via the button tooltip and calendar dialog. */
 @media (min-width: 561px) {
-  .day h2 > :is(.pill, .day-more) { flex-shrink: 0; }
+  .day h2 > :is(.pill, .day-more, span:first-child) { flex-shrink: 0; }
   .day h2 .away-note {
     flex: 0 1 auto;
     max-width: none;

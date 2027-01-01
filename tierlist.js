@@ -235,7 +235,7 @@ async function loadSeason() {
     if (results.every(r => r.status === 'rejected')) throw results[0].reason;
     results.forEach((r, i) => { parts[i].plan = r.value; });
     plan = tab.yearTabs ? yearPlan(parts.filter(p => p.plan).map(p => p.plan)) : parts[0].plan;
-  } catch (e) { $('tiers').innerHTML = `<div class="status">Der Guckplan konnte nicht gelesen werden (${esc(e.message)}).</div>`; return; }
+  } catch (e) { return loadFailed(e, 'Der Guckplan konnte nicht gelesen werden'); }
   sheet = plan;
   if (!tab.yearTabs) rememberColors([sheet]);
   const status = [], unread = parts.filter(p => !p.plan).map(p => tabSeason(p.tab));
@@ -521,4 +521,10 @@ $('tierReset').onclick = () => {
   draw();
   notice('Zurückgesetzt.');
 };
-start().catch(e => { $('tiers').innerHTML = `<div class="status">Die Tier-Liste konnte nicht geladen werden (${esc(e.message)}).</div>`; });
+function loadFailed(e, what) {
+  $('tiers').innerHTML = '<div class="status-box"></div>';
+  const box = $('tiers').firstElementChild;
+  box.textContent = failText(e, what);
+  retrySoon(box, () => location.reload());
+}
+start().catch(e => loadFailed(e, 'Die Tier-Liste konnte nicht geladen werden'));

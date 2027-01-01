@@ -580,5 +580,9 @@ $('museumPerson').onchange=$('museumWith').onchange=()=>{
 Promise.all([loadArchive(),loadCovers(),loadCups()]).then(()=>{
  loadEpitaphs().catch(()=>{}); // without them the graves keep the lines from the list
  if(location.hash==='#friedhof')$('museumStory').querySelector('#friedhof')?.scrollIntoView();
-}).catch(e=>museumStatus('Museum nicht vollständig verfügbar: '+e.message));
+}).catch(e=>{
+ $('museumStatus').className='status-box';
+ museumStatus(failText(e,'Das Museum konnte nicht geladen werden'));
+ retrySoon($('museumStatus'),()=>location.reload());
+});
 }

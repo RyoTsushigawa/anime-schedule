@@ -152,7 +152,7 @@ async function hardEntries(round) {
     }catch(e){error=e;}
   }
   throw new Error('Keine öffentliche Gruppen-AniList mit passenden englischen Titeln erreichbar.'+
-    (error?' ('+error.message+')':''));
+    (error&&!passing(error)?' ('+error.message+')':''));
 }
 // Main Character Wordle: the daily puzzle of every first of the month, in the same slots, rewards and stats
 let characterData=null;
@@ -303,7 +303,7 @@ async function start() {
       'Dieses Rätsel kommt deshalb aus dem Guckplan und ist nicht dasselbe wie bei den anderen.');
     if(state.done) finish(false);
   }catch(e){
-    if(turn===generation){$('gameHint').textContent='Nicht verfügbar';message('Rätsel konnte nicht geladen werden: '+e.message);$('gameRetry').hidden=false;}
+    if(turn===generation){$('gameHint').textContent='Nicht verfügbar';message(failText(e,'Das Rätsel konnte nicht geladen werden').replace(' Versuchs in einer Minute nochmal.',''));$('gameRetry').hidden=false;}
   }
 }
 // Optional Hard-only hints: first identify whose AniList supplied the title;

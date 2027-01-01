@@ -7,7 +7,7 @@
 .tally-toolbar select { width: 100%; }
 /* after the list and held at the bottom edge: a message never moves the rows under the finger */
 #tallyStatus { position: sticky; bottom: var(--sp-3); margin: var(--sp-3) 0 0; }
-#tallyStatus:not(:has(> .sk)) { background: var(--card); box-shadow: var(--shadow-menu); }
+#tallyStatus:not(:has(> .sk, > .retry-soon)) { background: var(--card); box-shadow: var(--shadow-menu); }
 #tallyStatus:empty { display: none; }
 #tallyStatus .pill { margin-left: var(--sp-2); }
 .tally-list { display: grid; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
