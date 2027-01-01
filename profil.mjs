@@ -832,7 +832,7 @@ function editDialog({ person, choice, metrics, shows, covers, colour, auto, send
     <h2>Dein Profil <button type="button" class="icon pfe-close" aria-label="Schließen">✕</button></h2>
     <fieldset><legend>Titel <small>(weitere schaltest du mit Seasons, Anime, Börse und Awards frei)</small></legend><div class="pfe-chips" data-k="title">
       ${chip('', 'Automatisch' + (auto ? ': ' + esc(auto.name) : ''), !pick.title)}
-      ${titles.map(t => chip(t.id, (t.open ? '' : '🔒 ') + esc(t.name), pick.title === t.id, t.open ? (t.hint ? ` title="Freigeschaltet: ${esc(t.hint)}"` : '') : ` disabled title="${esc(t.hint)}"`)).join('')}</div></fieldset>
+      ${titles.map(t => chip(t.id, (t.open ? '' : '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><use href="icons.svg#lock"/></svg>') + esc(t.name), pick.title === t.id, t.open ? (t.hint ? ` title="Freigeschaltet: ${esc(t.hint)}"` : '') : ` disabled title="${esc(t.hint)}"`)).join('')}</div></fieldset>
     <label><span class="pfe-lab">Ein Satz über dich <span class="pfe-count">${[...pick.line].length}/120</span></span><input name="line" maxlength="120" value="${esc(pick.line)}" placeholder="z. B. Schaut alles mit Magie. Ausnahmslos." autocomplete="off"></label>
     <fieldset><legend>Wie du guckst <small>(bis zu ${TYPES_MAX})</small></legend><div class="pfe-chips pfe-types">
       ${WATCH_TYPES.map(([id, name]) => `<button type="button" class="pfe-chip${pick.types.includes(id) ? ' on' : ''}" data-type="${id}" aria-pressed="${pick.types.includes(id)}">${esc(name)}</button>`).join('')}</div></fieldset>

@@ -119,7 +119,7 @@
 .pfe-lab{display:flex;justify-content:space-between;gap:var(--sp-2)}
 .pfe input{font:inherit;font-size:var(--fs-md);color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 10px}
 .pfe-chips,.pfe-favs,.pfe-colours{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.pfe-chip{display:inline-flex;align-items:center;justify-content:center;font:inherit;font-size:var(--fs-sm);font-weight:600;padding:4px 10px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
+.pfe-chip{display:inline-flex;align-items:center;justify-content:center;gap:4px;font:inherit;font-size:var(--fs-sm);font-weight:600;padding:4px 10px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
 .pfe-chip:disabled{opacity:.45;border-style:dashed;cursor:help}
 .pfe-chip.on{border-color:var(--pc,var(--accent));background:color-mix(in srgb,var(--pc,var(--accent)) 18%,var(--card))}
 .pfe-fav{padding:0;border:2px solid transparent;border-radius:var(--r-sm);background:none;cursor:pointer;width:46px;display:grid;place-items:center}

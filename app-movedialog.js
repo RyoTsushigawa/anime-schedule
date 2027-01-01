@@ -1413,7 +1413,7 @@ function openRelease({ m, it, when, links }) {
   const services = SERVICES.map(s => s.label);
   $('releaseService').replaceChildren(...services.map(s => new Option(s)), new Option('Anderer Dienst', ''));
   $('releaseService').value =
-    own?.service ?? services.find(s => (links || []).some(l => l.label.split(' ')[0] === s)) ?? '';
+    own?.service ?? services.find(s => (links || []).some(l => l.label.replace('-Suche', '') === s)) ?? '';
   $('releaseRemove').hidden = !own;
   $('releaseMsg').textContent = '';
   $('releaseDlg').showModal();

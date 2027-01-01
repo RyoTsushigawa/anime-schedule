@@ -543,7 +543,7 @@ async function loadArchive(){
  const chronicle=await res.json();
  archive=fromChronicle(chronicle,currentSeason);regulars=currentPeople(chronicle);allLoaded=true;
  if(!archive.length)throw Error('Keine abgeschlossenen Guckplan-Seasons in der Chronik.');
- museumStatus(archive.length+' Guckplan-Seasons · '+archive.reduce((n,t)=>n+getShows(t).length,0)+' archivierte Anime-Einträge · aus der Season-Chronik.');
+ museumStatus(archive.length+' Guckplan-Seasons · '+archive.reduce((n,t)=>n+getShows(t).length,0).toLocaleString('de-DE')+' archivierte Anime-Einträge · aus der Season-Chronik.');
  setupPerspective();renderTimeMachine();museumStats();renderStory();renderSeasons();
 }
 async function loadCovers(){
