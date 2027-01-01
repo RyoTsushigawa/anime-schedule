@@ -2394,6 +2394,58 @@ function nextCategory(from) {
   for (let i = from + 1; i < order.length; i++) if (hasVotes(order[i][0])) return i;
   return null;
 }
+// "Wer hat was gewählt?": per category every title with who gave it how much, or one person's whole ballot
+let ballotsOf = ''; // the person shown, '' = everyone
+function drawBallots() {
+  const ballots = shared.ballots || [],
+    mine = ballots.find(b => b.person === ballotsOf),
+    results = new Map(awardsResults(ballots, allCategories(), shared.ties).map(r => [r.id, r])),
+    box = $('awardsBallotsList');
+  $('awardsBallotsWho').replaceChildren(
+    ...['', ...ballots.map(b => b.person)].map(person => {
+      const button = showEl('button', 'pill', person || 'Alle');
+      button.type = 'button';
+      button.ariaPressed = String(person === (mine?.person || ''));
+      button.onclick = () => {
+        ballotsOf = person;
+        drawBallots();
+        $('awardsBallotsWho').querySelector('[aria-pressed="true"]').focus();
+      };
+      return button;
+    })
+  );
+  box.replaceChildren();
+  for (const [group, list] of allGroups()) {
+    const cards = showEl('div', 'awards-preview-cards');
+    for (const [id, name] of list) {
+      const r = results.get(id),
+        rows = mine
+          ? picksOf(mine.picks?.[id]).flatMap((title, i) => (title && i < POINTS.length ? [[title, POINTS[i]]] : []))
+          : r.ranked;
+      if (!rows.length) continue;
+      const places = document.createElement('ol');
+      for (const [title, points] of rows) {
+        const li = document.createElement('li'),
+          what = showEl('span', '', title);
+        if (winnersOf(r).includes(title)) li.className = 'winner';
+        if (!mine) {
+          const from = POINTS.flatMap((p, i) =>
+            ballots.filter(b => picksOf(b.picks?.[id])[i] === title).map(b => `${b.person}\u00a0${p}`)
+          );
+          what.append(showEl('small', '', from.join(' · ')));
+        }
+        li.append(showEl('i', '', points), what);
+        places.append(li);
+      }
+      const card = showEl('section', 'awards-preview-card');
+      card.append(showEl('h4', '', name), places);
+      cards.append(card);
+    }
+    if (cards.children.length) box.append(showEl('h3', '', group), cards);
+  }
+  const left = allCategories().filter(([id]) => mine?.skipped?.includes(id));
+  if (left.length) box.append(showEl('p', '', 'Ausgelassen: ' + left.map(([, label]) => label).join(', ')));
+}
 function drawResults() {
   const box = $('awardsResults'),
     cats = allCategories();
@@ -2430,36 +2482,7 @@ function drawResults() {
     card.append(list);
     grid.append(card);
   }
-  const ballots = $('awardsBallotsList');
-  ballots.replaceChildren();
-  for (const b of shared.ballots || []) {
-    const p = document.createElement('p');
-    const who = document.createElement('b');
-    who.textContent = b.person + ': ';
-    p.append(
-      who,
-      cats
-        .filter(([id]) => picksOf(b.picks?.[id]).some(Boolean))
-        .map(
-          ([id, label]) =>
-            label +
-            ' ' +
-            picksOf(b.picks[id])
-              .map((v, i) => v && `${POINTS[i]} ${v}`)
-              .filter(Boolean)
-              .join(', ')
-        )
-        .join(' · ') +
-        (b.skipped?.length
-          ? ' · ausgelassen: ' +
-            cats
-              .filter(([id]) => b.skipped.includes(id))
-              .map(([, label]) => label)
-              .join(', ')
-          : '')
-    );
-    ballots.append(p);
-  }
+  drawBallots();
   box.hidden = false;
 }
 $('awardsShowNext').onclick = () => {
