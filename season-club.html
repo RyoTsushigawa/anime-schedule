@@ -22,7 +22,7 @@
  <div id="clubStatus" class="status-box club-status" role="status" aria-live="polite" data-loading="cards">Lade die Season …</div>
  <div class="club-tabs" role="tablist" aria-label="Spiel"><button type="button" id="tabJar" role="tab" aria-controls="jarPanel" aria-selected="true">Prediction Jar</button><button type="button" id="tabDraft" role="tab" aria-controls="draftPanel" aria-selected="false">Anime Draft</button><button type="button" id="tabBets" role="tab" aria-controls="betsPanel" aria-selected="false">Season-Wetten</button></div>
  <section id="jarPanel" role="tabpanel" class="club-panel">
-   <div class="club-panel-head"><div><span class="club-eyebrow">VERSIEGELTE PROGNOSEN</span><h2>Prediction Jar</h2><p>Vier Vorhersagen für die Season – auch zu Fortsetzungen. Vor dem Start einreichen, bis zum Ende der Season verschlossen.</p></div><div class="club-seal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 3.5h9v3h-9zM8.5 6.5c0 2-3 2.5-3 5.5v6A2.5 2.5 0 0 0 8 20.5h8a2.5 2.5 0 0 0 2.5-2.5v-6c0-3-3-3.5-3-5.5M8.8 13.2l3.6-1.2 1.1 3.2-3.6 1.2zM12.5 17.5h3.2"/></svg></div></div>
+   <div class="club-panel-head"><div><span class="club-eyebrow">VERSIEGELTE PROGNOSEN</span><h2>Prediction Jar</h2><p>Vier Vorhersagen für die Season, auch zu Fortsetzungen. Ihr gebt sie vor dem Start ab und seht sie erst am Ende.</p></div><div class="club-seal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 3.5h9v3h-9zM8.5 6.5c0 2-3 2.5-3 5.5v6A2.5 2.5 0 0 0 8 20.5h8a2.5 2.5 0 0 0 2.5-2.5v-6c0-3-3-3.5-3-5.5M8.8 13.2l3.6-1.2 1.1 3.2-3.6 1.2zM12.5 17.5h3.2"/></svg></div></div>
    <div class="club-countdown" id="jarTimer"></div><div class="club-roster" id="jarRoster"></div>
    <form id="jarForm"><div id="jarQuestions" class="club-questions"></div><button id="jarSave" class="club-button club-button-primary" type="submit">Meine Vorhersagen versiegeln</button></form>
    <div id="jarResults" hidden></div>
@@ -43,7 +43,7 @@
    <h3>Anime hinzufügen</h3><div id="draftChoices" class="club-draft-grid"></div>
    <div class="club-draft-actions"><button id="draftSave" type="button" class="club-button club-button-primary">Liste speichern</button><button id="draftRetry" type="button" class="club-button" hidden>↻ Verbindung prüfen</button></div>
    <p id="draftSaveHint" class="club-save-hint" role="status" aria-live="polite"></p>
-   <p class="club-foot">Punktestand: öffentlicher AniList-Durchschnitt pro gedraftetem Titel (0–100). Noch unbewertete Anime bekommen keine erfundenen Punkte. Wertungen sind Momentaufnahmen und keine offiziellen Gewinner.</p>
+   <p class="club-foot">Punkte: der AniList-Durchschnitt jedes gedrafteten Anime (0–100). Ohne Wertung gibt es noch keine Punkte.</p>
  </section>
 <section id="betsPanel" role="tabpanel" class="club-panel" hidden>
    <div class="club-panel-head"><div><span class="club-eyebrow">ZUM SEASON-START</span><h2>Season-Wetten</h2><p>Ein kleines Zocken zum Start, auf bis zu 3 Anime: eine große Wette auf den AniList-Score am Ende der Season und eine kleine auf den Score nach 3 Wochen. Der Einsatz kommt von deinem Börsen-Konto der Season, Gewinne gehen dorthin zurück.</p></div><div class="club-seal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="4.5" width="15" height="15" rx="3"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01" stroke-width="2.4"/></svg></div></div>
@@ -61,6 +61,6 @@
    <h3>Deine Wetten</h3><ol id="betsMine" class="club-bet-list"></ol>
    <p class="club-foot">Ohne AniList-Score am Ende (oder nach 3 Wochen) gibt es den Einsatz zurück. Was die anderen gewettet haben, siehst du nach der Season in der Börse.</p>
  </section>
- <p class="club-foot">Beiträge sind für die ganze Gruppe sichtbar. Verknüpfte Konten oder persönliche PINs bestätigen, wer speichert. Ohne Anmeldung kannst du öffentliche Ergebnisse ansehen.</p>
+ <p class="club-foot">Die ganze Gruppe sieht eure Beiträge. Zum Speichern brauchst du ein verknüpftes Konto oder deine PIN.</p>
 </main>
 </body></html>

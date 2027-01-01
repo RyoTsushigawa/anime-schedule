@@ -58,13 +58,13 @@
 .troddl-tile b { font-size: var(--fs-xs); line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .troddl-tile small { color: var(--muted); font-size: var(--fs-xs); }
 .troddl-tile.done small, .troddl-result.done small { color: var(--good); }
-.troddl-picked .pill { margin-inline-start: auto; padding: 3px 12px; font-size: var(--fs-sm); }
+.troddl-picked .pill { margin-inline-start: auto; padding: 4px 12px; font-size: var(--fs-sm); }
 .troddl-score-word { margin: -.2rem 0 0; font-size: var(--fs-md); font-weight: 650; }
 .troddl-score-word.good { color: var(--good); }
 .troddl-score-word.mixed { color: #e6b422; }
 .troddl-score-word.bad { color: var(--bad); }
 .troddl-prompts { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
-.troddl-prompts .pill { padding: 3px 11px; font-size: var(--fs-sm); }
+.troddl-prompts .pill { padding: 4px 12px; font-size: var(--fs-sm); }
 .troddl-meter { height: 4px; border-radius: var(--r-pill); background: var(--line); overflow: hidden; margin-top: -.3rem; }
 .troddl-meter span { display: block; height: 100%; width: 0; background: var(--accent); transition: width var(--t-fast); }
 .troddl-meter.done span { background: var(--good); }
@@ -82,7 +82,7 @@
 .troddl-todo h2 { margin: 0; font-size: var(--fs-base); }
 .troddl-todo .troddl-recent { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 78px; overflow-x: auto; max-height: none; padding-bottom: 4px; margin-top: .4rem; }
 .troddl-react { display: flex; gap: .35rem; }
-.troddl-react-btn { display: inline-flex; align-items: center; gap: var(--sp-1); padding: 2px 9px; border: 1px solid var(--line); border-radius: var(--r-pill); background: none; color: var(--text); font: inherit; font-size: var(--fs-md); cursor: pointer; }
+.troddl-react-btn { display: inline-flex; align-items: center; gap: var(--sp-1); padding: 2px 8px; border: 1px solid var(--line); border-radius: var(--r-pill); background: none; color: var(--text); font: inherit; font-size: var(--fs-md); cursor: pointer; }
 .troddl-react-btn span { font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
 .troddl-react-btn.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); }
 .troddl-react-btn:disabled { cursor: default; opacity: .6; }

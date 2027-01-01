@@ -79,7 +79,7 @@ async function refreshFromNuLiga() {
   const btn = $('scoutRefresh');
   if (liveRefreshBusy || !scoutAuth?.token) return;
   const waitSec = Math.ceil((liveCooldownUntil - Date.now()) / 1000);
-  if (waitSec > 0) { msg(`Gerade erst geprüft — bitte ${waitSec} Sek. warten.`); return; }
+  if (waitSec > 0) { msg(`Gerade erst geprüft. Bitte ${waitSec} Sek. warten.`); return; }
   liveRefreshBusy = true;
   if (btn) { btn.disabled = true; btn.textContent = 'Prüfe …'; }
   msg('Prüfe nuLiga auf neue Spielberichte …');
@@ -143,7 +143,7 @@ async function refreshFromNuLiga() {
     write(LIVE, { updated, groups: newGroups, matches: [...liveMatches.values()] });
     draw();
     msg([
-      fetched.length ? `${fetched.length} neue${fetched.length === 1 ? 'r Spielbericht' : ' Spielberichte'} von nuLiga geladen.` : 'Alles aktuell — keine neuen Spielberichte auf nuLiga.',
+      fetched.length ? `${fetched.length} neue${fetched.length === 1 ? 'r Spielbericht' : ' Spielberichte'} von nuLiga geladen.` : 'Keine neuen Spielberichte auf nuLiga.',
       failed.length ? `${failed.length} Bericht(e) übersprungen.` : '',
     ].filter(Boolean).join(' '));
     liveCooldownUntil = Date.now() + 60000;
@@ -238,7 +238,7 @@ function opponentStrengthCard(a, context) {
     'Die Platzierung ist eine aus dem aktuellen Spielplan errechnete Näherung (2/1/0 Punkte, dann Tordifferenz), nicht die offizielle nuLiga-Tabelle. ' +
     'Gewertete, ausgefallene und offene Spiele ohne reguläres Ergebnis werden nicht geschätzt. ' +
     'Faktor 1,2 für Platz 1 bis 0,8 für den letzten Platz; ohne Tabellenwert 1,0. ' +
-    'Die ursprünglichen Ergebnisse bleiben unverändert. Keine Aussage über die Tabellenposition am damaligen Spieltag.' });
+    'Gerechnet wird mit der Tabelle von heute, nicht mit der vom Spieltag.' });
   const rows=context.games.map(g=>el('tr',{},
     td(dateText(g.date)),td(g.opponent),
     td(g.rank ? `${g.rank}/${g.total}` : '–',{className:'num'}),
@@ -263,7 +263,7 @@ function appearancesCard(a,matches) {
   const clubs=[...sampled].filter(t=>t!==a.team && clubName(t)===clubName(a.team));
     const note='Nur Kadernennungen aus automatisch geladenen Spielberichten der Hauptstaffel und geprüfter Zusatzstaffeln sowie manuell hinzugefügten PDFs. ' +
     'Namensgleichheit ist keine sichere Identifikation; „wahrscheinliches Hauptteam“ ist eine Schätzung nach der Zahl der Kadernennungen. '+
-    'Eine fehlende Nennung beweist NICHT, dass jemand nicht in der A-Jugend, Ü32/Ü40 oder einer weiteren Mannschaft spielt.';
+    'Wer hier fehlt, kann trotzdem in der A-Jugend, Ü32/Ü40 oder einer weiteren Mannschaft spielen.';
   const lines=[`${seen.length} von ${a.players.length} Spielern mit möglichen zusätzlichen Mannschaftseinsätzen in den vorhandenen Berichten.`,
     ...(clubs.length ? [] : ['In den bisher geprüften Berichten anderer Mannschaften desselben Vereins wurde keine Übereinstimmung gefunden. Weitere Teams lassen sich auch über „Eigene PDFs“ ergänzen.']),
     cross.groups.length

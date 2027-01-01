@@ -2056,7 +2056,7 @@ async function createSheetTab(data, mode, plan = null, times = null) {
     confirmLabel: 'Vorschlag-Tab erstellen',
    });
    if (!proceed) {
-    notice('Abgebrochen – bestehender Guckplan blieb unverändert.', 4000);
+    notice('Abgebrochen. Der Guckplan ist unverändert.', 4000);
     return;
    }
    setPlanActivity(true, `Erstelle „Guckplan ${season} Vorschlag“ im Google Sheet …`);

@@ -33,7 +33,7 @@ function countdown(key, kind, now = Date.now()) {
     end = seasonEnd(key);
   if (now >= end)
     return kind === 'jar'
-      ? 'Die Jar ist geöffnet – eure Vorhersagen sind sichtbar!'
+      ? 'Die Jar ist offen, alle Vorhersagen sind sichtbar.'
       : 'Die Season ist abgeschlossen · endgültiger Punktestand hängt von den AniList-Wertungen ab.';
   if (now >= start)
     return kind === 'jar'
