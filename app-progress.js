@@ -1213,7 +1213,7 @@ const watchButton = (mediaId, episode, add = false) => {
       ? `Nicht gespeichert · Nochmal versuchen (${account})`
       : `Folge ${episode} gesehen (${account})`;
   return `${tickUndo(mediaId)}<button class="watch${state}" data-media="${mediaId}" data-ep="${episode}"${add ? ' data-add="1"' : ''}
-    title="${esc(title)}" aria-label="${esc(title)}">${queued ? '⏳' : failed ? '↻' : '✓'}</button>`;
+    title="${esc(title)}" aria-label="${esc(title)}" aria-pressed="${state === ' done'}">${queued ? '⏳' : failed ? '↻' : '✓'}</button>`;
 };
 const before = new Map();
 $('list').addEventListener('click', e => {

@@ -817,10 +817,17 @@ const norm = s => {
   return out;
 };
 function titleScore(a, b) {
-  const A = a.map(norm).filter(Boolean),
-    B = b.map(norm).filter(Boolean);
-  if (A.some(x => B.includes(x))) return 2;
-  return A.some(x => B.some(y => Math.min(x.length, y.length) >= 8 && (x.startsWith(y) || y.startsWith(x)))) ? 1 : 0;
+  let best = 0;
+  for (const s of a) {
+    const x = norm(s);
+    if (!x) continue;
+    for (const t of b) {
+      const y = norm(t);
+      if (x === y) return 2;
+      if (y.length >= 8 && x.length >= 8 && (x.startsWith(y) || y.startsWith(x))) best = 1;
+    }
+  }
+  return best;
 }
 const titleMatches = (a, b) => titleScore(a, b) > 0;
 const mediaTitles = m => [m.title.romaji, m.title.english, ...(m.synonyms || [])];
