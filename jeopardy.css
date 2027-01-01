@@ -61,7 +61,7 @@
 .jeo-buzz-view { align-items: center; text-align: center; }
 .jeo-buzz-view .identity-box, .jeo-buzz-view .sign-in { margin: 0; justify-content: center; }
 .jeo-final { display: grid; justify-items: center; gap: var(--sp-3); width: min(100%, 420px); }
-.jeo-final h2 { margin: 0; color: var(--accent); }
+.jeo-final h2 { margin: 0; color: var(--accent-ink); }
 .jeo-final p { white-space: pre-line; overflow-wrap: anywhere; margin: 0; }
 .jeo-sabotage { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--sp-2); padding: 6px 12px; font-size: var(--fs-md); }
 .jeo-votes { display: grid; gap: var(--sp-2); width: 100%; max-height: 45vh; overflow: auto; }
@@ -97,12 +97,12 @@
 .jeo-col-tools button, .jeo-row-tools button { width: 26px; height: 24px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--bg); color: var(--muted); cursor: pointer; font-size: var(--fs-sm); }
 .jeo-col-tools button:hover, .jeo-row-tools button:hover { color: var(--text); }
 .jeo-row-head { display: grid; align-content: center; gap: var(--sp-1); }
-.jeo-row-head input { width: 100%; font: inherit; font-weight: 700; text-align: center; color: var(--accent); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--card); padding: 4px 2px; }
+.jeo-row-head input { width: 100%; font: inherit; font-weight: 700; text-align: center; color: var(--accent-ink); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--card); padding: 4px 2px; }
 .jeo-row-tools { display: flex; justify-content: center; }
 .jeo-edit-board .jeo-tile { min-height: 84px; padding: 8px 10px; text-align: left; display: grid; align-content: start; gap: var(--sp-1); font-size: var(--fs-sm); line-height: 1.35; overflow: hidden; }
 .jeo-edit-board .jeo-tile:hover, .jeo-edit-board .jeo-tile:focus-visible { border-color: var(--accent); }
 .jeo-edit-board .jeo-tile .q { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.jeo-edit-board .jeo-tile .a { color: var(--accent); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jeo-edit-board .jeo-tile .a { color: var(--accent-ink); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .jeo-edit-board .jeo-tile .tags { display: flex; gap: var(--sp-1); flex-wrap: wrap; }
 .jeo-edit-board .jeo-tile .tags span { font-size: var(--fs-xs); font-weight: 600; padding: 0 6px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .jeo-edit-board .jeo-tile.empty { color: var(--muted); border-style: dashed; place-content: center; text-align: center; }

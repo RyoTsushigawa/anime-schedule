@@ -211,7 +211,11 @@
           .charAt(0)
           .toUpperCase()
       );
-      if (color(n.person)) avatar.style.setProperty('--p', color(n.person));
+      const c = color(n.person);
+      if (c) {
+        avatar.style.setProperty('--p', c);
+        avatar.style.setProperty('--p-text', accentText(...[1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))));
+      }
       avatar.setAttribute('aria-hidden', 'true');
       const meta = el('span', 'board-meta');
       meta.append(el('b', '', n.person), el('span', '', when(n.at)), el('span', 'board-until', untilLabel(n.until)));
