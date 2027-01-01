@@ -20,7 +20,7 @@ main.planner { max-width: 1180px; display: grid; grid-template-columns: 328px mi
 
 .plan-group { margin: 0; border-top: 1px solid var(--line); color: var(--text); }
 .plan-group summary { display: flex; align-items: center; gap: var(--sp-2); padding: 10px 4px 8px; cursor: pointer; list-style: none;
-  font-size: var(--fs-xs); font-weight: 650; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+  font-size: var(--fs-xs); font-weight: 650; color: var(--muted); }
 .plan-group summary::-webkit-details-marker { display: none; }
 .plan-group summary::after { content: ''; margin-left: auto; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); transition: transform var(--t-fast); }
 .plan-group[open] > summary::after { transform: rotate(-135deg); }

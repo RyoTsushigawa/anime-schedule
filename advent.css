@@ -4,9 +4,9 @@
 .advent-hero {position:relative;padding:54px 0 36px;}
 /* W34: the snow falls behind the page; heading and intro keep a calm background so no flake sits in the text */
 .advent-hero :is(h2, .advent-intro) {width:fit-content;max-width:100%;background:var(--bg);}
-.advent-eyebrow {font-size:var(--fs-xs);font-weight:700;letter-spacing:.15em;color:light-dark(#8a5a12,var(--advent-gold));text-transform:uppercase;}
-.advent-hero h2 {font-size:clamp(28px,4vw,46px);line-height:1.08;letter-spacing:-.04em;margin:16px 0;max-width:850px;white-space:normal;overflow:visible;}
-.advent-hero em {font-style:normal;color:var(--accent-ink-big);}
+.advent-eyebrow {font-size:var(--fs-md);font-weight:700;color:light-dark(#8a5a12,var(--advent-gold));}
+.advent-hero h2 {font-size:clamp(28px,4vw,46px);line-height:1.08;letter-spacing:-.02em;margin:16px 0;max-width:850px;white-space:normal;overflow:visible;}
+
 .advent-intro {max-width:610px;color:var(--muted);line-height:1.65;font-size:var(--fs-lg);}
 .advent-spark {position:absolute;right:5%;top:35px;font-size:86px;color:var(--advent-gold);opacity:.4;pointer-events:none;}
 .advent-actions {display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap;margin-top:24px;}
@@ -18,7 +18,7 @@
 .advent-door {position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;min-height:138px;padding:18px;border-radius:var(--ui-dialog-radius);border:1px solid var(--line);color:var(--text);background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 6%,var(--card)),var(--card));text-align:left;transition:transform var(--t-fast),border-color var(--t-fast);}
 .advent-door:nth-child(3n+2) {background:linear-gradient(145deg,color-mix(in srgb,var(--advent-gold) 7%,var(--card)),var(--card));}
 .advent-door::after {content:'✧';position:absolute;top:15px;right:16px;color:var(--muted);opacity:.4;font-size:22px;}
-.advent-door .door-number {font-size:32px;line-height:1;font-weight:650;letter-spacing:-.04em;}
+.advent-door .door-number {font-size:32px;line-height:1;font-weight:650;letter-spacing:-.02em;}
 .advent-door .door-note {font-size:var(--fs-xs);color:var(--muted);}
 .advent-door[aria-disabled="true"] {cursor:default;}
 .advent-door[aria-disabled="true"] .door-number {color:var(--muted);}

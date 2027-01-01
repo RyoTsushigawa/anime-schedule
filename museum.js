@@ -38,7 +38,7 @@ function linkTo(tab){return 'https://docs.google.com/spreadsheets/d/'+sheetId+'/
 function link(label,href){const a=document.createElement('a');a.href=href;a.textContent=label;a.target='_blank';a.rel='noopener noreferrer';return a;}
 function exhibit(no,title,number,description,source){
  const card=document.createElement('article');card.className='museum-exhibit';
- const n=document.createElement('span');n.className='museum-number';n.textContent='EXPONAT '+String(no).padStart(2,'0');
+ const n=document.createElement('span');n.className='museum-number';n.textContent='Exponat '+no;
  const h=document.createElement('h3');h.textContent=title;
  const big=document.createElement('span');big.className='museum-big';big.textContent=number;
  const p=document.createElement('p');p.textContent=description;
@@ -280,7 +280,7 @@ function renderStory(){
  for(const tab of archive)for(const show of getShows(tab)){const y=yearOf(tab);if(!perYear.has(y))perYear.set(y,new Set());perYear.get(y).add(norm(show.title));}
  const years=[...perYear].sort((a,b)=>a[0]-b[0]);
  box.hidden=years.length<2;if(box.hidden)return;
- const eyebrow=document.createElement('span');eyebrow.className='club-eyebrow';eyebrow.textContent='EURE ANIME-GESCHICHTE';
+ const eyebrow=document.createElement('span');eyebrow.className='club-eyebrow';eyebrow.textContent='Eure Anime-Geschichte';
  const h=document.createElement('h2');h.textContent=partner?'Gemeinsam im Plan, Jahr für Jahr':'Anime im Plan, Jahr für Jahr';
  const max=Math.max(...years.map(([,s])=>s.size));
  const chart=document.createElement('ol');chart.className='museum-years';chart.setAttribute('aria-label','Verschiedene Anime im Plan pro Jahr');
@@ -400,7 +400,7 @@ function renderTimeMachine(){
  box.hidden=!years.length&&!timeDate;if(box.hidden)return;
  if(!timeDate&&!years.includes(timeYears))timeYears=years[0];
  const day=timeDate?timeMachineAt(new Date(timeDate+'T00:00:00Z')):timeMachineDay(timeYears);
- const eyebrow=document.createElement('span');eyebrow.className='club-eyebrow';eyebrow.textContent='ZEITMASCHINE';
+ const eyebrow=document.createElement('span');eyebrow.className='club-eyebrow';eyebrow.textContent='Zeitmaschine';
  const h=document.createElement('h2');
  const shown=day?.date||new Date(timeDate+'T00:00:00Z');
  h.textContent='Ein '+shown.toLocaleDateString('de-DE',{weekday:'long',timeZone:'UTC'})+' im '+shown.toLocaleDateString('de-DE',{month:'long',...(timeDate&&{year:'numeric'}),timeZone:'UTC'});
@@ -462,7 +462,7 @@ async function drawHistory(tab,container,before){
  if(!archived?.changes?.length||selected!==tab.gid||!container.contains(before))return;
  const names=new Map(tab.shows.map(s=>[s.title,label(s)])),name=t=>names.get(t)||t;
  const section=document.createElement('section');section.className='museum-history';
- const eyebrow=document.createElement('span');eyebrow.className='club-eyebrow';eyebrow.textContent='ÄNDERUNGEN IM LAUF DER SEASON';
+ const eyebrow=document.createElement('span');eyebrow.className='club-eyebrow';eyebrow.textContent='Änderungen im Lauf der Season';
  const h=document.createElement('h4');h.textContent='Wie sich der Plan entwickelt hat';
  const ol=document.createElement('ol');
  for(const change of archived.changes)for(const line of changeLines(change,name)){
