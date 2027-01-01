@@ -57,7 +57,8 @@ A tie (points, 12s and 10s all equal) goes to the higher group rating of the ani
 `worst` and `disappointment`), from `boerse-prices.json` and the `ratings` in `quiz-scores.json`. The same rating, or one
 without a rating, shares the win: bonus, Award-Dividende and Prediction Jar count for each winner. Decided once at
 Auflösen and kept in `meta:<season>` as `ties: { category: { winners, ratings } }`, which `GET /awards` hands to every
-page; seasons revealed before have none and keep their winner (alphabet).
+page; seasons revealed before have none and keep their winner (alphabet). These Taler go into the newest season being
+traded (the next one opens 14 days before it starts).
 
 **Ceddl of the Year** candidates are collected over the season: `GET /awards/ceddl?season=…`,
 `POST /awards/ceddl` `{ season, name, anime, by? }`, `POST /awards/ceddl/remove` `{ season, id }` (closed after

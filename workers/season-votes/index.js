@@ -1089,7 +1089,8 @@ async function awardsReveal(body,env){
  for(const [id,tie] of Object.entries(ties))won.set(id,tie.winners);
  await awardsStore(env).put('meta:'+season,JSON.stringify({revealed:true,revealedAt:new Date(now).toISOString(),...(Object.keys(songs).length&&{songs}),...(Object.keys(ties).length&&{ties})}));
  const day=berlinDay(now),bonus={};
- const walletSeason=STOCK_SEASON.test(season)?season:earnSeason(now);
+ // into the new season: trading for it opens 14 days before it starts (Ryo's choice, 1 Jan 2027)
+ const walletSeason=earnSeason(now+STOCK_DAYS);
  if(walletSeason)for(const b of ballots){
   const hits=[...won].filter(([id,titles])=>titles.includes(pickList(b.picks?.[id])[0])).length;
   if(!hits)continue;
@@ -1176,22 +1177,26 @@ function earnSeason(now){
 // Gutschriften: Ryo (BOARD_OWNER) gives Taler with a message ("Frohe Weihnachten"), to one person or everyone
 // trading the season, now or on a date (yearly too, e.g. a birthday). The daily timer (21:30 UTC) pays the dated
 // ones the evening before, so they are there in the morning. Planned ones: one storage record, "gifts".
-const GIFT_MAX=1000,GIFT_TEXT=80,GIFT_PLANNED=40;
+const GIFT_MAX=1000,GIFT_TEXT=80,GIFT_PLANNED=40,GIFT_TIMER=21.5*3600000; // 21:30 UTC, as in wrangler.toml
 const giftsPlanned=async env=>JSON.parse(await awardsStore(env).get('gifts')||'[]');
 // the last paid ones, for the owner's Gutschrift box: {day,to,amount,text,people}
 const GIFT_HISTORY=20;
 const giftsPaid=async env=>JSON.parse(await awardsStore(env).get('gifts-paid')||'[]');
 async function payGift(env,now,{to,amount,text},day=berlinDay(now)){
- const season=earnSeason(now),store=awardsStore(env);
+ // the season of the gift's day: one for 1 January is paid on 31 December, but belongs to the new season
+ const season=earnSeason(Math.max(now,Date.parse(day+'T12:00:00Z'))),store=awardsStore(env);
  if(!season)fail(409,'Gerade wird an der Börse keine Season gehandelt.');
  // everyone: who trades this season or traded the one before (a new season's accounts open one by one)
  const before=seasonBefore(season);
  const people=to==='*'?[...new Set([...await stockAccounts(env,season),...(before?await stockAccounts(env,before):[])].map(a=>a.person))]:[to];
+ // all accounts first, then pay: one that can't be opened pays nobody, so the next try pays nobody twice
+ const paid=[];
  for(const person of people){
   const walletKey='market:'+season+':'+person;
   const account=await openAccount(env,walletKey,await store.get(walletKey),person);
-  await store.put(walletKey,JSON.stringify(creditWallet(account,{day,kind:'gift',from:BOARD_OWNER,text,amount})));
+  paid.push([walletKey,JSON.stringify(creditWallet(account,{day,kind:'gift',from:BOARD_OWNER,text,amount}))]);
  }
+ for(const [key,value] of paid)await store.put(key,value);
  await store.put('gifts-paid',JSON.stringify([{day,to,amount,text,people:people.length},...await giftsPaid(env)].slice(0,GIFT_HISTORY)));
  return people;
 }
@@ -1209,10 +1214,14 @@ async function stocksGift(body,env,now,request){
  if(id&&!list.some(g=>g.id===id))fail(404,'Diese Gutschrift ist nicht mehr geplant.');
  if(id&&!on)fail(400,'Eine geplante Gutschrift braucht ein Datum.');
  const nextYear=d=>(Number(d.slice(0,4))+1)+d.slice(4);
- if(!on||(on===today&&!id)){
-  const paid=await payGift(env,now,{to,amount,text});
-  // yearly from today: paid now, and planned again for next year
-  if(on&&body.yearly&&list.length<GIFT_PLANNED){list=[...list,{id:crypto.randomUUID().slice(0,10),to,amount,text,on:nextYear(on),yearly:true}].sort((a,b)=>a.on.localeCompare(b.on));await store.put('gifts',JSON.stringify(list));}
+ // its evening before is over (today's date, or tomorrow's after the daily timer ran): paid now, not a day late
+ const nextTimer=Math.ceil((now-GIFT_TIMER)/86400000)*86400000+GIFT_TIMER;
+ if(!on||on<=berlinDay(nextTimer)){
+  const paid=await payGift(env,now,{to,amount,text},on||today);
+  if(id)list=list.filter(g=>g.id!==id);
+  // yearly: planned again for next year
+  if(on&&body.yearly&&list.length<GIFT_PLANNED)list=[...list,{id:id||crypto.randomUUID().slice(0,10),to,amount,text,on:nextYear(on),yearly:true}].sort((a,b)=>a.on.localeCompare(b.on));
+  if(on)await store.put('gifts',JSON.stringify(list));
   return {ok:true,paid,gifts:list,giftsPaid:await giftsPaid(env)};
  }
  if(!id&&list.length>=GIFT_PLANNED)fail(429,'Höchstens '+GIFT_PLANNED+' geplante Gutschriften.');
@@ -1225,7 +1234,7 @@ async function payPlannedGifts(env,now){
  const list=await giftsPlanned(env),due=berlinDay(now+12*3600000),keep=[];let paid=0;
  for(const g of list){
   if(g.on>due){keep.push(g);continue;}
-  try{paid+=(await payGift(env,now,g,g.on)).length;}catch{keep.push(g);continue;} // no season traded: try again tomorrow
+  try{paid+=(await payGift(env,now,g,g.on)).length;}catch(error){console.error('Gift not paid:',g.on,error?.message);keep.push(g);continue;} // try again tomorrow
   if(g.yearly)keep.push({...g,on:(Number(g.on.slice(0,4))+1)+g.on.slice(4)});
  }
  if(keep.length!==list.length||paid)await awardsStore(env).put('gifts',JSON.stringify(keep.sort((a,b)=>a.on.localeCompare(b.on))));
@@ -3391,38 +3400,52 @@ async function makeGoodDailyGames(storage,now){
  });
 }
 
-// Existing December daily-game and Advent credits from the early Winter trading window belong in Herbst.
 // Move cash and its corresponding reward history together, never debit more than the source can cover.
 // Preserve all holdings, pending sale proceeds, and any reward cash already spent in the other season.
+async function movePayouts(txn,from,to,wrongSeason){
+ for(const [key,raw] of await txn.list({prefix:'market:'+from+':'})){
+  const value=typeof raw==='object'&&raw?.__kv===1?raw.value:raw;
+  const source=JSON.parse(value);
+  if(!source?.person||!Array.isArray(source.payouts))continue;
+  let available=Math.max(0,source.cash??STOCK_CASH),moved=0;
+  const remaining=[],transferred=[];
+  for(const p of source.payouts){
+   if(!wrongSeason(p)||!(p.amount>0)||available<=0){remaining.push(p);continue;}
+   const amount=cents(Math.min(available,p.amount));
+   available=cents(available-amount);moved=cents(moved+amount);
+   transferred.push({...p,amount});
+   if(amount<p.amount)remaining.push({...p,amount:cents(p.amount-amount)});
+  }
+  if(!moved)continue;
+  const targetKey='market:'+to+':'+source.person,targetRaw=await txn.get(targetKey);
+  const targetValue=typeof targetRaw==='object'&&targetRaw?.__kv===1?targetRaw.value:targetRaw;
+  let target=JSON.parse(targetValue||'null')||newAccount(source.person);
+  for(const payout of transferred)target=creditWallet(target,payout);
+  await txn.put(targetKey,JSON.stringify(target));
+  await txn.put(key,JSON.stringify({...source,cash:cents((source.cash??STOCK_CASH)-moved),earned:cents(Math.max(0,earnedOf(source)-moved)),payouts:remaining}));
+ }
+}
+
+// The Awards of Herbst and of the year 2026 were revealed on 31 December and paid into Herbst: their Taler move to
+// Winter, as awardsReveal pays them now.
+async function repairAwardsSeason(storage,now){
+ const marker='market-migration:awards-winter-2027';
+ if(berlinDay(now)<'2027-01-01'||await storage.get(marker))return;
+ await storage.transaction(async txn=>{
+  if(await txn.get(marker))return;
+  await movePayouts(txn,'Herbst 2026','Winter 2027',p=>p.day>='2026-12-18'&&['awards','award_dividend','club_jar_hits'].includes(p.kind));
+  await txn.put(marker,'1');
+ });
+}
+
+// Existing December daily-game and Advent credits from the early Winter trading window belong in Herbst.
 async function repairDecemberRewardSeason(storage,now){
  const marker='market-migration:calendar-rewards-dec2026';
  if(berlinDay(now)<'2026-12-18'||await storage.get(marker))return;
  await storage.transaction(async txn=>{
   if(await txn.get(marker))return;
-  const sourcePrefix='market:Winter 2027:';
-  for(const [key,raw] of await txn.list({prefix:sourcePrefix})){
-   const value=typeof raw==='object'&&raw?.__kv===1?raw.value:raw;
-   const source=JSON.parse(value);
-   if(!source?.person||!Array.isArray(source.payouts))continue;
-   let available=Math.max(0,source.cash??STOCK_CASH),moved=0;
-   const remaining=[],transferred=[];
-   for(const p of source.payouts){
-    const eligible=p.day>='2026-12-18'&&p.day<'2027-01-01'&&
-     (DAILY_GAME_KINDS.has(p.kind)||p.kind==='game_compensation'||p.kind==='advent');
-    if(!eligible||!(p.amount>0)||available<=0){remaining.push(p);continue;}
-    const amount=cents(Math.min(available,p.amount));
-    available=cents(available-amount);moved=cents(moved+amount);
-    transferred.push({...p,amount});
-    if(amount<p.amount)remaining.push({...p,amount:cents(p.amount-amount)});
-   }
-   if(!moved)continue;
-   const targetKey='market:Herbst 2026:'+source.person,targetRaw=await txn.get(targetKey);
-   const targetValue=typeof targetRaw==='object'&&targetRaw?.__kv===1?targetRaw.value:targetRaw;
-   let target=JSON.parse(targetValue||'null')||newAccount(source.person);
-   for(const payout of transferred)target=creditWallet(target,payout);
-   await txn.put(targetKey,JSON.stringify(target));
-   await txn.put(key,JSON.stringify({...source,cash:cents((source.cash??STOCK_CASH)-moved),earned:cents(Math.max(0,earnedOf(source)-moved)),payouts:remaining}));
-  }
+  await movePayouts(txn,'Winter 2027','Herbst 2026',p=>p.day>='2026-12-18'&&p.day<'2027-01-01'&&
+   (DAILY_GAME_KINDS.has(p.kind)||p.kind==='game_compensation'||p.kind==='advent'));
   // Pay saved Advent answers that never received a receipt. Existing door credits count even if
   // an old answer record is missing its paid marker, so the repair cannot award the same door twice.
   const adventPaid=new Set();
@@ -3470,6 +3493,7 @@ export class WalletLedger {
    await migrateMarketWallets(storage);
    await mergeBetsIntoMarket(storage);
    await restoreBetHistory(storage);
+   await repairAwardsSeason(storage,Number(this.env.TEST_NOW)||Date.now());
    if(this.env.DAILY_GAME_REPAIR==='2026-12-18/19'){
     const now=Number(this.env.TEST_NOW)||Date.now();
     await makeGoodDailyGames(storage,now);
