@@ -1152,25 +1152,24 @@
      "english": "Reincarnation in the Game World Dankatsu: Game Addict Plays \"Encouragement for Job Hunting in Dungeons\" from a \"New Game\"",
      "anilist": 209224,
      "skip": null,
-     "video": "_OwiyFVqBHA",
-     "videoTitle": "Reincarnation in the Game World Dankatsu - English Subs Trailer",
-     "channel": "Manga Afternoon",
+     "video": "KXRkR5KP_WA",
+     "videoTitle": "TVアニメ『ダン活』ティザーPV ｜ 2027年1月放送開始！",
+     "channel": "ABC Animation Channel",
      "subs": [],
      "subsCheck": true,
      "caption": false,
-     "searched": "2026-12-29T17:27:30.033Z",
-     "seconds": 109,
+     "seconds": 44,
      "subtitleEvidence": {
-      "videoId": "_OwiyFVqBHA",
-      "checkedAt": "2026-12-29T17:27:29.860Z",
+      "videoId": "KXRkR5KP_WA",
+      "checkedAt": "2027-01-01T17:36:59.897Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
       "forced": [],
-      "claimed": [
-       "en"
-      ]
-     }
+      "claimed": []
+     },
+     "officialCheck": true,
+     "searched": "2027-01-01T17:36:59.898Z"
     },
     {
      "romaji": "Peropero Sparkles",
@@ -1190,30 +1189,25 @@
      "english": "Mercedes and the Waning Moon",
      "anilist": 197095,
      "skip": null,
-     "video": "9lMuP6hGsDo",
-     "videoTitle": "Mercedes and the Waning Moon - New Anime Official Trailer (With Eng Subtitles)",
-     "channel": "MiracuStream",
+     "video": "TttLnY4rZ1E",
+     "videoTitle": "TVアニメ「欠けた月のメルセデス」PV第３弾｜2027年1月10日放送開始",
+     "channel": "博報堂DY ミュージック&ピクチャーズ【Showgate】ch",
      "subsCheck": true,
-     "caption": true,
+     "caption": false,
      "via": "anilist",
-     "searched": "2026-12-29T17:27:31.476Z",
      "seconds": 91,
-     "subs": [
-      "en"
-     ],
+     "subs": [],
      "subtitleEvidence": {
-      "videoId": "9lMuP6hGsDo",
-      "checkedAt": "2026-12-29T17:27:31.336Z",
+      "videoId": "TttLnY4rZ1E",
+      "checkedAt": "2027-01-01T17:37:00.653Z",
       "status": "checked",
-      "tracks": [
-       "en"
-      ],
-      "automatic": [
-       "en"
-      ],
+      "tracks": [],
+      "automatic": [],
       "forced": [],
       "claimed": []
-     }
+     },
+     "officialCheck": true,
+     "searched": "2027-01-01T17:37:00.907Z"
     },
     {
      "romaji": "Shangri-La Frontier 3rd Season",
@@ -1410,8 +1404,8 @@
    ],
    "playlist": "PLMKUhokF0XN8",
    "url": "https://www.youtube.com/playlist?list=PLMKUhokF0XN8",
-   "synced": "2026-12-29T17:27:38.916Z"
+   "synced": "2027-01-01T17:37:02.479Z"
   }
  },
- "updated": "2026-12-29T17:27:38.917Z"
+ "updated": "2027-01-01T17:37:02.480Z"
 }

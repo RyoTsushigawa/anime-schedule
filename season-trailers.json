@@ -786,19 +786,17 @@
      "auto": true,
      "type": "full_trailer",
      "sequelStatus": "not_sequel",
-     "youtubeId": "_OwiyFVqBHA",
-     "title": "Reincarnation in the Game World Dankatsu - English Subs Trailer",
-     "seconds": 109,
+     "youtubeId": "KXRkR5KP_WA",
+     "title": "TVアニメ『ダン活』ティザーPV ｜ 2027年1月放送開始！",
+     "seconds": 44,
      "subtitleEvidence": {
-      "videoId": "_OwiyFVqBHA",
-      "checkedAt": "2026-12-29T17:27:29.860Z",
+      "videoId": "KXRkR5KP_WA",
+      "checkedAt": "2027-01-01T17:36:59.897Z",
       "status": "checked",
       "tracks": [],
       "automatic": [],
       "forced": [],
-      "claimed": [
-       "en"
-      ]
+      "claimed": []
      }
     },
     "peropero sparkles": {
@@ -809,23 +807,18 @@
      "auto": true,
      "type": "full_trailer",
      "sequelStatus": "not_sequel",
-     "youtubeId": "9lMuP6hGsDo",
-     "title": "Mercedes and the Waning Moon - New Anime Official Trailer (With Eng Subtitles)",
+     "youtubeId": "TttLnY4rZ1E",
+     "title": "TVアニメ「欠けた月のメルセデス」PV第３弾｜2027年1月10日放送開始",
      "seconds": 91,
      "subtitleEvidence": {
-      "videoId": "9lMuP6hGsDo",
-      "checkedAt": "2026-12-29T17:27:31.336Z",
+      "videoId": "TttLnY4rZ1E",
+      "checkedAt": "2027-01-01T17:37:00.653Z",
       "status": "checked",
-      "tracks": [
-       "en"
-      ],
-      "automatic": [
-       "en"
-      ],
+      "tracks": [],
+      "automatic": [],
       "forced": [],
       "claimed": []
-     },
-     "subtitles": "en"
+     }
     },
     "shangri-la frontier 3rd season": {
      "sequelStatus": "sequel"
