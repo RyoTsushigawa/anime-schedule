@@ -27,7 +27,7 @@ test('Jahr 2027: shows of both seasons once, per-season card, year wording', asy
   p.$('season').dispatchEvent(new p.window.Event('change'));
   await settle();
   const text = p.$('stories').textContent;
-  assert.match(p.$('introHeading').textContent, /Euer Jahr\./);
+  assert.match(p.$('introHeading').textContent, /Euer Jahr,/);
   assert.match(text, /Jahr 2027 · Die ganze Gruppe/);
   assert.equal(p.$('stories').querySelector('.big').textContent, '3', 'Alpha, Beta, Gamma: Alpha counts once');
   assert.match(text, /Eine Serie blieb über mehrere Seasons\./);
