@@ -26,7 +26,7 @@ main.scout-page { max-width: 1180px; display: grid; gap: var(--sp-3); }
 .scout-table .name { font-weight: 500; }
 .scout-table .nr { display: inline-block; min-width: 22px; color: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
 .scout-table .pos { color: var(--green); }
-.scout-table .neg { color: #e5484d; }
+.scout-table .neg { color: var(--bad); }
 .res { font-weight: 700; text-align: center; }
 .scout-x { border: 0; background: none; color: var(--muted); font-size: var(--fs-lg); cursor: pointer; padding: 0 4px; }
 .scout-x:hover { color: var(--text); }
@@ -55,7 +55,7 @@ main.scout-page { max-width: 1180px; display: grid; gap: var(--sp-3); }
 .scout-own { position: relative; margin: 0; }
 .scout-own > summary { list-style: none; display: inline-flex; align-items: center; min-height: 24px; cursor: pointer; }
 .scout-own > summary::-webkit-details-marker { display: none; }
-.scout-own[open] > summary { border-color: var(--accent); color: var(--accent); }
+.scout-own[open] > summary { border-color: var(--accent); color: var(--accent-ink); }
 .scout-own-body { position: absolute; z-index: var(--z-menu); right: 0; top: calc(100% + 6px); width: min(320px, calc(100vw - 32px)); padding: 12px; display: flex; flex-wrap: wrap; gap: var(--sp-2); background: var(--card); border: 1px solid var(--line); border-radius: var(--ui-radius); box-shadow: var(--shadow-menu); }
 .scout-lines li { max-width: 78ch; }
 .scout-more { margin: 10px 0 0; }

@@ -6,7 +6,7 @@
 @font-face { font-family: 'Barlow Condensed'; font-weight: 800; font-style: italic; font-display: swap; src: url(barlow-condensed-800-italic.woff2) format('woff2'); }
 .jeo-stage, .jeo-mirrored, .jeo-end-dlg {
   --u: 9.5px; --light: #e39a63; --tint: 0; --dim: 0; --floor: .12; --lamps: .6;
-  --bg: #12172c; --card: #1c2340; --text: #f3f5fc; --muted: #b8c2e6; --line: #4a5583; --accent: #e39a63; --accent-text: #1a0d02; --green: #86c5a8;
+  --bg: #12172c; --card: #1c2340; --text: #f3f5fc; --muted: #b8c2e6; --line: #4a5583; --accent: #e39a63; --accent-ink: var(--accent); --accent-text: #1a0d02; --green: #86c5a8;
   --narrow: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   color-scheme: dark; color: var(--text); background: #060817;
 }

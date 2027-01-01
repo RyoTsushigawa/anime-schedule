@@ -16,7 +16,7 @@
 .tally-text { display: grid; gap: var(--sp-1); min-width: 0; }
 .tally-text b { font-size: var(--fs-lg); overflow-wrap: anywhere; }
 .tally-text small { color: var(--muted); font-size: var(--fs-sm); }
-.tally-marks { display: flex; flex-wrap: wrap; gap: 4px 8px; color: var(--accent); }
+.tally-marks { display: flex; flex-wrap: wrap; gap: 4px 8px; color: var(--accent-ink); }
 .tally-marks svg { display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .tally-actions { display: grid; gap: var(--sp-1); }
 .tally-actions [data-op="remove"] { border-color: transparent; background: none; color: var(--muted); }
