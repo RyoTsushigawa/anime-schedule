@@ -161,7 +161,8 @@ instead of Japan's, a faster Plan on phones with the date in one line.
 Season Preview head on phones (trailer search as an icon, start weeks in one line to swipe). Not picked: higher buttons (40 px) at the top
 of the Plan on phones; they stay compact. Unslop pass the same day: picked and built: a jar, a cup and a die instead of stars in the Season
 Club, and plainer texts in Museum, Season Club, Wordle-Solver and Wrapped. Critique of the Plan the same day: picked and built: 14 plainer
-error texts, and the Awards link of the Season-Ende line only while the banner above does not lead there.
+error texts, and the Awards link of the Season-Ende line only while the banner above does not lead there. Second unslop pass the same day:
+picked and built: no disclaimers in the small print (#807), labels in sentence case instead of capitals, headlines in one colour.
 
 ## Built
 

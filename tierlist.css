@@ -26,7 +26,7 @@ main.tier-page { max-width: 1180px; display: grid; gap: var(--sp-3); }
 .tier-row.over { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
 /* W28: dark letters on the full tier colour (as in the Discord image), readable in light and dark mode */
 .tier-label { display: grid; place-items: center; padding: 6px; overflow-wrap: anywhere; text-align: center; background: var(--tier); color: #101114; font-size: clamp(14px, 2vw, 22px); font-weight: 800; line-height: 1.25; }
-.tier-pool .tier-label { background: var(--today); color: var(--muted); font-size: var(--fs-xs); font-weight: 650; text-transform: uppercase; letter-spacing: .06em; text-shadow: none; writing-mode: vertical-rl; transform: rotate(180deg); }
+.tier-pool .tier-label { background: var(--today); color: var(--muted); font-size: var(--fs-xs); font-weight: 650; text-shadow: none; writing-mode: vertical-rl; transform: rotate(180deg); }
 .tier-pool { border-style: dashed; background: transparent; }
 .tier-items { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; padding: 6px; min-width: 0; }
 .tier-row:has(.tier-item.picked) .tier-items, .tiers:has(.tier-item.picked) .tier-row { cursor: copy; }

@@ -797,7 +797,7 @@ header:has(.tool-back) { view-transition-name: tool-header; }
 .ann-row { display: flex; gap: var(--sp-2); flex-wrap: wrap; } .ann-row > * { flex: 1 1 0; } .ann-row label { display: flex; align-items: center; gap: var(--sp-1); font-size: var(--fs-sm); color: var(--muted); }
 .ann-pop h3 > span { display: inline-flex; gap: 6px; }
 .ann-gear { padding: 2px 8px; }
-.ann-kind { font-size: var(--fs-xs); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); }
+.ann-kind { font-size: var(--fs-xs); color: var(--accent-ink); }
 .ann-settings { display: grid; gap: 10px; }
 .ann-settings fieldset { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 6px 10px 8px; margin: 0; display: grid; gap: var(--sp-1); }
 .ann-settings legend { font-size: var(--fs-xs); font-weight: 700; color: var(--muted); padding: 0 4px; }

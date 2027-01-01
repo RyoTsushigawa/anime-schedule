@@ -13,8 +13,8 @@
 .preview-shell { width: min(100%,1032px); margin: 0 auto; padding: 24px 16px 45px; }
 .preview-hero { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--sp-4); margin: 2px 0 20px; }
 .preview-hero > div:first-child { min-width: 0; flex: 1 1 340px; }
-.preview-kicker { display: block; color: var(--accent-ink); text-transform: uppercase; letter-spacing: .15em; font-weight: 700; font-size: var(--fs-xs); margin-bottom: 6px; }
-.preview-hero h2 { font-size: clamp(28px,4vw,46px); letter-spacing: -.04em; line-height: 1.08; margin: 0 0 8px; }
+.preview-kicker { display: block; color: var(--accent-ink); font-weight: 700; font-size: var(--fs-md); margin-bottom: 6px; }
+.preview-hero h2 { font-size: clamp(28px,4vw,46px); letter-spacing: -.02em; line-height: 1.08; margin: 0 0 8px; }
 .preview-hero p { max-width: 570px; margin: 0; color: var(--muted); font-size: var(--fs-md); }
 .preview-actions { display: flex; gap: var(--sp-2); align-items: end; flex-wrap: wrap; justify-content: flex-end; }
 .preview-actions label { font-size: var(--fs-sm); color: var(--muted); font-weight: 600; display: grid; gap: var(--sp-1); }
@@ -109,7 +109,7 @@
 @media (prefers-reduced-motion: reduce) {.preview-page * { scroll-behavior: auto; }}
 
 /* compact cards: a short note on the right when a show has no trailer */
-.preview-none { display: block; margin-bottom: 1px; font-size: var(--fs-xs); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.preview-none { display: block; margin-bottom: 1px; font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
 
 /* voting: one line on top, small buttons on each card */
 .preview-member { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card); font-size: var(--fs-md); border-left-width: 1px; justify-content: flex-start; margin-bottom: 12px; }
@@ -153,7 +153,7 @@
 /* Start-Leiste: one pill per start week, a pill filters the list */
 .preview-starts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; }
 .preview-starts[hidden] { display: none; }
-.preview-starts-label { margin-right: 4px; font-size: var(--fs-xs); font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.preview-starts-label { margin-right: 4px; font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
 .preview-start-week { display: inline-flex; align-items: baseline; gap: 6px; padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--card); color: var(--text); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
 .preview-start-week b { font-variant-numeric: tabular-nums; }
 .preview-start-week span { color: var(--muted); }
@@ -170,11 +170,11 @@
 @media (max-width: 560px) { .preview-item:has(> .has-cover) { grid-template-columns: 36px minmax(0,1fr); } .preview-order.has-cover { width: 36px; height: 52px; } }
 
 /* A vote suggestion from the person's AniList (completed or dropped direct prequel); tap saves it */
-.preview-side .preview-auto{flex:none;border:1px dashed color-mix(in srgb,var(--accent) 60%,var(--line));border-radius:var(--r-pill);background:transparent;color:var(--text);min-height:28px;padding:4px 10px;font:inherit;font-size:var(--fs-sm);line-height:1.2;cursor:pointer}
+.preview-side .preview-auto{flex:none;border:1px dashed color-mix(in srgb,var(--accent) 60%,var(--line));border-radius:var(--r-pill);background:transparent;color:var(--text);min-height:28px;padding:4px 10px;font:inherit;font-size: var(--fs-sm);line-height:1.2;cursor:pointer}
 .preview-side .preview-auto:hover{border-style:solid;border-color:var(--accent)}
 @media(max-width:899px){.preview-side{flex-wrap:wrap;justify-content:flex-end}}
 /* U27: jump to the next show still to vote on; U42: a vote that wasn't sent */
-.preview-next{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:var(--z-menu);border:1px solid var(--accent);border-radius:var(--r-pill);background:var(--card);color:var(--text);padding:8px 16px;font:inherit;font-size:var(--fs-md);font-weight:650;box-shadow:var(--shadow-menu);cursor:pointer;white-space:nowrap}
+.preview-next{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:var(--z-menu);border:1px solid var(--accent);border-radius:var(--r-pill);background:var(--card);color:var(--text);padding:8px 16px;font:inherit;font-size: var(--fs-md);font-weight:650;box-shadow:var(--shadow-menu);cursor:pointer;white-space:nowrap}
 .preview-next[hidden]{display:none}
 .preview-item.preview-flash{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)}
 .preview-side .preview-draft{border-style:solid;border-color:#b45555;color:var(--text)}
