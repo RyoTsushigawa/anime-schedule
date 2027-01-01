@@ -2019,7 +2019,7 @@ $('awayDlg').addEventListener('click', e => {
     if (r.from || r.until) $('repClock').value = r.from || r.until;
     $('awayMsg').textContent = '';
     drawRepeat();
-    $('repForm').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    $('repForm').scrollIntoView({ block: 'nearest', behavior: calmMotion() ? 'auto' : 'smooth' });
     return;
   }
   // a single-episode entry: that day in "Nur Folgen", the person chosen, its shows ticked
@@ -2041,7 +2041,7 @@ $('awayDlg').addEventListener('click', e => {
     $('awayShows').dataset.who = '';
     drawAwayShows(day);
     $('awayMsg').textContent = 'Eintrag ausgewählt. Ändern und speichern.';
-    $('awayEditor').scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    $('awayEditor').scrollIntoView?.({ block: 'nearest', behavior: calmMotion() ? 'auto' : 'smooth' });
     return;
   }
   const edit = e.target.closest('[data-away-edit]')?.dataset.awayEdit;
@@ -2061,7 +2061,7 @@ $('awayDlg').addEventListener('click', e => {
       if (existing?.from || existing?.until) $('repClock').value = existing.from || existing.until;
       drawRepeat();
       $('awayMsg').textContent = '';
-      $('repForm').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      $('repForm').scrollIntoView({ block: 'nearest', behavior: calmMotion() ? 'auto' : 'smooth' });
       return;
     }
     awayCal.month = run.from.slice(0, 7);
@@ -2079,7 +2079,7 @@ $('awayDlg').addEventListener('click', e => {
       b.dataset.awayEditing = String(selected);
     }
     $('awayMsg').textContent = 'Eintrag ausgewählt. Ändern und speichern.';
-    $('awayEditor').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    $('awayEditor').scrollIntoView({ block: 'nearest', behavior: calmMotion() ? 'auto' : 'smooth' });
     return;
   }
   const raw = removeBtn?.dataset.awayRemove;

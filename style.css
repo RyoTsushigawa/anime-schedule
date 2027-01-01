@@ -550,6 +550,7 @@ text-align: center;
 @media (max-width: 560px) {
   .dlg { max-width: calc(100vw - 20px); }
   .dlg .dlg-row > .pill { min-height: 40px; }
+  .dlg .round { min-width: 40px; min-height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .popover:not([hidden]), .dlg[open] { animation: none; }
@@ -851,11 +852,11 @@ button.icon > svg, .round > svg { display: block; }
 main:focus { outline: none; }
 /* H7: dialogs open with a short fade and a slight zoom instead of jumping in */
 @media (prefers-reduced-motion: no-preference) {
-  .dlg[open] { transition: opacity var(--t-open), transform var(--t-open); }
-  .dlg[open]::backdrop { transition: background-color var(--t-open); }
+  :is(.dlg, .pfe, .advent-dialog, .local-export-dialog)[open] { transition: opacity var(--t-open), transform var(--t-open); }
+  :is(.dlg, .pfe, .advent-dialog, .local-export-dialog)[open]::backdrop { transition: background-color var(--t-open); }
   @starting-style {
-    .dlg[open] { opacity: 0; transform: scale(.97); }
-    .dlg[open]::backdrop { background-color: transparent; }
+    :is(.dlg, .pfe, .advent-dialog, .local-export-dialog)[open] { opacity: 0; transform: scale(.97); }
+    :is(.dlg, .pfe, .advent-dialog, .local-export-dialog)[open]::backdrop { background-color: transparent; }
   }
 }
 /* H10: selected text in the page's accent instead of the system blue */

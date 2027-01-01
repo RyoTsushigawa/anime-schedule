@@ -814,7 +814,7 @@ function drawNextOpen(voter){
   const card=[...document.querySelectorAll('#previewList article')].find(a=>a.dataset.show===target.key);
   if(!card){pv('previewSearch').value='';startFilter='';render();}
   const el=[...document.querySelectorAll('#previewList article')].find(a=>a.dataset.show===target.key);
-  if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('preview-flash');setTimeout(()=>el.classList.remove('preview-flash'),1600);}
+  if(el){el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});el.classList.add('preview-flash');setTimeout(()=>el.classList.remove('preview-flash'),1600);}
  };
 }
 // Börse-Taler for votes cast before (each show pays once; the helper keeps track): once per season and person here
@@ -985,6 +985,6 @@ document.addEventListener('keydown',e=>{
  // the list may be drawn anew by the vote: look the card up again
  setTimeout(()=>{
   const next=[...document.querySelectorAll('#previewList article')].find(a=>a.dataset.show===nextKey);
-  if(next){next.scrollIntoView({behavior:'smooth',block:'center'});next.tabIndex=-1;next.focus({preventScroll:true});}
+  if(next){next.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});next.tabIndex=-1;next.focus({preventScroll:true});}
  });
 });
