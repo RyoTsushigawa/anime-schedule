@@ -193,7 +193,7 @@ test('shared voting: who voted shows before Auflösen; then the Eurovision show 
   // one 10, so A–Z decides
   const best = [...byId('awardsResultGrid').querySelectorAll('.awards-result')].find(c => /Anime der Season/.test(c.textContent));
   assert.deepEqual([...best.querySelectorAll('li')].map(li => li.textContent), ['Beta EN34 Punkte', 'The Alpha34 Punkte', 'Gamma EN18 Punkte']);
-  assert.match(byId('awardsBallotsList').textContent, /Rei: Anime der Season 12 Beta EN/);
+  assert.match(byId('awardsBallotsList').textContent, /Anime der Season34Beta ENMia\u00a012 · Rei\u00a012 · Marvin\u00a010/);
   // the show: "Anime der Season" is last; step through it voter by voter
   const pick = byId('awardsShowPick');
   pick.value = String([...pick.options].findIndex(o => o.text === 'Anime der Season'));
@@ -277,6 +277,16 @@ test('shared voting: who voted shows before Auflösen; then the Eurovision show 
     const card = [...byId('awardsResultGrid').querySelectorAll('.awards-result')].find(c => c.querySelector('h3').textContent === id);
     assert.deepEqual([...card.querySelectorAll('li.winner span')].map(x => x.textContent), winners);
   }
+  // "Wer hat was gewählt?": everyone per category with who gave what, or one person's ballot
+  const cards = () => Object.fromEntries([...byId('awardsBallotsList').querySelectorAll('section')].map(c =>
+    [c.querySelector('h4').textContent, [...c.querySelectorAll('li')].map(li => (li.className ? '*' : '') + li.textContent.replaceAll('\u00a0', ' '))]));
+  const who = name => [...byId('awardsBallotsWho').children].find(x => x.textContent === name);
+  assert.deepEqual(cards()['Beste Romanze'], ['*12Beta ENMarvin 12', '*12The AlphaMia 12', '10Gamma ENRyo 10']);
+  who('Ryo').click();
+  assert.equal(who('Ryo').getAttribute('aria-pressed') ?? who('Ryo').ariaPressed, 'true');
+  assert.deepEqual(cards(), { 'Beste Romanze': ['10Gamma EN'] });
+  who('Alle').click();
+  assert.equal(Object.keys(cards()).length, 3);
 });
 
 test('N84 Ruhmeshalle: only revealed seasons, their winners, and who picked winners most', async t => {
