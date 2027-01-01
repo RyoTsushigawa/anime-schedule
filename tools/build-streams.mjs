@@ -65,9 +65,12 @@ async function newestVideo(playlistUrl) {
   return v && { episode: v.episode, title: v.title, url: `https://www.youtube.com/watch?v=${v.id}&list=${list}` };
 }
 
+// the season before too: its Guckplan tab stays active for the shows running on, and without its LiveChart list
+// each of them was looked for by title on AniList, minutes per show (1 Jan 2027: the run hit its time limit)
 function seasons() {
   if (process.argv.length > 2) return process.argv.slice(2);
-  return seasonWindow().active;
+  const w = seasonWindow();
+  return [w.prev, ...w.active];
 }
 
 // ---------- Sheet (same rules as the page) ----------
