@@ -16,7 +16,8 @@ const call=async (env,path,body,method=body?'POST':'GET')=>{
  const res=await worker.fetch(new Request('https://votes.test'+path,{method,headers:{Origin:origin,'X-Person-Pin':'1234',...(body&&{'Content-Type':'application/json'})},...(body&&{body:JSON.stringify(body)})}),env);
  return {status:res.status,body:await res.json()};
 };
-const season='Herbst 2040';
+// revealed in the week after the season: the Taler go into the new season
+const season='Herbst 2040',nextSeason='Winter 2041',revealDay=String(Date.parse('2041-01-05T12:00:00Z'));
 
 test('before Auflösen only the names of who voted are given out',async()=>{
  const env={SITE_ORIGIN:origin,AWARDS:kv()};
@@ -138,19 +139,19 @@ async function withRatings({ prices = {}, ratings = {}, down = false }, run) {
   try { await run('https://site.test/' + Math.random() + '/'); } finally { globalThis.fetch = real; }
 }
 
-test('Auflösen pays 20 Taler per category won with your 12 points into that season\'s Börse account', async () => {
+test('Auflösen pays 20 Taler per category won with your 12 points into the new season\'s Börse account', async () => {
   await withRatings({ prices: { Alpha: { group: 60 }, Beta: { group: 71 } } }, async SITE_URL => {
-  const env = { SITE_ORIGIN: origin, AWARDS: kv(), SITE_URL };
+  const env = { SITE_ORIGIN: origin, AWARDS: kv(), SITE_URL, TEST_NOW: revealDay };
   await call(env, '/awards/ballot', { season, person: 'Rei', picks: { best: ['Frieren'], villain: ['Omega (Beta)'] } });
   await call(env, '/awards/ballot', { season, person: 'Belly', picks: { best: ['Frieren', 'Dandadan'], villain: ['Abel (Alpha)'] } });
   await call(env, '/awards/ballot', { season, person: 'Mia', picks: { best: ['Dandadan'] } });
   const r = await call(env, '/awards/reveal', { season });
   // best: Frieren 24 vs Dandadan 22; villain: 12 each, Omega's anime has the higher group rating
   assert.deepEqual(r.body.bonus, { Rei: 40, Belly: 20 });
-  const rei = JSON.parse(env.AWARDS.data.get('market:' + season + ':Rei'));
+  const rei = JSON.parse(env.AWARDS.data.get('market:' + nextSeason + ':Rei'));
   assert.equal(rei.cash, 1040);
   assert.deepEqual(rei.payouts, [{ day: rei.payouts[0].day, kind: 'awards', hits: 2, amount: 40 }]);
-  assert.equal(env.AWARDS.data.has('market:' + season + ':Mia'), false);
+  assert.equal(env.AWARDS.data.has('market:' + nextSeason + ':Mia'), false);
   });
 });
 
@@ -196,14 +197,14 @@ test('a tie while the ratings are unreachable: nothing is revealed, it can be pr
 import {bindLedger} from './wallet-ledger-stub.mjs';
 
 test('a failed payout commit leaves reveal retryable and no bonus is duplicated',async()=>{
- const e={SITE_ORIGIN:origin,AWARDS:kv()},ledger=bindLedger(e);
+ const e={SITE_ORIGIN:origin,AWARDS:kv(),TEST_NOW:revealDay},ledger=bindLedger(e);
  for(const person of ['Rei','Belly'])assert.equal((await call(e,'/awards/ballot',{season,person,picks:{best:'Frieren'}})).status,200);
  ledger.failNext=true;
  assert.equal((await call(e,'/awards/reveal',{season})).status,503);
  assert.equal((await call(e,'/awards?season='+encodeURIComponent(season))).body.revealed,false);
  assert.deepEqual((await call(e,'/awards/reveal',{season})).body.bonus,{Belly:20,Rei:20});
  assert.equal((await call(e,'/awards/reveal',{season})).status,200);
- for(const person of ['Belly','Rei'])assert.equal(JSON.parse(ledger.records.get('market:'+season+':'+person)).cash,1020);
+ for(const person of ['Belly','Rei'])assert.equal(JSON.parse(ledger.records.get('market:'+nextSeason+':'+person)).cash,1020);
 });
 
 test('yearly award show (Jahr 20XX) and custom award categories work end-to-end',()=>withRatings({ratings:{Frieren:80,Dandadan:85}},async SITE_URL=>{
@@ -262,7 +263,7 @@ test('Auflösen pays the Award-Dividende to holders of main prize winners and de
  const real=globalThis.fetch;
  globalThis.fetch=async (u,init)=>String(u).startsWith(url+'boerse-prices.json')?new Response(JSON.stringify(file)):real(u,init);
  try{
-  const env={SITE_ORIGIN:origin,AWARDS:kv(),SITE_URL:url};
+  const env={SITE_ORIGIN:origin,AWARDS:kv(),SITE_URL:url,TEST_NOW:revealDay};
   env.AWARDS.data.set('market:'+season+':Rei',JSON.stringify({person:'Rei',cash:500,carriedFrom:0,holdings:{Frieren:10,Dandadan:3,Low:-4}}));
   env.AWARDS.data.set('market:'+season+':Mia',JSON.stringify({person:'Mia',cash:500,carriedFrom:0,holdings:{},
    closed:{buyback:[{title:'Frieren',qty:-2}],collectibles:[{title:'Dandadan',count:1}],moved:{}}}));
@@ -274,7 +275,8 @@ test('Auflösen pays the Award-Dividende to holders of main prize winners and de
   assert.deepEqual(r.dividends,{Rei:23,Mia:5});
   assert.deepEqual(r.jarHits,{Rei:4,Belly:1});
   const rei=JSON.parse(env.AWARDS.data.get('market:'+season+':Rei'));
-  assert.equal(rei.cash,500+40+23+60);
+  assert.equal(rei.cash,500,'the old season only says what was held');
+  assert.equal(JSON.parse(env.AWARDS.data.get('market:'+nextSeason+':Rei')).cash,1000+40+23+60);
   const jar=JSON.parse(env.AWARDS.data.get('club:jar:'+season)).result;
   assert.deepEqual(jar,{favorite:1,surprise:2,disappointment:3,underdog:4,hits:{Rei:4,Belly:1},paid:15});
   // votes in Größte Enttäuschung and Bester Geheimtipp decide instead of the ratings

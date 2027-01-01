@@ -92,19 +92,38 @@ test('a gift for 1 January, paid the evening before, goes into the new season', 
  assert.deepEqual(JSON.parse(e.data.get('gifts')).map(g=>g.on),['2028-01-01']);
 });
 
-test('the New Year gift of 2027 that went into Herbst moves to Winter once, with whatever cash is left of it', async()=>{
+test('a gift saved after its evening before is paid at once, and only once', async()=>{
+ const e=env('2026-12-31T21:45:00Z'),paidTo=()=>wallet(e,'Rei','Winter 2027')?.cash;
+ e.data.set('market:Herbst 2026:Rei',JSON.stringify({person:'Rei',cash:900,holdings:{},trades:[],payouts:[]}));
+ const r=await gift(e,{to:'*',amount:300,text:'Frohes neues Jahr',on:'2027-01-01',yearly:true});
+ assert.deepEqual([r.body.paid,r.body.gifts.map(g=>g.on)],[['Rei'],['2028-01-01']],'22:45 German time, for tomorrow');
+ await worker.scheduled({},at(e,'2027-01-01T21:30:00Z'));
+ assert.equal(paidTo(),1300);
+ // a planned one moved to today
+ at(e,'2027-01-02T12:00:00Z');
+ const {id}=(await gift(e,{to:'Rei',amount:20,text:'Danke',on:'2027-02-01'})).body.gifts.find(g=>g.text==='Danke');
+ const moved=await gift(e,{id,to:'Rei',amount:20,text:'Danke',on:'2027-01-02'});
+ assert.deepEqual([moved.body.paid,moved.body.gifts.map(g=>g.on)],[['Rei'],['2028-01-01']]);
+ // shortly after midnight the timer for tomorrow is still to come
+ at(e,'2027-01-02T23:30:00Z');
+ assert.deepEqual((await gift(e,{to:'Rei',amount:5,text:'x',on:'2027-01-04'})).body.paid,[]);
+ assert.equal(paidTo(),1320);
+});
+
+test('Awards Taler of 31 December move from Herbst to Winter once, with whatever cash is left; the shop balance stays', async()=>{
  const e=env('2027-01-01T13:00:00Z'),{records}=bindLedger(e);
- const old={day:'2026-12-24',kind:'gift',from:'Ryo',text:'Frohe Weihnachten',amount:150},late={day:'2027-01-01',kind:'gift',from:'Ryo',text:'Frohes neues Jahr',amount:300};
+ const game={day:'2026-12-31',kind:'quiz',score:5,amount:25},bonus={day:'2026-12-31',kind:'awards',hits:11,amount:220},dividend={day:'2026-12-31',kind:'award_dividend',titles:['A'],amount:30};
  const put=(person,season,a)=>records.set('market:'+season+':'+person,JSON.stringify({person,holdings:{},trades:[],...a}));
  const read=(person,season)=>JSON.parse(records.get('market:'+season+':'+person));
- put('Rei','Herbst 2026',{cash:1450,earned:450,holdings:{A:3},payouts:[old,late]});
+ const visit=async path=>(await worker.fetch(new Request('https://votes.test'+path,{headers:{Origin:origin}}),e)).json();
+ put('Rei','Herbst 2026',{cash:1450,earned:450,holdings:{A:3},payouts:[bonus,dividend,game]});
  put('Rei','Winter 2027',{cash:700,earned:0,holdings:{B:2},payouts:[]});
- put('Mia','Herbst 2026',{cash:100,earned:300,payouts:[late]});
+ put('Mia','Herbst 2026',{cash:100,earned:220,payouts:[bonus]});
  for(let i=0;i<2;i++){ // the second visit changes nothing
-  await worker.fetch(new Request('https://votes.test/stocks/flow?season=Winter%202027',{headers:{Origin:origin}}),e);
+  assert.equal((await visit('/shop?person=Rei')).balance,450);
   const h=read('Rei','Herbst 2026'),w=read('Rei','Winter 2027');
-  assert.deepEqual([h.cash,h.earned,h.holdings,h.payouts],[1150,150,{A:3},[old]]);
-  assert.deepEqual([w.cash,w.earned,w.holdings,w.payouts],[1000,300,{B:2},[late]]);
-  assert.deepEqual([read('Mia','Herbst 2026').cash,read('Mia','Herbst 2026').payouts[0].amount,read('Mia','Winter 2027').cash],[0,200,1100]);
+  assert.deepEqual([h.cash,h.earned,h.holdings,h.payouts],[1200,200,{A:3},[game]]);
+  assert.deepEqual([w.cash,w.earned,w.holdings,w.payouts],[950,250,{B:2},[bonus,dividend]]);
+  assert.deepEqual([read('Mia','Herbst 2026').cash,read('Mia','Herbst 2026').payouts[0].amount,read('Mia','Winter 2027').cash],[0,120,1100]);
  }
 });
