@@ -1182,7 +1182,8 @@ const giftsPlanned=async env=>JSON.parse(await awardsStore(env).get('gifts')||'[
 const GIFT_HISTORY=20;
 const giftsPaid=async env=>JSON.parse(await awardsStore(env).get('gifts-paid')||'[]');
 async function payGift(env,now,{to,amount,text},day=berlinDay(now)){
- const season=earnSeason(now),store=awardsStore(env);
+ // the season of the gift's day: one for 1 January is paid on 31 December, but belongs to the new season
+ const season=earnSeason(Math.max(now,Date.parse(day+'T12:00:00Z'))),store=awardsStore(env);
  if(!season)fail(409,'Gerade wird an der Börse keine Season gehandelt.');
  // everyone: who trades this season or traded the one before (a new season's accounts open one by one)
  const before=seasonBefore(season);
@@ -3391,38 +3392,51 @@ async function makeGoodDailyGames(storage,now){
  });
 }
 
-// Existing December daily-game and Advent credits from the early Winter trading window belong in Herbst.
 // Move cash and its corresponding reward history together, never debit more than the source can cover.
 // Preserve all holdings, pending sale proceeds, and any reward cash already spent in the other season.
+async function movePayouts(txn,from,to,wrongSeason){
+ for(const [key,raw] of await txn.list({prefix:'market:'+from+':'})){
+  const value=typeof raw==='object'&&raw?.__kv===1?raw.value:raw;
+  const source=JSON.parse(value);
+  if(!source?.person||!Array.isArray(source.payouts))continue;
+  let available=Math.max(0,source.cash??STOCK_CASH),moved=0;
+  const remaining=[],transferred=[];
+  for(const p of source.payouts){
+   if(!wrongSeason(p)||!(p.amount>0)||available<=0){remaining.push(p);continue;}
+   const amount=cents(Math.min(available,p.amount));
+   available=cents(available-amount);moved=cents(moved+amount);
+   transferred.push({...p,amount});
+   if(amount<p.amount)remaining.push({...p,amount:cents(p.amount-amount)});
+  }
+  if(!moved)continue;
+  const targetKey='market:'+to+':'+source.person,targetRaw=await txn.get(targetKey);
+  const targetValue=typeof targetRaw==='object'&&targetRaw?.__kv===1?targetRaw.value:targetRaw;
+  let target=JSON.parse(targetValue||'null')||newAccount(source.person);
+  for(const payout of transferred)target=creditWallet(target,payout);
+  await txn.put(targetKey,JSON.stringify(target));
+  await txn.put(key,JSON.stringify({...source,cash:cents((source.cash??STOCK_CASH)-moved),earned:cents(Math.max(0,earnedOf(source)-moved)),payouts:remaining}));
+ }
+}
+
+// The New Year gift was paid on 31 December 2026 into Herbst instead of Winter (payGift took the season of that evening).
+async function repairNewYearGift(storage,now){
+ const marker='market-migration:new-year-gift-2027';
+ if(berlinDay(now)<'2027-01-01'||await storage.get(marker))return;
+ await storage.transaction(async txn=>{
+  if(await txn.get(marker))return;
+  await movePayouts(txn,'Herbst 2026','Winter 2027',p=>p.kind==='gift'&&p.day>='2027-01-01');
+  await txn.put(marker,'1');
+ });
+}
+
+// Existing December daily-game and Advent credits from the early Winter trading window belong in Herbst.
 async function repairDecemberRewardSeason(storage,now){
  const marker='market-migration:calendar-rewards-dec2026';
  if(berlinDay(now)<'2026-12-18'||await storage.get(marker))return;
  await storage.transaction(async txn=>{
   if(await txn.get(marker))return;
-  const sourcePrefix='market:Winter 2027:';
-  for(const [key,raw] of await txn.list({prefix:sourcePrefix})){
-   const value=typeof raw==='object'&&raw?.__kv===1?raw.value:raw;
-   const source=JSON.parse(value);
-   if(!source?.person||!Array.isArray(source.payouts))continue;
-   let available=Math.max(0,source.cash??STOCK_CASH),moved=0;
-   const remaining=[],transferred=[];
-   for(const p of source.payouts){
-    const eligible=p.day>='2026-12-18'&&p.day<'2027-01-01'&&
-     (DAILY_GAME_KINDS.has(p.kind)||p.kind==='game_compensation'||p.kind==='advent');
-    if(!eligible||!(p.amount>0)||available<=0){remaining.push(p);continue;}
-    const amount=cents(Math.min(available,p.amount));
-    available=cents(available-amount);moved=cents(moved+amount);
-    transferred.push({...p,amount});
-    if(amount<p.amount)remaining.push({...p,amount:cents(p.amount-amount)});
-   }
-   if(!moved)continue;
-   const targetKey='market:Herbst 2026:'+source.person,targetRaw=await txn.get(targetKey);
-   const targetValue=typeof targetRaw==='object'&&targetRaw?.__kv===1?targetRaw.value:targetRaw;
-   let target=JSON.parse(targetValue||'null')||newAccount(source.person);
-   for(const payout of transferred)target=creditWallet(target,payout);
-   await txn.put(targetKey,JSON.stringify(target));
-   await txn.put(key,JSON.stringify({...source,cash:cents((source.cash??STOCK_CASH)-moved),earned:cents(Math.max(0,earnedOf(source)-moved)),payouts:remaining}));
-  }
+  await movePayouts(txn,'Winter 2027','Herbst 2026',p=>p.day>='2026-12-18'&&p.day<'2027-01-01'&&
+   (DAILY_GAME_KINDS.has(p.kind)||p.kind==='game_compensation'||p.kind==='advent'));
   // Pay saved Advent answers that never received a receipt. Existing door credits count even if
   // an old answer record is missing its paid marker, so the repair cannot award the same door twice.
   const adventPaid=new Set();
@@ -3470,6 +3484,7 @@ export class WalletLedger {
    await migrateMarketWallets(storage);
    await mergeBetsIntoMarket(storage);
    await restoreBetHistory(storage);
+   await repairNewYearGift(storage,Number(this.env.TEST_NOW)||Date.now());
    if(this.env.DAILY_GAME_REPAIR==='2026-12-18/19'){
     const now=Number(this.env.TEST_NOW)||Date.now();
     await makeGoodDailyGames(storage,now);

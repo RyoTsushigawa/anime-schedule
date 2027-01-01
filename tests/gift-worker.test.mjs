@@ -81,3 +81,30 @@ test('yearly from today: paid now and planned for next year; paid ones are kept 
  await gift(e,{to:'Terra',amount:5,text:'Danke'});
  assert.deepEqual((await gift(e,{action:'delete',id:'none'})).body.giftsPaid.map(g=>g.text),['Danke','Alles Gute zum Geburtstag'],'newest first');
 });
+
+test('a gift for 1 January, paid the evening before, goes into the new season', async()=>{
+ const e=env('2026-12-16T09:00:00Z');
+ e.data.set('market:Herbst 2026:Rei',JSON.stringify({person:'Rei',cash:900,holdings:{},trades:[],payouts:[]}));
+ await gift(e,{to:'*',amount:300,text:'Frohes neues Jahr',on:'2027-01-01',yearly:true});
+ await worker.scheduled({},at(e,'2026-12-31T21:30:00Z'));
+ assert.equal(wallet(e,'Rei','Winter 2027').cash,1300);
+ assert.equal(wallet(e,'Rei','Herbst 2026').cash,900,'the old season keeps its cash');
+ assert.deepEqual(JSON.parse(e.data.get('gifts')).map(g=>g.on),['2028-01-01']);
+});
+
+test('the New Year gift of 2027 that went into Herbst moves to Winter once, with whatever cash is left of it', async()=>{
+ const e=env('2027-01-01T13:00:00Z'),{records}=bindLedger(e);
+ const old={day:'2026-12-24',kind:'gift',from:'Ryo',text:'Frohe Weihnachten',amount:150},late={day:'2027-01-01',kind:'gift',from:'Ryo',text:'Frohes neues Jahr',amount:300};
+ const put=(person,season,a)=>records.set('market:'+season+':'+person,JSON.stringify({person,holdings:{},trades:[],...a}));
+ const read=(person,season)=>JSON.parse(records.get('market:'+season+':'+person));
+ put('Rei','Herbst 2026',{cash:1450,earned:450,holdings:{A:3},payouts:[old,late]});
+ put('Rei','Winter 2027',{cash:700,earned:0,holdings:{B:2},payouts:[]});
+ put('Mia','Herbst 2026',{cash:100,earned:300,payouts:[late]});
+ for(let i=0;i<2;i++){ // the second visit changes nothing
+  await worker.fetch(new Request('https://votes.test/stocks/flow?season=Winter%202027',{headers:{Origin:origin}}),e);
+  const h=read('Rei','Herbst 2026'),w=read('Rei','Winter 2027');
+  assert.deepEqual([h.cash,h.earned,h.holdings,h.payouts],[1150,150,{A:3},[old]]);
+  assert.deepEqual([w.cash,w.earned,w.holdings,w.payouts],[1000,300,{B:2},[late]]);
+  assert.deepEqual([read('Mia','Herbst 2026').cash,read('Mia','Herbst 2026').payouts[0].amount,read('Mia','Winter 2027').cash],[0,200,1100]);
+ }
+});
