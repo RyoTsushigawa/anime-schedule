@@ -509,7 +509,7 @@ async function changeNow(mediaId, vars, onPhase) {
         : (await anilistAsMe(SAVE_PROGRESS, { mediaId, ...vars, status }, sourceAccount, { onPhase }))
             .SaveMediaListEntry;
     if (vars.score !== undefined && (!Number.isFinite(saved?.score) || Math.abs(saved.score - vars.score) > 0.0001))
-      throw new Error('Die Bewertung wurde von der Liste nicht bestätigt.');
+      throw new Error('Die Bewertung kam auf deiner Liste nicht an.');
     if (vars.score !== undefined) rememberScoreWrite(mediaId, saved.score);
     knownEntries.set(mediaId, { progress: saved.progress, status: saved.status, score: saved.score });
     savedHere.add(mediaId);
@@ -732,7 +732,7 @@ async function planDropRequest(account, body, undo = false) {
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok || data.ok !== true)
-    throw Object.assign(new Error(data.error || data.message || 'Guckplan-Abgleich nicht bestätigt'), {
+    throw Object.assign(new Error(data.error || data.message || 'Im Guckplan nicht angekommen'), {
       status: response.status
     });
   return data;
@@ -759,7 +759,7 @@ function attachPlanDrop(record, context, account) {
     const entry = await entryForAccount(account, record.mediaId);
     if (auth !== account || entry.status !== 'DROPPED') throw new Error('Listenstatus wurde inzwischen geändert.');
     const { shared, ...body } = context;
-    if (!(await planDropAvailable())) throw new Error('Guckplan-Sync nicht verfügbar.');
+    if (!(await planDropAvailable())) throw new Error('Der Guckplan lässt sich gerade nicht ändern.');
     if (auth !== account || !planDropEnabled()) throw new Error('Konto oder Sync-Einstellung wurde geändert.');
     record.planDrop.attempted = true;
     let result;
@@ -913,7 +913,7 @@ async function undo() {
         if (typeof invalidatePlanCache === 'function') invalidatePlanCache();
         if (typeof sheets !== 'undefined') sheets.clear();
       } else if (plan.pending && plan.attempted)
-        throw new Error('Guckplan-Abgleich nicht bestätigt. Bitte zuerst den Guckplan prüfen.');
+        throw new Error('Im Guckplan nicht angekommen. Bitte zuerst den Guckplan prüfen.');
       planLeft.pop();
     } catch (err) {
       failed = err;
@@ -1037,7 +1037,7 @@ onAniListPause = until => {
       return;
     }
     const waiting = !scoreSaving && pendingChanges.size > 1 ? ` · ${pendingChanges.size} ✓ warten` : '';
-    const text = `AniList-Pause: ${scoreSaving ? 'Bewertung geht weiter' : '✓ geht wieder'} in ${s} s${waiting}`;
+    const text = `AniList-Pause: ${scoreSaving ? `Bewertung geht weiter in ${s} s` : `✓ wird in ${s} s gespeichert`}${waiting}`;
     // the rating dialog covers the message bar, so it counts down itself
     if (scoreSaving && $('scoreDlg').open) scoreStatus(text, 'pending');
     // a message that came during the pause is read first; an older one makes room for the countdown
@@ -1326,7 +1326,7 @@ $('list').addEventListener('click', async e => {
   const retry = failedTicks.get(key);
   if (retry && retry.current !== current) {
     failedTicks.delete(key);
-    notice('Fortschritt hat sich geändert. Bitte prüfe die Folge erneut.');
+    notice('Deine Liste hat sich inzwischen geändert. Schau kurz, ob die Folge noch stimmt.');
     load(true);
     return;
   }
@@ -1665,7 +1665,7 @@ async function saveScore(score) {
       clearTimeout(noticeTimer);
       const button = $('noticeRetry');
       button.hidden = false;
-      button.textContent = 'Erneut versuchen';
+      button.textContent = 'Nochmal versuchen';
       button.onclick = () => {
         if (auth !== attempt.account) return;
         openScore(mediaId, title);

@@ -59,7 +59,7 @@ export function showGameReward(box, kind, result, knownPeople = []) {
   const form = document.createElement('div');
   form.innerHTML =
     '<label hidden>Börsenkonto <select class="pill"></select></label> ' +
-    '<button type="button" class="pill"></button> <button type="button" class="pill retry" hidden>Erneut versuchen</button>' +
+    '<button type="button" class="pill"></button> <button type="button" class="pill retry" hidden>Nochmal versuchen</button>' +
     '<span role="status"></span><div class="identity-box"></div>';
   box.append(form);
   const select = form.querySelector('select'),

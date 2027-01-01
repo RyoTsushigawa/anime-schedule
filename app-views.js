@@ -1019,18 +1019,7 @@ $('syncBoth').onchange = () => {
 const updateWrappedBanner = () => {
   // gone once this browser has opened the Wrapped in that week (wrapped.js notes it)
   $('seasonWrapped').hidden = !isSeasonFinalWeek() || stash.get('wrappedDone') === seasonQuarter();
-  // S7: from the season's last 3 days, what this browser has not done yet: the Jar closes with the season, its Awards
-  // a week later
-  const now = new Date(),
-    day = 86400000,
-    closing = closingQuarter(now),
-    [y, q] = closing.split('-').map(Number),
-    end = Date.UTC(y, q * 3, 1),
-    soon = seasonQuarter(new Date(now.getTime() + 3 * day)) !== closing,
-    open = [
-      ['jar', 'Jar versiegeln', 'season-club.html', end - day, soon && seasonQuarter(now) === closing],
-      ['awards', 'Awards abstimmen', 'awards.html', end + AFTER_SEASON_MS - day, soon]
-    ].filter(([what, , , , due]) => due && stash.get(what + 'Done') !== closing);
+  const open = openDeadlines();
   $('seasonDeadline').hidden = !open.length;
   if (!open.length) return;
   const date = new Intl.DateTimeFormat('de-DE', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });

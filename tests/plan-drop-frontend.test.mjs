@@ -46,7 +46,7 @@ test('retry when capability unavailable sends no write and retains recovery', as
   const f = fixture({ available: false });
   const r = { mediaId: 1 };
   f.api.attachPlanDrop(r, f.context(), f.account);
-  await assert.rejects(r.retryPlanDrop(), /nicht verfügbar/);
+  await assert.rejects(r.retryPlanDrop(), /nicht ändern/);
   assert.equal(r.planDrop.attempted, false);
   assert.equal(f.requests.length, 1);
   f.state.available = true;

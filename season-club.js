@@ -265,8 +265,8 @@ async function saveDraft(auto){
 function drawDraftSave(){
  const verified=!!person&&Identity.canAct(person),open=!!draft?.open;
  const hint=$('draftSaveHint'),retry=$('draftRetry');
- const problem=!api?'Keine Verbindung zum Season-Worker konfiguriert.'
-   : !clubConnected?'Die gemeinsame Speicherung ist gerade nicht erreichbar. '+(clubConnectionError||'Verbindung prüfen.')
+ const problem=!api?'Der Season Club ist gerade nicht erreichbar.'
+   : !clubConnected?'Speichern geht gerade nicht. '+(clubConnectionError||'Verbindung prüfen.')
    : draft&&!open&&!draft.meError?(Date.now()<draft.opens?'Der Draft ist noch nicht geöffnet. Deine Liste kannst du ab dem '+berlinDate(draft.opens,{day:'numeric',month:'long'})+' bearbeiten.':'Der Draft ist abgeschlossen.')
    : !person?'Bitte oben zuerst „Du bist“ auswählen.'
    : !verified?'Bitte deine Identität oben bestätigen oder dein verbundenes Konto auf der Hauptseite anmelden.'
@@ -371,7 +371,7 @@ async function load(){
  catalogFor(selectedSeason());scoreCache.clear();draft=null;stocks=null;
  drawDraft();drawBets();
  try{
-  if(!api)throw Error('Der Season-Worker ist nicht konfiguriert.');
+  if(!api)throw Error('Der Season Club ist gerade nicht erreichbar.');
   const [j,d]=await Promise.all([request('jar'),request('draft'),$('betsPanel').hidden?null:loadBets()]);
   jar=j;draft=d;clubConnected=true;
   drawJar();drawDraft();drawBets();

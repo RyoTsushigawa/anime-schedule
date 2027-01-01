@@ -20,7 +20,7 @@ for (const provider of ['none', 'anilist', 'mal', 'unavailable']) {
     else {
       assert.match(result, /Anmeldung gültig/);
       assert.match(result, /Guckplan:/);
-      assert.match(result, provider === 'unavailable' ? /konnte nicht gelesen werden/ : /Lesen funktioniert/);
+      assert.match(result, provider === 'unavailable' ? /ließ sich gerade nicht lesen/ : /Lesen funktioniert/);
     }
     assert.doesNotMatch(result, /fixture-only/);
     assert.ok(!p.calls.some(call => /mutation/.test(call.query)));

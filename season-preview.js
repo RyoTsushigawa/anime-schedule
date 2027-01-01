@@ -551,7 +551,7 @@ async function checkAccess(){
   const data=await response.json().catch(()=>({}));
   const error=new Error(data.error||(
    response.status===401?'Zum Abstimmen auf der Hauptseite AniList oder MyAnimeList verbinden.':
-   response.status===503?'Gruppenzugang noch nicht eingerichtet.':'Verbindung fehlgeschlagen (HTTP '+response.status+').'
+   response.status===503?'Abstimmen ist noch nicht eingerichtet. Sag Ryo Bescheid.':'Verbindung fehlgeschlagen (HTTP '+response.status+').'
   ));
   if(response.status!==401&&response.status!==403)throw error;
   firstError??=error;
@@ -681,7 +681,7 @@ async function saveVote(show,choice){
    await refreshSheet(true);
    voteFeedback.set(feedbackKey,{error:true,message:'Zwischenzeitlich geändert. Bitte erneut abstimmen.'});
    render();
-   state('Die Stimme wurde in Google Sheets inzwischen geändert. Neuester Stand geladen – bitte erneut wählen.');
+   state('Deine Stimme wurde inzwischen im Sheet geändert. Hier steht jetzt der neue Stand, wähl bitte nochmal.');
   }
  }
 }
