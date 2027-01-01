@@ -469,6 +469,7 @@ display: grid;
 justify-items: center;
 gap: 10px;
 overflow-wrap: anywhere;
+margin-bottom: 12px;
 padding: 16px;
 border: 1px dashed var(--line);
 border-radius: var(--ui-radius);
@@ -1386,11 +1387,11 @@ header .header-primary .round.misc-trigger { flex: 0 0 34px; }
  .weekline > .daystrip { flex: 1 1 calc(100% - 84px); }
  .weekline > .strip-step { width: 34px; min-width: 34px; height: 44px; padding: 0; display: inline-grid; place-items: center; }
  /* on a line of its own, so the heading's other buttons stay where they are on every day */
- .day h2 > .close-gap { order: 3; margin-inline-start: auto; }
+ .day h2 > :is(.close-gap, [data-confirm-attendance]) { order: 3; margin-inline-start: auto; }
  /* narrower text buttons (same 40px height), so Zeiten behalten, Verspätung and ⋯ share the heading line on a 390px phone */
- .day h2 > :is(.day-delay, .pause-shift, .close-gap, .day-watched) { min-height: 40px; padding: 0 8px; font-size: var(--fs-sm); }
- @media (max-width: 360px) { .day h2 { column-gap: var(--sp-1); } .day h2 > :is(.day-delay, .pause-shift, .close-gap, .day-watched) { padding: 0 6px; font-size: var(--fs-xs); }}
- .day h2 :is(.day-absent-button:not(.day-watched), .day-discord, .day-edit, .day-more-btn) { width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; display: inline-grid; place-items: center; border-radius: var(--r-pill); }
+ .day h2 > :is(.day-delay, .pause-shift, .close-gap, .day-absent-button) { min-height: 40px; padding: 0 8px; font-size: var(--fs-sm); }
+ @media (max-width: 360px) { .day h2 { column-gap: var(--sp-1); } .day h2 > :is(.day-delay, .pause-shift, .close-gap, .day-absent-button) { padding: 0 6px; font-size: var(--fs-xs); }}
+ .day h2 .day-more-btn { width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; display: inline-grid; place-items: center; border-radius: var(--r-pill); }
  .row:has(> .bulk-skip-pick, > .bulk-unskip) > :is(.drop, .drop-space) { display: none; }
  .row > :is(.bulk-skip-pick, .bulk-unskip) { grid-area: 2 / 3; align-self: center; justify-self: end; }
  .row > .bulk-skip-pick { height: 40px; }

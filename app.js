@@ -1045,6 +1045,9 @@ async function lookUpCovers() {
       if (ids.includes(id) && !covers.get(id)) rememberCover({ id, coverImage: { medium: cover } });
   }
 }
+// asked and not answered yet: a redraw meanwhile must not ask AniList again (30 requests a minute)
+const checkingNext = new Set(),
+  checkingRewatch = new Set();
 function nextFromAniList(id) {
   if (!aniNext.has(id)) {
     try {
@@ -1055,12 +1058,14 @@ function nextFromAniList(id) {
       }
     } catch {}
   }
-  if ((!aniNext.has(id) || !airingFacts.has(id)) && aniNext.get(id) !== 'failed') pendingNext.add(id);
+  if ((!aniNext.has(id) || !airingFacts.has(id)) && aniNext.get(id) !== 'failed' && !checkingNext.has(id))
+    pendingNext.add(id);
   return aniNext.get(id);
 }
 async function lookUpNext() {
   const ids = [...pendingNext];
   pendingNext.clear();
+  ids.forEach(id => checkingNext.add(id));
   let media = [];
   try {
     for (let i = 0; i < ids.length; i += 50)
@@ -1077,6 +1082,8 @@ async function lookUpNext() {
   } catch {
     for (const id of ids) aniNext.set(id, 'failed');
     return;
+  } finally {
+    ids.forEach(id => checkingNext.delete(id));
   }
   for (const id of ids) {
     const m = media.find(m => String(m.id) === String(id));
@@ -1208,22 +1215,25 @@ function rewatchFor(show) {
       if (saved && Date.now() - saved.time < WEEK_KEEP_MS) rewatchMedia.set(key, fixTitles(saved.media));
     } catch {}
   }
-  if (!rewatchMedia.has(key)) pendingRewatch.add(show);
+  if (!rewatchMedia.has(key) && !checkingRewatch.has(key)) pendingRewatch.add(show);
   return rewatchMedia.get(key);
 }
 async function lookUpRewatches() {
-  for (const show of [...pendingRewatch]) {
-    pendingRewatch.delete(show);
-    const key = 'rewatch:' + norm(show.romaji || show.english);
+  const shows = new Map([...pendingRewatch].map(show => ['rewatch:' + norm(show.romaji || show.english), show]));
+  pendingRewatch.clear();
+  for (const key of shows.keys()) checkingRewatch.add(key);
+  for (const [key, show] of shows) {
     let media;
     try {
       media = (await anilist(REWATCH_QUERY, { search: show.romaji || show.english })).Media;
     } catch (e) {
       rewatchMedia.set(key, 'failed');
+      checkingRewatch.delete(key);
       if (e.status !== 404) continue;
       media = null;
     }
     rewatchMedia.set(key, media);
+    checkingRewatch.delete(key);
     stash.set(key, JSON.stringify({ time: Date.now(), media }));
   }
 }
@@ -1488,6 +1498,11 @@ function applySearch() {
     view === 'week' && document.body.classList.contains('solo') && document.body.classList.contains('hide-watched');
   const visible = matching.filter(el => !watchedFilter || !el.closest('.row')?.querySelector('.watch.done'));
   const hits = new Set(visible.map(el => el.dataset.search)).size;
+  // below the week arrows, so those keep their place while typing
+  const place = box => {
+    const bar = $('list').querySelector('.weekline');
+    bar ? bar.after(box) : $('list').prepend(box);
+  };
   let count = $('matchCount');
   if (hits) {
     if (!count) {
@@ -1497,7 +1512,7 @@ function applySearch() {
       count.setAttribute('role', 'status');
     }
     count.textContent = `${hits} Treffer${view === 'week' ? ' in dieser Woche' : ''}`;
-    if (!count.isConnected) $('list').prepend(count);
+    if (!count.isConnected) place(count);
   } else count?.remove();
   let none = $('noMatch');
   const inWeek = view === 'week' && lastWeekRender && +lastWeekRender[1] === +weekStart(weekOffset);
@@ -1534,7 +1549,7 @@ function applySearch() {
     clear.textContent = matching.length ? 'Gesehene zeigen' : group.length ? 'Gruppe einbeziehen' : 'Suche leeren';
     if (matching.length) clear.dataset.showWatched = '';
     if (group.length) clear.dataset.revealGroup = group.join(',');
-    if (!none.isConnected) $('list').prepend(none);
+    if (!none.isConnected) place(none);
   } else none?.remove();
   seasonMatches(q);
   titleLookup(hiddenByFilter ? '' : q);
