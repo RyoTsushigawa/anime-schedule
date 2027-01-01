@@ -31,10 +31,17 @@ const CRAWL_DELAY = 5000; // LiveChart's robots.txt asks for 5 seconds between r
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let lastRequest = 0;
-async function livechart(path) {
+// a request that hangs is given up after 30 seconds and tried once more (a hang stopped the whole run, 1 Jan 2027)
+async function livechart(path, retry = true) {
   await sleep(Math.max(0, lastRequest + CRAWL_DELAY - Date.now()));
   lastRequest = Date.now();
-  const res = await fetch('https://www.livechart.me' + path, { headers: HEADERS });
+  let res;
+  try {
+    res = await fetch('https://www.livechart.me' + path, { headers: HEADERS, signal: AbortSignal.timeout(30000) });
+  } catch (e) {
+    if (retry && e.name === 'TimeoutError') return livechart(path, false);
+    throw e;
+  }
   if (!res.ok) throw new Error(`LiveChart ${path} returned ${res.status}`);
   return res.text();
 }
@@ -44,7 +51,7 @@ async function livechart(path) {
 // since the playlist page only lists its first videos.
 async function youtube(url) {
   await sleep(CRAWL_DELAY);
-  const res = await fetch(url, { headers: { ...HEADERS, 'Accept-Language': 'en' } });
+  const res = await fetch(url, { headers: { ...HEADERS, 'Accept-Language': 'en' }, signal: AbortSignal.timeout(30000) });
   if (!res.ok) throw new Error(`YouTube returned ${res.status}`);
   return res.text();
 }
