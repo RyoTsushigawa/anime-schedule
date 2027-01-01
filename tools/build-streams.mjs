@@ -395,17 +395,23 @@ async function anilistIds(title) {
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ query: 'query ($s: String) { Page(perPage: 10) { media(search: $s, type: ANIME) { id } } }', variables: { s: title } }),
   });
-  return res.ok ? ((await res.json()).data?.Page?.media || []).map(m => String(m.id)) : [];
-  } catch { return []; } // Optional title matching must not stop LiveChart updates during an outage.
+  return res.ok ? ((await res.json()).data?.Page?.media || []).map(m => String(m.id)) : null;
+  } catch { return null; } // Optional title matching must not stop LiveChart updates during an outage (null: not asked).
 }
 // AniList's search misses some spellings ("Lulutto Lilly" is "LuluttoLilly" there), so try the
 // variants one by one, slowly, until one leads to a card of these seasons.
+// A show AniList answered for every spelling without a single hit is not on AniList at all (ANLEGION, made for a
+// German savings bank): it gets `notOnAniList`, since asking AniList more broadly on the page can't find it either.
 async function cardByAnilist(t) {
+  let nowhere = true;
   for (const v of [...new Set(t.filter(Boolean).flatMap(searchVariants))]) {
-    const card = pickCard(t, v, await anilistIds(v.search), cards);
+    const ids = await anilistIds(v.search);
+    if (!ids || ids.length) nowhere = false;
+    const card = pickCard(t, v, ids || [], cards);
     if (card) return card;
     await new Promise(r => setTimeout(r, 2500));
   }
+  return nowhere ? { notOnAniList: true } : null;
 }
 
 let slotNotes = {};
@@ -455,7 +461,11 @@ for (const t of titles) {
     if (known) card = cards.find(c => c.anilist === known) || card;
   }
   if (!card?.anilist) card = await cardByAnilist(t);
-  if (!card?.anilist) { incompletePlanGids.add(t.planGid); unmatched.push(t.filter(Boolean).join(' / ') + (t.mal ? ` (MAL ${t.mal})` : ' (no MAL link in the sheet)')); continue; }
+  if (!card?.anilist) {
+    if (!card?.notOnAniList) incompletePlanGids.add(t.planGid);
+    unmatched.push(t.filter(Boolean).join(' / ') + (card?.notOnAniList ? ' (not on AniList either)' : t.mal ? ` (MAL ${t.mal})` : ' (no MAL link in the sheet)'));
+    continue;
+  }
   if (status[card.anilist]) continue;
   // Streams and offsets depend on the region: only from home (Germany)
   byAnilist[card.anilist] = statusOnly ? [] : await streams(card.id);
