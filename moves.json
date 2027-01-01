@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-30T19:47:07.803Z",
+ "updated": "2027-01-01T12:41:34.282Z",
  "moves": [
   {
    "show": "fxsenshikurumichan",
@@ -493,18 +493,6 @@
  ],
  "absent": [
   {
-   "day": "2026-12-30",
-   "people": [
-    "Rei"
-   ]
-  },
-  {
-   "day": "2026-12-30",
-   "people": [
-    "Belly"
-   ]
-  },
-  {
    "day": "2026-12-31",
    "people": [
     "Rei"
@@ -540,7 +528,8 @@
   {
    "day": "2027-01-01",
    "people": [
-    "Belly"
+    "Belly",
+    "Matthias"
    ]
   },
   {
