@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CASH, marketOpen, tradingWindow, tradesHidden, inSeason, dropValue, fairValue, nextClose, closeParts, noise, halted, trade, settle, accountValue, ranking, demandEffect, betsLockedSum, betWindow, earlyFreezeDay, betLegOdds, betComboOdds, evaluateBetLeg } from '../boerse-core.mjs';
+import { CASH, marketOpen, tradingWindow, tradesHidden, inSeason, dropValue, fairValue, nextClose, closeParts, noise, halted, trade, settle, accountValue, valueHistory, latestPrices, ranking, demandEffect, betsLockedSum, betWindow, earlyFreezeDay, betLegOdds, betComboOdds, evaluateBetLeg } from '../boerse-core.mjs';
 import { seasonShows, updateSeason, closingDay, inFifties } from '../tools/boerse-prices.mjs';
 // Anime-Börse: the daily market (prices from AniList and the group), trading rules like Wall Street
 
@@ -235,4 +235,15 @@ test('the Börse opens on the calendar season: Herbst until New Year, then Winte
   assert.equal(inSeason('Winter 2027', at('2026-12-31T23:00:00Z')), true); // midnight in Berlin
   assert.equal(inSeason('Herbst 2026', at('2026-12-31T23:00:00Z')), false);
   assert.equal(inSeason('Quatsch', at('2027-01-02T12:00:00Z')), false);
+});
+
+test('the depot chart ends at the real value, also when old payouts are no longer kept', () => {
+  const season = { days: ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'], shows: { A: { closes: [100, 110, 120, 130] } } };
+  // 1000 start, 2 A bought on 2 Dec (221 with the fee), 50 kept from 4 Dec; 300 came from payouts no longer kept
+  const account = { cash: 1129, holdings: { A: 2 }, trades: [{ day: '2026-12-02', title: 'A', qty: 2, price: 110, fee: 1 }], payouts: [{ day: '2026-12-04', amount: 50 }] };
+  assert.deepEqual(valueHistory(account, season), [1075, 1149, 1244, 1389]);
+  assert.equal(accountValue(account, latestPrices(season)), 1389);
+  // nothing dropped: the plain replay; shares that moved along from the season before count from the start
+  const moved = { cash: 1200, carried: 450, carriedCash: 200, carriedShares: { A: 2 }, holdings: { A: 2 } };
+  assert.deepEqual(valueHistory(moved, season), [1400, 1420, 1440, 1460]);
 });
