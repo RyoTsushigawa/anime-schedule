@@ -1287,7 +1287,7 @@ function streamLinksFound(media, wo, searchTitle) {
   if (service?.search && !links.some(l => l.first))
     links.unshift({
       url: service.search + encodeURIComponent(sourceSearchTitle(searchTitle)),
-      label: service.label + ' 🔍',
+      label: service.label + '-Suche',
       color: service.color,
       main: !!service.main,
       first: true
