@@ -228,7 +228,7 @@ function renderGraves(box){
  }
  const at=Math.max(0,stones.findIndex(s=>graveKey(tab,s.show)===graveOpen));open(stones[at],yard.children[at]);
  section.append(make('h3','','Der Anime-Friedhof'),make('p','museum-fact','Hier '+(count===1?'ruht 1 Anime, den':'ruhen '+count+' Anime, die')+' ihr gemeinsam begraben habt.'),head,yard,detail,
-  make('p','club-foot','Laut Guckplan gedroppt, mit mindestens zwei verbliebenen Zusagen, aus beendeten Seasons ab Herbst 2024. Geplant, kein Beleg fürs Gesehene.'));
+  make('p','club-foot','Laut Guckplan gedroppt, mit mindestens zwei verbliebenen Zusagen, aus beendeten Seasons ab Herbst 2024.'));
  box.append(section);
 }
 // The Jeopardy cup's holders (given on jeopardy.html, kept by the votes helper), newest first
@@ -292,7 +292,7 @@ function renderStory(){
   li.append(n,bar,y);chart.append(li);
  }
  const first=archive.reduce((a,b)=>a.start<b.start?a:b);
- const chartFoot=document.createElement('p');chartFoot.className='club-foot';chartFoot.textContent='Verschiedene Anime in den Guckplänen eines Jahres, ab '+stripSeason(first.title)+'. Geplant, kein Beleg fürs Gesehene.';
+ const chartFoot=document.createElement('p');chartFoot.className='club-foot';chartFoot.textContent='Verschiedene Anime in den Guckplänen eines Jahres, ab '+stripSeason(first.title)+'.';
  box.append(eyebrow,h,chart,chartFoot);
  renderOutcomes(box);renderGraves(box);renderCups(box);renderGroup(box);
  const series=franchises();if(!series.length)return;
@@ -324,14 +324,14 @@ function museumStats(){
   const first=plans[0];
   if(partner){
    const total=new Set(plans.flatMap(tab=>getShows(tab).map(x=>norm(x.title)))).size;
-   exhibit(1,'Gemeinsam ausgewählt',total+' Anime',perspective+' und '+partner+' hatten diese Anime beide im Plan, in '+plans.length+' Seasons. Geplant, kein Beleg fürs Gesehene.',plans.at(-1));
+   exhibit(1,'Gemeinsam ausgewählt',total+' Anime',perspective+' und '+partner+' hatten diese Anime beide im Plan, in '+plans.length+' Seasons.',plans.at(-1));
    const fullest=[...plans].sort((a,b)=>getShows(b).length-getShows(a).length)[0];
    exhibit(2,'Die gemeinsamste Season',stripSeason(fullest.title),getShows(fullest).length+' Anime hatten beide im Plan.',fullest);
    return;
   }
-  exhibit(1,'Die früheste erhaltene Auswahl',stripSeason(first.title),getShows(first).length+' Anime mit dem Eintrag '+perspective+' in diesem lesbaren Plan. Keine Aussage über frühere oder tatsächlich gesehene Anime.',first);
+  exhibit(1,'Die früheste erhaltene Auswahl',stripSeason(first.title),getShows(first).length+' Anime mit '+perspective+', im ersten Plan mit diesem Namen.',first);
   const fullest=[...plans].sort((a,b)=>getShows(b).length-getShows(a).length)[0];
-  exhibit(2,'Ein besonders volles Programm',stripSeason(fullest.title),getShows(fullest).length+' unterschiedliche Anime mit diesem Eintrag im Originalplan.',fullest);
+  exhibit(2,'Ein besonders volles Programm',stripSeason(fullest.title),getShows(fullest).length+' Anime in diesem Plan.',fullest);
   return;
  }
  const timeline=[...archive].sort((a,b)=>a.start-b.start);
@@ -342,13 +342,13 @@ function museumStats(){
  })).sort((a,b)=>b.top-a.top)[0];
  $('museumExhibits').replaceChildren();
  exhibit(1,'Das älteste erhaltene Programm',stripSeason(earliest.title),
-  getShows(earliest).length+' Anime stehen im ältesten derzeit lesbaren archivierten Season-Plan.',earliest);
+  getShows(earliest).length+' Anime standen damals im Plan.',earliest);
  if(recurrent)exhibit(2,'Der Wiederholungsgast',recurrent.name,
   'Diese Reihe stand in '+recurrent.seasons.length+' Guckplan-Seasons, von '+yearSpan(recurrent)+'.',recurrent.seasons.at(-1));
  exhibit(3,'Die vollste Ausstellung',stripSeason(mostShows.title),
-  getShows(mostShows).length+' unterschiedliche Anime sind in diesem Season-Plan aufgeführt.',mostShows);
+  getShows(mostShows).length+' Anime standen in diesem Plan, mehr als in jedem anderen.',mostShows);
  if(groupSize?.top)exhibit(4,'Alle unter einem Dach',groupSize.top+' eingeplant',
-  'Die größte Zahl unterschiedlicher Personen mit einer erkennbaren Zusage zu einem einzelnen Anime. Gefunden in '+stripSeason(groupSize.tab.title)+'.',groupSize.tab);
+  'Die meisten Zusagen für einen einzigen Anime, in '+stripSeason(groupSize.tab.title)+'.',groupSize.tab);
 }
 function renderSeasons(){
  const needle=norm($('museumSearch').value);
@@ -432,7 +432,7 @@ function renderTimeMachine(){
   info.append(name,who);li.append(time,info);list.append(li);
  }
  const foot=document.createElement('p');foot.className='club-foot';
- foot.append(day.date.toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})+' laut '+stripSeason(day.tab.title)+'. Geplant, kein Beleg fürs Gesehene. ',link(day.tab.legacy?'Historischer Plan ↗':'Original-Guckplan ↗',linkTo(day.tab)));
+ foot.append(day.date.toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})+' laut '+stripSeason(day.tab.title)+'. ',link(day.tab.legacy?'Historischer Plan ↗':'Original-Guckplan ↗',linkTo(day.tab)));
  box.append(list,foot);
 }
 // "Wie sich der Plan entwickelt hat": the season's changes from its archive file (chronicle/<season>.json, built
@@ -516,7 +516,7 @@ function renderDetails(tab){
  const container=$('museumDetails');container.hidden=false;container.replaceChildren();
  const title=document.createElement('h3');title.textContent='◈ '+stripSeason(tab.title);
  container.append(title);
- const hint=document.createElement('p');hint.className='club-foot';hint.textContent=perspective?'Auswahl für '+perspective+' anhand der exakten Originalspalte. Gemeinsame und historische Namen bleiben getrennt. Eintragungen belegen keine tatsächliche Teilnahme.':'Der originale Season-Plan: Zusagen, Wochentag und Uhrzeit. Eintragungen belegen keine tatsächliche Teilnahme.';
+ const hint=document.createElement('p');hint.className='club-foot';hint.textContent=perspective?'Auswahl für '+perspective+'. Gemeinsame Einträge wie MaRyo zählen für sich.':'Der Plan dieser Season: Zusagen, Wochentag und Uhrzeit.';
  container.append(hint);
  for(const text of tab.notes||[]){const note=document.createElement('p');note.className='club-foot';note.textContent=text[0].toUpperCase()+text.slice(1)+'.';container.append(note);}
  const awards=document.createElement('section');awards.className='museum-awards';awards.hidden=true;container.append(awards);drawAwards(tab,awards);
@@ -574,7 +574,7 @@ $('museumPerson').onchange=$('museumWith').onchange=()=>{
  if(!perspective||withSelect.value===perspective)withSelect.value='';
  partner=withSelect.value;
  selected=null;$('museumDetails').hidden=true;$('museumDetails').replaceChildren();
- $('museumPerspectiveNote').textContent=partner?'Was '+perspective+' und '+partner+' beide im Plan hatten · exakter historischer Planeintrag.':perspective?'Mein Museum · exakter historischer Planeintrag. Gemeinsame Namen bleiben gemeinsame Einträge.':'Die Original-Guckpläne bleiben unverändert.';
+ $('museumPerspectiveNote').textContent=partner?'Was '+perspective+' und '+partner+' beide im Plan hatten':'';
  renderTimeMachine();museumStats();renderStory();renderSeasons();
 };
 Promise.all([loadArchive(),loadCovers(),loadCups()]).then(()=>{

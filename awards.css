@@ -369,7 +369,7 @@ html:has(.awards-show:fullscreen) { scrollbar-gutter: auto; }
 .awards-preview-head small { flex: none; color: var(--muted); font-size: var(--fs-sm); }
 .awards-preview-card[data-state="open"] { border-style: dashed; }
 .awards-preview-card[data-state="open"] small, .awards-preview-card[data-state="partial"] small { color: var(--accent-ink); font-weight: 600; }
-.awards-preview-card ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.awards-preview-card ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .awards-preview-card li { display: grid; grid-template-columns: 2.2em minmax(0, 1fr); gap: 6px; align-items: baseline; font-size: var(--fs-sm); }
 .awards-preview-card li i { font-style: normal; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
 .awards-preview-card li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -2091,7 +2091,7 @@ const rowSlots = r =>
 function episodeNumberWarning(media) {
   const count = MAL.episodeMismatch(media);
   return count
-    ? ` <span class="catchup-tag" title="Unterschiedliche Folgenzahlen in AniList und MyAnimeList – Zuordnung prüfen">Folgenzahl: AniList ${count.anilist} · MAL ${count.mal}</span>`
+    ? ` <span class="catchup-tag" title="Unterschiedliche Folgenzahlen in AniList und MyAnimeList, bitte Zuordnung prüfen">Folgenzahl: AniList ${count.anilist} · MAL ${count.mal}</span>`
     : '';
 }
 function episodeTags(episodes, total, long = false, double = false) {

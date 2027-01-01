@@ -213,7 +213,7 @@ export async function mountAnswers(host, door, dependencies = {}) {
         drawList();
         dependencies.onAnswered?.();
         status.textContent =
-          'Gespeichert. Eure Gruppe kann deine Antwort hier lesen – auch morgen.' +
+          'Gespeichert. Eure Gruppe kann deine Antwort hier lesen, auch morgen noch.' +
           (data.earned ? ` +${data.earned} Taler für die Börse.` : '');
       } catch (e) {
         if (host.isConnected) status.textContent = notSaved(e) + ' Dein Entwurf bleibt erhalten.';

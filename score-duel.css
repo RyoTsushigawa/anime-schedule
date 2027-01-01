@@ -1,7 +1,7 @@
 /* Score-Duell: the Cover Quiz's quiet card layout, two covers side by side */
 .duel-layout{max-width:740px;margin:24px auto 52px;padding:0 16px;display:flex;flex-direction:column;gap:var(--sp-4)}
 .duel-title{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
-.duel-title h2{margin:0 0 5px;font-size:22px}
+.duel-title h2{margin:0 0 6px;font-size:22px}
 .duel-title p,.duel-footnote,.duel-status{margin:0;color:var(--muted);font-size:var(--fs-md)}
 .duel-mode{flex:none}
 .duel-mode button{min-height:30px;font-size:var(--fs-sm)}
@@ -33,11 +33,11 @@
 .duel-review-pair{padding:12px;border:1px solid var(--line);border-radius:var(--ui-radius);background:var(--card)}
 .duel-review-pair> b{display:block;margin-bottom:8px;color:var(--muted);font-size:var(--fs-sm)}
 .duel-review-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.duel-review-choice{min-width:0;display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:3px 9px;padding:8px;border:1px solid var(--line);border-radius:var(--r-sm)}
+.duel-review-choice{min-width:0;display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:4px 8px;padding:8px;border:1px solid var(--line);border-radius:var(--r-sm)}
 .duel-review-choice img{grid-row:span 3;width:42px;height:58px;object-fit:cover;border-radius:5px}
 .duel-review-choice span{overflow-wrap:anywhere;font-size:var(--fs-sm)}
 .duel-review-choice>b{font-size:var(--fs-md)}
 .duel-review-choice small{color:var(--muted);font-size:var(--fs-xs)}
 .duel-review-choice.picked{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--card))}
 .duel-review-choice.higher{box-shadow:inset 3px 0 var(--good)}
-@media(max-width:420px){.duel-review-choice{grid-template-columns:34px minmax(0,1fr);padding:6px;gap:3px 6px}.duel-review-choice img{width:34px;height:48px}}
+@media(max-width:420px){.duel-review-choice{grid-template-columns:34px minmax(0,1fr);padding:6px;gap:4px 6px}.duel-review-choice img{width:34px;height:48px}}

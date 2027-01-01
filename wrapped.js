@@ -220,14 +220,14 @@ function wrappedFoodCards(season,name,person,people) {
  return [{
   kicker:season+' · Anime trifft Sandwich',title:f.title+' Sub',scene:'tafel',art:'sub',
   html:'<p><b>Brot:</b> '+wrappedSafe(f.bread)+'</p><p><b>Belag:</b> '+wrappedSafe(fillings)+'</p><p><b>Sauce:</b> '+wrappedSafe(f.sauce)+'</p>',
-  note:'Spielerischer Subway-inspirierter Vorschlag für '+name+'. Keine offizielle Bestellung oder Garantie für ein erhältliches Menü.'
+  note:'Ein Vorschlag für '+name+', nicht von Subway. Ob es alle Zutaten gibt, hängt vom Laden ab.'
  },{
   kicker:season+' · Anime Wrap für zu Hause',title:f.wrap.title+'-Wrap',scene:'picknick',art:'wrap',
   html:'<p><b>Zutaten für 1 Wrap:</b> 1 große Tortilla, ca. 100 g '+wrappedSafe(f.wrap.protein)+', '+wrappedSafe(f.wrap.vegetables)+', 1–2 EL '+wrappedSafe(f.wrap.sauce)+'.</p>'+
    '<p><b>1.</b> Belag vorbereiten: Gemüse waschen und schneiden. Den Belag wie in der Zutatenliste angegeben vorbereiten.</p>'+
    '<p><b>2.</b> Tortilla kurz erwärmen, Sauce darauf verstreichen und Gemüse und Belag darauf verteilen.</p>'+
    '<p><b>3.</b> Seiten einklappen, fest einrollen und nach Wunsch kurz in einer Pfanne anrösten.</p>',
-  note:'Einfaches selbstgemachtes Rezept, kein offizielles Subway-Produkt.'
+  note:'Ein Rezept für zu Hause, nicht von Subway.'
  }];
 }
 // counts on by one per season (the year is a fifth one), so recipes and jokes change but stay the same on every device
@@ -626,7 +626,7 @@ async function wrappedRender(fresh=false) {
     title:person?(shared?'Zwei Menschen. Ein Guckplan.':'Das war dein Anime-Programm.'):'Da kam einiges zusammen.',scene:'kino',
     wall:stats.audience.map(s=>coverOf(media,s.key,'cover')).filter(Boolean).slice(0,20),
     html:'<div class="big">'+stats.shows+'</div><p>Serien standen auf '+yours+' Plan. '+(shared?'Eure gemeinsame Auswahl zählt dabei einmal, schließlich teilt ihr euch den Plan.':person?'Von den gemeinsamen Runden bis zu deinen eigenen kleinen Entdeckungen.':'Manche für die große Runde, andere nur für ein paar von euch.')+'</p>'+wrappedMetrics([[wrappedHours(stats.minutes)+' h','geplant pro Woche'],person?[activeDays,'Tage mit Anime im Plan']:[WrappedStats.peopleCount(active),'Menschen · MaRyo zählt zwei'],['≈ '+oneDigit(daysInARow(media)),'Tage, alles am Stück']]),
-    note:'Aus dem Guckplan, nicht aus gemessener Watchtime. Pro Slot sind 30 Minuten angesetzt; parallele Serien zählen zeitlich einmal. „Am Stück“: Folgen mal Länge laut AniList, sonst 12 Folgen mit 24 Minuten.'
+    note:'Gerechnet aus dem Guckplan mit 30 Minuten pro Slot. Parallele Serien zählen einmal. „Am Stück“: Folgen mal Länge laut AniList, sonst 12 Folgen mit 24 Minuten.'
   }];
   if(tab.parts){
     // Jahres-Wrapped: shows per season, and the ones that stayed for more than one
@@ -639,8 +639,8 @@ async function wrappedRender(fresh=false) {
   }
   const max=Math.max(1,...stats.days.map(d=>d[1]));
   if(stats.shows)cards.push({kicker:person?(shared?'Eure Woche':'Deine Woche'):'Eure Woche',title:'Am '+biggestDay+' war am meisten geplant.',scene:'kalender',
-    html:'<p>'+(tab.parts?'Im Schnitt ':'')+oneDigit(stats.busiest[1])+' Slots, also ungefähr '+wrappedHours(stats.busiest[1]*30)+' Stunden Anime. '+(stats.busiest[1]>=5?'Da konnte man es sich ruhig etwas länger gemütlich machen.':'Ein guter Anlass, es sich zusammen gemütlich zu machen.')+'</p><div class="bars">'+stats.days.map(([d,n])=>'<div class="bar-item'+(d===stats.busiest[0]?' top':'')+'"><b>'+oneDigit(n)+'</b><div class="bar-fill" data-css="--height:'+Math.round(n/max*170)+'px"></div>'+d+'</div>').join('')+'</div>',
-    note:(tab.parts?'Geplante Slots pro Woche, Durchschnitt der Seasons.':'Geplante Slots pro Woche.')+' Das sagt nichts darüber aus, wie viele Folgen tatsächlich geschaut wurden.'});
+    html:'<p>'+(tab.parts?'Im Schnitt ':'')+oneDigit(stats.busiest[1])+(stats.busiest[1]===1?' Slot':' Slots')+', also ungefähr '+wrappedHours(stats.busiest[1]*30)+' Stunden Anime.</p><div class="bars">'+stats.days.map(([d,n])=>'<div class="bar-item'+(d===stats.busiest[0]?' top':'')+'"><b>'+oneDigit(n)+'</b><div class="bar-fill" data-css="--height:'+Math.round(n/max*170)+'px"></div>'+d+'</div>').join('')+'</div>',
+    note:tab.parts?'Geplante Slots pro Woche, Durchschnitt der Seasons.':'Geplante Slots pro Woche.'});
   const genres=WrappedStats.genres(stats.keys,media).slice(0,5);
   if(genres.length>2)cards.push({kicker:person?(shared?'Euer Geschmack':'Dein Geschmack'):'Euer Geschmack',title:genres[0][0]+' ging immer.',scene:'regal',
     html:'<p>'+genres[0][2]+' % der Serien auf '+yours+' Plan hatten dieses Genre. Dicht dahinter: '+wrappedSafe(genres[1][0])+' und '+wrappedSafe(genres[2][0])+'.</p>'+wrappedMeter(genres.map(([g,n])=>[g,n+' Serien',n/genres[0][1]])),
@@ -650,16 +650,16 @@ async function wrappedRender(fresh=false) {
     const five=stats.audience.filter(s=>s.count>1).slice(0,5);
     cards.push({kicker:'Hier kamen viele zusammen',title:'Welche Serie hatten die meisten auf dem Plan?',scene:'konzert',party:true,
       html:'<ol class="rank countdown">'+five.map((s,i)=>'<li><small>'+(i+1)+'</small>'+wrappedSecret((coverOf(media,s.key,'cover')?'<img src="'+coverOf(media,s.key,'cover')+'" alt="">':'')+wrappedSafe(s.title),five.length-i)+'<b>'+s.count+' Pläne</b></li>').join('')+'</ol>',bets:wrappedCountdownBets(five,stats.audience),
-      note:'Gezählt werden Plan-Einträge. MaRyo ist ein Eintrag für zwei Menschen; Vielleicht und bedingte Zusagen sind eingeschlossen. Bei Gleichstand nach Alphabet.'});
+      note:'Gezählt werden Plan-Einträge. MaRyo ist ein Eintrag, „Vielleicht“ und bedingte Zusagen zählen mit. Bei Gleichstand nach Alphabet.'});
   }
   if(!person)cards.push(...wrappedLieCard(season,stats.audience.map(s=>s.title)));
   if(topShow&&person)cards.push({kicker:shared?'Eure größte Runde':'Deine größte Runde',title:topShow.title,scene:'konzert',cover:coverOf(media,topShow.key),
-    html:'<div class="big">'+topShow.count+'</div><p>Plan-Einträge hatten diese Serie dabei. Eine von '+(shared?'euren':'deinen')+' Serien mit besonders viel Gesellschaft.</p>',note:'Gezählt werden Plan-Einträge. MaRyo ist ein Eintrag für zwei Menschen; Vielleicht und bedingte Zusagen sind eingeschlossen.'});
+    html:'<div class="big">'+topShow.count+'</div><p>Plan-Einträge hatten diese Serie dabei. Eine von '+(shared?'euren':'deinen')+' Serien mit der größten Runde.</p>',note:'Gezählt werden Plan-Einträge. MaRyo ist ein Eintrag, „Vielleicht“ und bedingte Zusagen zählen mit.'});
   if(stats.partner&&person)cards.push({kicker:shared?'Oft an eurer Seite':'Oft an deiner Seite',title:stats.partner[0],scene:'sakura',
-    html:'<p>'+stats.partner[1]+' gemeinsame Serien im Plan. Da gab es einige Gelegenheiten für ein „Schauen wir die zusammen?“</p>'+wrappedMeter(stats.ranking.slice(0,5).map(([p,n])=>[{person:p},n+' gemeinsam',n/stats.partner[1],colorOf(p)])),note:'Verglichen werden Serien in den Plänen, keine Anwesenheitslisten. MaRyo ist hier ein gemeinsamer Plan für zwei Menschen.'});
+    html:'<p>'+stats.partner[1]+' gemeinsame Serien im Plan.</p>'+wrappedMeter(stats.ranking.slice(0,5).map(([p,n])=>[{person:p},n+' gemeinsam',n/stats.partner[1],colorOf(p)])),note:'Gezählt werden gemeinsame Serien in den Plänen. MaRyo ist ein Plan für zwei.'});
   if(stats.partner&&!person){
     cards.push({kicker:'Besonders viel gemeinsam',title:'Zwei Pläne, eine Wellenlänge. Wer ist es?',scene:'sakura',party:true,
-      html:'<div class="big">'+stats.partner[1]+'</div><p>gemeinsame Serien im Plan. Gute Voraussetzungen für gemeinsame Anime-Abende.</p><div class="duo">'+names(stats.partner[0]).map(wrappedPerson).map((p,i)=>wrappedSecret(p,i+1)).join('<i>+</i>')+'</div>',bets:wrappedPairBets(stats.partner,wrappedRecords,active),note:'Verglichen werden Serien in den Plänen, keine Anwesenheitslisten. MaRyo ist hier ein gemeinsamer Plan für zwei Menschen.'});
+      html:'<div class="big">'+stats.partner[1]+'</div><p>gemeinsame Serien im Plan.</p><div class="duo">'+names(stats.partner[0]).map(wrappedPerson).map((p,i)=>wrappedSecret(p,i+1)).join('<i>+</i>')+'</div>',bets:wrappedPairBets(stats.partner,wrappedRecords,active),note:'Gezählt werden gemeinsame Serien in den Plänen. MaRyo ist ein Plan für zwei.'});
     const grid=WrappedStats.overlap(wrappedRecords,active);
     let far=null;grid.forEach((row,i)=>row.forEach((c,j)=>{if(j>i&&(!far||c.share<far.share))far={share:c.share,both:c.both,pair:[active[i],active[j]]};}));
     if(active.length>2)cards.push({kicker:'Wer passt zu wem?',title:'Die Karte eurer Geschmäcker.',scene:'sterne',
@@ -668,16 +668,16 @@ async function wrappedRender(fresh=false) {
   }
   if(!person&&stats.parallel)cards.push({kicker:'Alle haben etwas gefunden',title:'Zusammen da. Unterschiedliche Serien.',scene:'fenster',fan:covers(stats.audience.slice(5)),html:'<div class="big">'+stats.parallel+'</div><p>Slots mit parallelen Serien. So war für verschiedene Geschmäcker Platz, ohne dass der Abend für alle länger werden musste.</p>',note:'Parallelität laut Guckplan. Ein Slot ohne Uhrzeit wird nur mit expliziter Slotnummer zusammengelegt.'});
   if(stats.exclusive.length)cards.push({kicker:person?(shared?'Nur auf eurem Plan':'Nur auf deinem Plan'):'Die kleinen Eigenprogramme',title:person?'Ein bisschen was nur für '+(shared?'euch.':'dich.'):'Nicht alles muss die ganze Runde schauen.',scene:'schatz',fan:covers(stats.exclusive),
-    html:'<div class="big">'+stats.exclusive.length+'</div><p>'+(stats.exclusive.length===1?'Serie stand':'Serien standen')+' auf genau einem Gruppenplan. '+(person?'Auch schön, etwas ganz Eigenes dabei zu haben.':'Für persönliche Vorlieben war also ebenfalls Platz.')+'</p>'+wrappedRank(stats.exclusive.slice(0,3).map(s=>[s.title,person?'nur '+(shared?'ihr':'du'):{person:wrappedRecords.find(r=>r.key===s.key).person}])),note:shared?'Diese Auswahl gehört eurem gemeinsamen MaRyo-Plan, das sind keine Einzelpicks nur einer Person.':'Verglichen wird nur diese Gruppe, nicht die allgemeine Beliebtheit der Serien.'});
+    html:'<div class="big">'+stats.exclusive.length+'</div><p>'+(stats.exclusive.length===1?'Serie stand':'Serien standen')+' nur auf einem einzigen Plan.</p>'+wrappedRank(stats.exclusive.slice(0,3).map(s=>[s.title,person?'nur '+(shared?'ihr':'du'):{person:wrappedRecords.find(r=>r.key===s.key).person}])),note:shared?'Gezählt für euren gemeinsamen MaRyo-Plan.':'Verglichen mit den Plänen eurer Gruppe.'});
   // the least known show on AniList that at least two (for a person: they themselves) had in the plan
   const hidden=stats.audience.filter(s=>(person||s.count>1)&&media.get(s.key)?.popularity).sort((a,b)=>media.get(a.key).popularity-media.get(b.key).popularity)[0];
   if(hidden)cards.push({kicker:person?(shared?'Euer Geheimtipp':'Dein Geheimtipp'):'Euer Geheimtipp',title:hidden.title,scene:'schatz',cover:coverOf(media,hidden.key),
     html:'<div class="big">'+media.get(hidden.key).popularity.toLocaleString('de-DE')+'</div><p>Menschen auf ganz AniList haben diese Serie in ihrer Liste. Bei euch stand sie auf '+(hidden.count===1?'einem Plan.':hidden.count+' Plänen.')+'</p>',note:'Die Serie aus dem Plan mit den wenigsten AniList-Einträgen'+(person?'.':', die mindestens zwei von euch hatten.')});
   cards.push(...wrappedBreathCard(stats.audience.map(s=>s.title),person,shared));
   cards.push(...wrappedTimeCard(daysInARow(media)*1440,stats.keys.reduce((n,k)=>n+episodesOf(media,k),0),person,shared));
-  if(stats.night)cards.push({kicker:stats.night.minutes>=1320?'Für die späte Runde':'Der letzte geplante Start',title:stats.night.minutes>=1320?'Eine ging noch.':'So klang der Abend aus.',scene:'nacht',html:'<div class="big">'+stats.night.time.split(':').map(v=>v.padStart(2,'0')).join(':')+'</div><p>'+wrappedSafe(stats.night.title)+' war '+(stats.night.minutes>=1320?'für die späte Runde':'als spätester Start')+' eingetragen ('+wrappedSafe(stats.night.day+(tab.parts?', '+stats.night.season:''))+'). '+(stats.night.minutes>=1320?'Wer noch wach war, hatte also noch etwas vor.':'Ein schöner Punkt, um den Abend ausklingen zu lassen.')+'</p>',note:'Späteste Startzeit im Plan. Serien ohne Uhrzeit zählen hier nicht; eine tatsächliche Schlafenszeit wird nicht erfasst.'});
+  if(stats.night)cards.push({kicker:stats.night.minutes>=1320?'Für die späte Runde':'Der letzte geplante Start',title:stats.night.minutes>=1320?'Eine ging noch.':'So klang der Abend aus.',scene:'nacht',html:'<div class="big">'+stats.night.time.split(':').map(v=>v.padStart(2,'0')).join(':')+'</div><p>'+wrappedSafe(stats.night.title)+' war '+(stats.night.minutes>=1320?'für die späte Runde':'als spätester Start')+' eingetragen ('+wrappedSafe(stats.night.day+(tab.parts?', '+stats.night.season:''))+').</p>',note:'Späteste Startzeit im Plan. Serien ohne Uhrzeit zählen nicht.'});
   if(person){const total=WrappedStats.plan(wrappedRecords,wrappedPlan.people).shows;cards.push({kicker:shared?'Eure eigene Mischung':'Deine eigene Mischung',title:shared?'Ein Plan nach eurem Geschmack.':'Ein Plan nach deinem Geschmack.',scene:'zug',html:wrappedMetrics([[stats.shows,shared?'Serien auf eurem Plan':'Serien auf deinem Plan'],[total,'Serien in der ganzen Gruppe'],[stats.partners,'andere Pläne mit Überschneidungen']])+'<p>'+ (shared?'Euer gemeinsamer Plan':'Deine Auswahl')+' muss keine Rangliste gewinnen. Hauptsache, es ist etwas dabei, auf das '+you+(plural?' Lust habt.':' Lust hast.')+'</p>',note:'Es geht um die Auswahl im Plan, nicht darum, wer mehr geschafft hat.'});}
-  else {const full=stats.perPerson.filter(([,count])=>count);if(full.length)cards.push({kicker:'Für jeden etwas dabei',title:'Viele Pläne. Nicht alle gleich voll.',scene:'zug',html:wrappedMeter(full.map(([n,count])=>[{person:n},count+' Serien',count/full[0][1],colorOf(n)])),note:'Serien pro Plan-Eintrag, MaRyo ist ein gemeinsamer Plan für zwei Menschen. Keine persönliche Leistungsrangliste und keine tatsächlich gesehenen Folgen.'});}
+  else {const full=stats.perPerson.filter(([,count])=>count);if(full.length)cards.push({kicker:'Für jeden etwas dabei',title:'Viele Pläne. Nicht alle gleich voll.',scene:'zug',html:wrappedMeter(full.map(([n,count])=>[{person:n},count+' Serien',count/full[0][1],colorOf(n)])),note:'Serien pro Plan. MaRyo ist ein Plan für zwei.'});}
   return cards;
   }
   // one title per person; in the group view the names stay hidden until someone has guessed
@@ -725,7 +725,7 @@ async function wrappedRender(fresh=false) {
     wrappedDraw(cards);
     $('status').textContent=wrappedTabNote||wrappedPlanNote?'Gespeicherter Guckplan · Neu laden versucht es erneut.':season+' · aus eurem Guckplan.';
     $('status').textContent+=wrappedMediaNote;
-    $('sources').textContent=(wrappedTabNote+' '+wrappedPlanNote+' Dieser Rückblick basiert auf dem aktuellen Guckplan, einschließlich Vielleicht und bedingter Zusagen. MaRyo zählt als zwei Menschen mit einem gemeinsamen Plan. Cover, Genres und Folgenzahlen von AniList. Keine persönlichen Listen, keine Watch-Historie, keine temporären Wochenverschiebungen.').trim();
+    $('sources').textContent=(wrappedTabNote+' '+wrappedPlanNote+' Gezählt wird, was im Guckplan steht, auch „Vielleicht“ und bedingte Zusagen. Verschiebungen einzelner Wochen fehlen. Cover, Genres und Folgenzahlen von AniList.').trim();
     return;
   }
   let profiles=[...new Map(selected.flatMap(p=>Array.isArray(wrappedProfiles[p])?wrappedProfiles[p]:[]).filter(p=>p?.name).map(p=>[wrappedAccountKey(p),p])).values()];
@@ -787,7 +787,7 @@ async function wrappedRender(fresh=false) {
   $('status').textContent=failures.length?`Teilweise Daten: ${failures.join(' · ')}`:(wrappedTabNote||wrappedPlanNote?'Gespeicherte Daten · Neu laden versucht es erneut.':'Dein Wrapped ist bereit.');
   $('status').textContent+=wrappedMediaNote;
   const stale=results.filter(r=>r.stale);
-  $('sources').textContent=`${wrappedTabNote} ${wrappedPlanNote} Guckplan-Snapshot: ${new Date().toLocaleDateString('de-DE')}. Season: ${season}. Plan-Daten sind keine Watch-Historie; temporäre Wochenverschiebungen sind nicht eingerechnet. ${person?'Persönliche Serienauswahl.':'Konten zählen einmal; ausdrücklich gekoppelte AniList/MAL-Listen werden nicht doppelt gezählt.'} ${undated?undated+' undatierte Abschlüsse aus der gesamten Liste wurden nicht dieser Season zugeordnet. ':''}${stale.length?'Gespeicherte Listen statt Live-Daten: '+stale.map(r=>r.profile.name+' ('+new Date(r.time).toLocaleDateString('de-DE')+')').join(', '):''}`;
+  $('sources').textContent=`${wrappedTabNote} ${wrappedPlanNote} Guckplan-Snapshot: ${new Date().toLocaleDateString('de-DE')}. Season: ${season}. Verschiebungen einzelner Wochen fehlen. ${person?'Persönliche Serienauswahl.':'Gekoppelte Listen auf AniList und MAL zählen einmal.'} ${undated?undated+' undatierte Abschlüsse aus der gesamten Liste wurden nicht dieser Season zugeordnet. ':''}${stale.length?'Gespeicherte Listen statt Live-Daten: '+stale.map(r=>r.profile.name+' ('+new Date(r.time).toLocaleDateString('de-DE')+')').join(', '):''}`;
 }
 async function wrappedLoad(fresh = false) {
   const loadGeneration=++wrappedLoadGeneration; ++wrappedGeneration;wrappedReady=false;

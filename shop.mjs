@@ -163,7 +163,7 @@ function draw(message = '') {
   const top = state.guest
     ? '<p class="sh-msg">Das ist das Angebot. Kaufen und Tragen gehen, sobald du oben angemeldet bist.</p>'
     : `<div class="sh-top"><span class="sh-coin big" aria-hidden="true">T</span><div><b>${taler(state.balance)} Taler</b>
-      <small>${esc(person)} · verdient mit Spielen, Guckplan-Stimmen, Troddl, Club und Awards (${taler(state.earned)})${state.vault > 0 ? `, dazu ${taler(state.vault)} aus dem Börsen-Tresor` : ''}, davon ausgegeben ${taler(state.spent)}.${state.vault > 0 ? ` Im Tresor sind noch ${taler(state.vaultLeft)}.` : ''} Die laufende Börse und die Gesamtwertung bleiben davon unberührt.</small></div>
+      <small>${esc(person)} · verdient mit Spielen, Guckplan-Stimmen, Troddl, Club und Awards (${taler(state.earned)})${state.vault > 0 ? `, dazu ${taler(state.vault)} aus dem Börsen-Tresor` : ''}, davon ausgegeben ${taler(state.spent)}.${state.vault > 0 ? ` Im Tresor sind noch ${taler(state.vaultLeft)}.` : ''} Ausgeben ändert nichts an der Börse und der Gesamtwertung.</small></div>
       <a class="pill" href="profil.html?p=${encodeURIComponent(person)}">Zum Profil</a></div>`;
   $('shShop').innerHTML = `${top}
     ${message ? `<p class="sh-msg" role="status">${esc(message)}</p>` : ''}

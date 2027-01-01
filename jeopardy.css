@@ -1,7 +1,7 @@
 /* Jeopardy: the site's quiet cards and pills; the board itself is the one big, bold thing (it's shared on screen). */
 .jeo { max-width: 1180px; margin: 20px auto 56px; padding: 0 16px; }
 .jeo-view { display: flex; flex-direction: column; gap: 14px; }
-.jeo-intro h2, .jeo-setup h2 { margin: 0 0 5px; font-size: 22px; }
+.jeo-intro h2, .jeo-setup h2 { margin: 0 0 6px; font-size: 22px; }
 .jeo-intro p, .jeo-muted { margin: 0; color: var(--muted); font-size: var(--fs-md); max-width: 70ch; }
 .jeo-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
 .jeo-year { display: inline-flex; gap: var(--sp-1); }
@@ -16,7 +16,7 @@
 .jeo-second { flex-wrap: wrap; cursor: default; }
 .jeo-second select { max-width: 100%; }
 .jeo-check span { color: var(--muted); font-size: var(--fs-sm); }
-.jeo kbd { font: 600 11px/1 inherit; padding: 2px 5px; border: 1px solid var(--line); border-radius: var(--r-xs); background: var(--card); }
+.jeo kbd { font: 600 11px/1 inherit; padding: 2px 6px; border: 1px solid var(--line); border-radius: var(--r-xs); background: var(--card); }
 
 /* Library */
 .jeo-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 10px; }

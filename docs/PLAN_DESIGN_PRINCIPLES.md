@@ -78,6 +78,7 @@ One language on the Plan and every tool page. Keep to it when adding or changing
 - German everywhere, also for data from English sources (LiveChart notes are translated in `noteReason`, app.js: "3 Wochen keine Folge", "Sportübertragung").
 - Retry buttons say "Nochmal versuchen"; "Neu laden" only where the page itself reloads.
 - Signed out: start with "Nicht angemeldet:" (also when the chosen person has a list linked: "Nicht angemeldet: Marvin hat AniList milkyway95 hinterlegt, auf der Hauptseite verbinden." The page reloads by itself once the login arrives from the Plan in the same browser; plus the Discord button) and point to "auf der Hauptseite AniList oder MyAnimeList verbinden"; use `Identity.askSignIn` wherever PIN or Discord also work. In the Plan's dialogs (Abwesend, Verspätung, Pinnwand) use its short form, one line and a button.
+- Small print says how a number is counted, once per page (Museum, Wrapped). No disclaimers for things nobody assumed ("no changes to your lists", "no proof of watching", "not stored") and no filler sentence after a fact. A comma or a new sentence instead of a dash.
 - An error says what is missing, once ("Season-Listen sind gerade nicht verfügbar: Google antwortet gerade nicht").
 
 **Notices and menus**
