@@ -50,7 +50,7 @@ function drawJar(){
   $('jarResults').replaceChildren();
   const list=document.createElement('div');list.className='club-reveal';
   for(const [p,picks] of Object.entries(jar?.entries||{})){
-   const card=document.createElement('article'),heading=document.createElement('b');heading.textContent='✦ '+p;card.append(heading);
+   const card=document.createElement('article'),heading=document.createElement('b');heading.textContent=p;card.append(heading);
    // decided at the Awards' Auflösen (votes helper): ✓ for a hit, the right answer after a miss
    const result=jar?.result;
    for(const [id,title] of questions){
@@ -79,7 +79,7 @@ function drawJar(){
   box.append(h,desc,select);$('jarQuestions').append(box);
  }
  $('jarSave').disabled=locked||!Identity.canAct(person)||!api;
- $('jarSave').textContent=locked?'Vorhersagen sind versiegelt':'Meine Vorhersagen versiegeln ✦';
+ $('jarSave').textContent=locked?'Vorhersagen sind versiegelt':'Meine Vorhersagen versiegeln';
 }
 const scoreCache=new Map();
 async function loadScores(){
@@ -135,8 +135,8 @@ function drawDraftInfo(){
  if(!d){info.textContent=countdown(selectedSeason(),'draft');return;}
  if(!d.locks?.length){info.textContent='Der Draft startet, sobald der erste Starttermin der Season feststeht.';return;}
  const n=d.locks.length,now=Date.now();
- if(now<d.opens)info.textContent='✦ Der Draft öffnet am '+berlinDate(d.opens,{weekday:'long',day:'numeric',month:'long'})+' · '+n+' Runden, jeden Dienstag eine.';
- else if(d.open)info.textContent='✦ Runde '+d.round+' von '+n+' · Picks bis '+berlinDate(lastDay(d.locks[d.round-1]),{weekday:'short',day:'numeric',month:'short'})+' 23:59 · Die Runde wird in der Nacht auf Dienstag ausgelost.';
+ if(now<d.opens)info.textContent='Der Draft öffnet am '+berlinDate(d.opens,{weekday:'long',day:'numeric',month:'long'})+' · '+n+' Runden, jeden Dienstag eine.';
+ else if(d.open)info.textContent='Runde '+d.round+' von '+n+' · Picks bis '+berlinDate(lastDay(d.locks[d.round-1]),{weekday:'short',day:'numeric',month:'short'})+' 23:59 · Die Runde wird in der Nacht auf Dienstag ausgelost.';
  else info.textContent='Draft abgeschlossen · '+d.settled+' von '+n+' Runden ausgewertet.';
  const people=$('draftJoined');people.replaceChildren();
  for(const p of d.joined||[]){const pill=document.createElement('a');pill.href='profil.html?p='+encodeURIComponent(p);pill.className='club-who';pill.textContent='✓ '+p;people.append(pill);}
@@ -300,7 +300,7 @@ function drawBets(){
  const key=selectedSeason(),b=stocks?.betting,open=!!b?.open,verified=!!person&&Identity.canAct(person),account=stocks?.account;
  const closeDay=b?new Date(Date.parse(b.close)-1).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',weekday:'short',day:'numeric',month:'short'}):'';
  $('betsTimer').textContent=!stocks?'Season-Wetten: Daten werden geladen …'
-  :open?'✦ Wetten offen bis '+closeDay+' (Ende der ersten Season-Woche) · Auswertung nach 3 Wochen und am Season-Ende.'
+  :open?'Wetten offen bis '+closeDay+' (Ende der ersten Season-Woche) · Auswertung nach 3 Wochen und am Season-Ende.'
   :'Die Season-Wetten für '+yearSeason(key)+' sind geschlossen. Gewettet wird bis zum Ende der ersten Season-Woche.';
  const wallet=$('betsWallet');wallet.replaceChildren();
  const pill=text=>{const x=document.createElement('span');x.textContent=text;wallet.append(x);};

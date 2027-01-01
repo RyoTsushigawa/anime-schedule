@@ -14,7 +14,7 @@ test('seasons: name, start, end and the countdown in each phase', () => {
   assert.equal(core.yearSeason('fall-2026'), 'Herbst 2026');
   assert.equal(new Date(core.seasonStart('winter-2027')).toISOString().slice(0, 10), '2027-01-01');
   assert.equal(new Date(core.seasonEnd('fall-2026')).toISOString().slice(0, 10), '2027-01-01');
-  assert.match(core.countdown('winter-2027', 'jar', Date.UTC(2026, 11, 18)), /^✦ Einsendeschluss vor Season-Start: 1\. Jan\. 2027$/);
+  assert.match(core.countdown('winter-2027', 'jar', Date.UTC(2026, 11, 18)), /^Einsendeschluss vor Season-Start: 1\. Jan\. 2027$/);
   assert.equal(core.countdown('fall-2026', 'jar', Date.UTC(2026, 11, 18)), 'Versiegelt bis zum Ende der Season.');
   assert.match(core.countdown('summer-2026', 'draft', Date.UTC(2026, 11, 18)), /^Die Season ist abgeschlossen/);
 });

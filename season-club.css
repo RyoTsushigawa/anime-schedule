@@ -24,7 +24,7 @@
 .club-panel-head{display:flex;justify-content:space-between;gap:20px}
 .club-panel-head h2{font-size:27px;letter-spacing:-.03em;margin:5px 0}
 .club-panel-head p{font-size:var(--fs-md);color:var(--muted);line-height:1.6;margin:0 0 14px;max-width:620px}
-.club-seal{width:74px;height:74px;display:grid;place-items:center;flex:none;font-size:43px;border:2px dashed color-mix(in srgb,var(--accent) 60%,var(--line));color:var(--accent-ink);border-radius:100%;rotate:-12deg}
+.club-seal{width:74px;height:74px;display:grid;place-items:center;flex:none;font-size:43px;border:2px dashed color-mix(in srgb,var(--accent) 60%,var(--line));color:var(--accent-ink);border-radius:100%;rotate:-12deg}.club-seal svg{width:1.07em;height:1.07em}
 .club-countdown{padding:11px 14px;border:1px dashed color-mix(in srgb,var(--accent) 48%,var(--line));border-radius:var(--ui-radius);font-size:var(--fs-sm);font-weight:700;color:var(--accent-ink);margin:12px 0}
 .club-roster{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-bottom:15px}
 .club-roster span{padding:4px 10px;border-radius:var(--r-pill);background:var(--bg);font-size:var(--fs-sm)}

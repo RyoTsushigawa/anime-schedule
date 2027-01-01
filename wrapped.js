@@ -607,7 +607,7 @@ async function wrappedRender(fresh=false) {
   const allowLists=WrappedStats.listsAllowed(tab);
   $('profileButton').hidden=!allowLists;
   $('introHeading').innerHTML=(tab.parts?(plural?'Euer Jahr.':'Dein Jahr.'):(plural?'Eure Season.':'Deine Season.'))+'<br><em>Eine Menge Anime.</em>';
-  $('introText').textContent=shared?'MaRyo: zwei Menschen, ein gemeinsamer Guckplan. Hier geht es um eure Auswahl zusammen.':person?'Ein kleiner Rückblick auf deine Auswahl und die Leute, mit denen sie sich überschneidet.':'Ein kleiner Rückblick auf eure Pläne, gemeinsamen Serien und gut gefüllten Abende.';
+  $('introText').textContent=shared?'MaRyo: zwei Menschen, ein gemeinsamer Guckplan. Hier geht es um eure Auswahl zusammen.':person?'Deine Auswahl und die Leute, mit denen sie sich überschneidet.':'Eure Pläne, gemeinsame Serien und gut gefüllte Abende.';
   // people without a single show (a column still on "Default") are not part of the round
   const active=wrappedPlan.people.filter(p=>stats.perPerson.some(([n,count])=>n===p&&count));
   const names=pair=>pair.split(' + ');

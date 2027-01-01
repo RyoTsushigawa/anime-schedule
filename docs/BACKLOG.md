@@ -159,7 +159,8 @@ instead of Japan's, a faster Plan on phones with the date in one line.
 
 **Design review of all pages (1 January 2027):** picked and built: readable accent text and larger touch targets on the tool pages (#798), a shorter
 Season Preview head on phones (trailer search as an icon, start weeks in one line to swipe). Not picked: higher buttons (40 px) at the top
-of the Plan on phones; they stay compact.
+of the Plan on phones; they stay compact. Unslop pass the same day: picked and built: a jar, a cup and a die instead of stars in the Season
+Club, and plainer texts in Museum, Season Club, Wordle-Solver and Wrapped.
 
 ## Built
 
