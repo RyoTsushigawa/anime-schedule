@@ -21,6 +21,7 @@ import {
   pendingSum,
   betsLockedSum,
   accountValue,
+  valueHistory,
   entryPrices
 } from './boerse-core.mjs';
 
@@ -87,25 +88,6 @@ export function chart(values, { width = 600, height = 170, labels = [], spark = 
     svg +
     `<div class="boerse-axis"><span>${esc(labels[0] || '')}</span><span>Tief ${taler(min)} · Hoch ${taler(max)}</span><span>${esc(labels[labels.length - 1] || '')}</span></div>`
   );
-}
-// the portfolio's value day by day: trades, payouts and settled bet stakes replayed against each day's close
-function valueHistory(account) {
-  const trades = account?.trades || [],
-    bets = account?.bets || [];
-  return priced.days.map((d, i) => {
-    let cash = CASH + (account?.carried || 0);
-    const held = {};
-    for (const t of trades)
-      if (t.day <= d) {
-        cash += -t.qty * t.price - t.fee;
-        held[t.title] = (held[t.title] || 0) + t.qty;
-      }
-    for (const p of account?.payouts || []) if (p.day <= d) cash += p.amount;
-    for (const b of bets) if (b.settledDay && b.settledDay <= d) cash -= b.stake;
-    return (
-      cash + Object.entries(held).reduce((n, [title, c]) => n + c * (priced.shows[title]?.closes?.[i] ?? PRICE), 0)
-    );
-  });
 }
 const change = title => {
   const c = priced.shows[title]?.closes || [];
@@ -316,7 +298,7 @@ function draw() {
   const firstTrade = (a.trades || []).map(t => t.day).sort()[0];
   const from = firstTrade ? priced.days.findIndex(d => d >= firstTrade) : -1,
     start = Math.max(0, from - 1);
-  const history = valueHistory(a).slice(start);
+  const history = valueHistory(a, priced).slice(start);
   $('stockChartBox').hidden = from < 0 || history.length < 2;
   if (!$('stockChartBox').hidden)
     $('stockChart').innerHTML = chart(history, { labels: priced.days.slice(start).map(day) });

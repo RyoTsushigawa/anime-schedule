@@ -164,6 +164,30 @@ export const holdingsValue = (holdings, prices) =>
   Object.entries(holdings || {}).reduce((n, [t, c]) => n + c * (prices.get(t) ?? PRICE), 0);
 export const accountValue = (account, prices) =>
   (account.cash ?? CASH) + pendingSum(account) + betsLockedSum(account) + holdingsValue(account.holdings, prices);
+// the portfolio's value day by day: trades, payouts and settled bet stakes replayed against each day's close
+export function valueHistory(account, season) {
+  const { trades = [], bets = [], payouts = [] } = account,
+    { days } = season;
+  const at = (d, i) => {
+    let cash = CASH + (account.carriedCash ?? account.carried ?? 0);
+    const held = { ...account.carriedShares };
+    for (const t of trades)
+      if (t.day <= d) {
+        cash += -t.qty * t.price - t.fee;
+        held[t.title] = (held[t.title] || 0) + t.qty;
+      }
+    for (const p of payouts) if (p.day <= d) cash += p.amount;
+    for (const b of bets) if (b.settledDay && b.settledDay <= d) cash -= b.stake;
+    return (
+      cash + Object.entries(held).reduce((n, [title, c]) => n + c * (season.shows[title]?.closes?.[i] ?? PRICE), 0)
+    );
+  };
+  // the account keeps only its last 60 payouts: what the older ones brought is spread evenly over the days before them
+  const missing = accountValue(account, latestPrices(season)) - at('9999', days.length - 1),
+    oldest = payouts.map(p => p.day).sort()[0] ?? '9999',
+    before = days.filter(d => d < oldest).length + 1;
+  return days.map((d, i) => at(d, i) + missing * Math.min(1, (i + 1) / before));
+}
 export const shortExposure = (holdings, prices) =>
   Object.entries(holdings || {}).reduce((n, [t, c]) => n + (c < 0 ? -c * (prices.get(t) ?? PRICE) : 0), 0);
 // a trade, checked as the votes helper does: buy (qty > 0) from settled cash plus the fee; sell (qty < 0) gives
