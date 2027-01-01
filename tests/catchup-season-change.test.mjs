@@ -38,3 +38,26 @@ test('a show from last season running on keeps its old slot also weeks into the 
   assert.equal(await inCatchup(0, wed, fri, 'RELEASING'), false);
   assert.equal(await inCatchup(34, wed, fri, 'RELEASING'), true);
 });
+test('a slot given to another show in the old plan does not put the slot\'s own show in Catch-up', async () => {
+  // MaRyo's cell names Show Beta, which ended and is not carried over; Belly said yes to Alpha
+  const now = Date.UTC(2027, 0, 1, 11), aired = sec(2026, 11, 30, 14);
+  const old = herbst.replace('Ja,Ja', 'Show Beta,Ja') + '\nShow Beta,Beta EN,C,Sa.,,Vielleicht,Nein';
+  const votes = async cell => {
+    const p = await openPage({
+      now,
+      sheets: { tabs: [['Guckplan Winter 2027', 333], ['Winter 2027', 444], ['Guckplan Herbst 2026', 111], ['Herbst 2026', 222]],
+        csv: { 333: winter, 444: winter, 111: cell, 222: cell } },
+      storage: { soloPerson: 'MaRyo' },
+      streams: { generated: new Date(now).toISOString(), byAnilist: {}, release: {},
+        status: { 1: { titles: ['Show Alpha', 'Alpha EN'], next: null, airings: [{ episode: 12, at: aired }] } } }
+    });
+    try {
+      return JSON.parse(await p.run(`catchupPlan().then(plan => JSON.stringify(['MaRyo', 'Belly'].map(who =>
+        [...picks(plan, who).keys()].map(s => s.english))))`));
+    } finally { p.close(); }
+  };
+  assert.deepEqual(await votes(old), [['Delta EN'], ['Delta EN', 'Alpha EN']]);
+  // the other way round: a cell elsewhere that names Alpha still counts for Alpha
+  assert.deepEqual(await votes(herbst.replace('Ja,Ja', 'Nein,Ja') + '\nShow Beta,Beta EN,C,Sa.,21:00,Show Alpha,Nein'),
+    [['Delta EN', 'Alpha EN'], ['Delta EN', 'Alpha EN']]);
+});

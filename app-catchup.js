@@ -161,7 +161,17 @@ async function catchupPlan(at = watchEvening()) {
       late.some(status => titleMatches([s.romaji, s.english], status.titles || [])) &&
       !plan.shows.some(n => titleMatches([n.romaji, n.english], [s.romaji, s.english]))
   );
-  return kept.length ? { ...plan, shows: [...plan.shows, ...kept] } : plan;
+  if (!kept.length) return plan;
+  // read their votes in the old plan: one that names another show ("TANK CHAIR") can't be looked up in the new one,
+  // and would count as a yes for the show it stands in
+  const picked = new Map(old.people.map(p => [p, picks(old, p)]));
+  const settled = kept.map(s => ({
+    ...s,
+    votes: Object.fromEntries(
+      old.people.map(p => [p, picked.get(p).has(s) ? 'Ja' : watchesAlone(s, p) ? 'Allein' : 'Nein'])
+    )
+  }));
+  return { ...plan, shows: [...plan.shows, ...settled] };
 }
 function catchupRows(entries, planShows, plan, person = soloPerson, personal = false) {
   const now = Date.now() / 1000;
