@@ -11,7 +11,7 @@
 .museum-exhibit:nth-child(4n+2){background:linear-gradient(145deg,color-mix(in srgb,#ab9bfa 13%,var(--card)),var(--card))}
 .museum-exhibit:nth-child(4n+3){background:linear-gradient(145deg,color-mix(in srgb,#80daca 13%,var(--card)),var(--card))}
 .museum-exhibit:nth-child(4n+4){background:linear-gradient(145deg,color-mix(in srgb,#ef96be 13%,var(--card)),var(--card))}
-.museum-exhibit .museum-number{font-size:10px;font-weight:850;color:var(--accent-ink)}
+.museum-exhibit .museum-number{font-size:var(--fs-sm);font-weight:850;color:var(--accent-ink)}
 .museum-exhibit h3{margin:8px 0;font-size:var(--fs-xl);line-height:1.2}
 .museum-exhibit .museum-big{display:block;font-weight:900;font-size:36px;letter-spacing:-.04em;margin:8px 0}
 .museum-exhibit p{font-size:var(--fs-sm);color:var(--muted);line-height:1.6;margin:8px 0 0}
