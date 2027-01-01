@@ -148,7 +148,7 @@ async function start() {
     message('');
     draw();
   } catch (e) {
-    message('Das Rätsel konnte nicht geladen werden: ' + e.message);
+    message(failText(e, 'Das Rätsel konnte nicht geladen werden').replace(' Versuchs in einer Minute nochmal.', ''));
     $('synRetry').hidden = false;
   }
 }

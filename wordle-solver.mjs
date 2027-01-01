@@ -50,7 +50,13 @@ async function authenticate() {
     $('solverApp').hidden = false;
     if (!rows.length) addRow();
   } catch (e) {
-    lock(e.name === 'TimeoutError' ? 'Die Zugangsprüfung dauert zu lange. Bitte nochmal versuchen.' : e.message);
+    lock(
+      e.name === 'TimeoutError'
+        ? 'Die Zugangsprüfung dauert zu lange. Bitte nochmal versuchen.'
+        : passing(e)
+          ? 'Der Zugang konnte nicht geprüft werden.'
+          : e.message
+    );
   } finally {
     $('solverRetry').disabled = false;
   }
@@ -179,7 +185,11 @@ $('solverFind').onclick = async () => {
   } catch (e) {
     if (turn === version)
       $('solverStatus').textContent =
-        e.name === 'TimeoutError' ? 'Die Suche dauert zu lange. Bitte nochmal versuchen.' : e.message;
+        e.name === 'TimeoutError'
+          ? 'Die Suche dauert zu lange. Bitte nochmal versuchen.'
+          : passing(e)
+            ? failText(e, 'Die Suche ging gerade nicht')
+            : e.message;
   } finally {
     busy = false;
     $('solverFind').disabled = false;

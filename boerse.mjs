@@ -782,7 +782,9 @@ async function loadSeason() {
     $('stockPerson').disabled = false;
     await loadPerson();
   } catch {
-    if (turn === request) $('stockStatus').textContent = 'Der Guckplan konnte nicht geladen werden.';
+    if (turn !== request) return;
+    $('stockStatus').textContent = 'Der Guckplan konnte nicht geladen werden.';
+    retrySoon($('stockStatus'), () => turn === request && loadSeason());
   }
 }
 $('stockPerson').onchange = () => loadPerson();

@@ -240,7 +240,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
 .status-box a { color: var(--accent-ink); }
 /* W6: choosing a person by name (Profile, Taler-Shop): neutral pills, the chosen one in the accent */
 .person-pills { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 6px 0 4px; }
-.person-pills a { font-size: var(--fs-sm); padding: 4px 11px; border-radius: var(--r-pill); border: 1px solid var(--line); color: var(--text); text-decoration: none; background: var(--card); }
+.person-pills a { display: inline-flex; align-items: center; font-size: var(--fs-sm); padding: 4px 11px; border-radius: var(--r-pill); border: 1px solid var(--line); color: var(--text); text-decoration: none; background: var(--card); }
 .person-pills a:hover, .person-pills a:focus-visible { border-color: var(--accent); text-decoration: none; }
 .person-pills a[aria-current=page] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--card)); font-weight: 600; }
 /* W15: a part that couldn't load (with the shared retry) shows as one centred block: line, then button */
@@ -831,10 +831,10 @@ button.icon > svg, .round > svg { display: block; }
 .ann-bar .pill { white-space: nowrap; }
 @media (max-width: 560px) { .ann-bar > div { flex-wrap: wrap; } .ann-bar .ann-kind { order: -2; } .ann-bar-text { flex-basis: 100%; order: -1; } }
 /* tool pages: the Plan's chevron instead of the browser's triangle on folding sections */
-:is(.awards-block, .awards-all, .awards-ballots, .awards-hall, .awards-listen, .boerse-rules, .boerse-trades, .boerse-my-bets, .club-round, .preview-overview, .scout-more, .advent-group-answers, .duel-review, .syn-end details) > summary { list-style: none; display: flex; align-items: center; gap: var(--sp-2); }
-:is(.awards-block, .awards-all, .awards-ballots, .awards-hall, .awards-listen, .boerse-rules, .boerse-trades, .boerse-my-bets, .club-round, .preview-overview, .scout-more, .advent-group-answers, .duel-review, .syn-end details) > summary::-webkit-details-marker { display: none; }
-:is(.awards-block, .awards-all, .awards-ballots, .awards-hall, .awards-listen, .boerse-rules, .boerse-trades, .boerse-my-bets, .club-round, .preview-overview, .scout-more, .advent-group-answers, .duel-review, .syn-end details) > summary::after { content: ''; flex: none; width: 6px; height: 6px; margin-top: -3px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(45deg); transition: transform var(--t-fast); }
-:is(.awards-block, .awards-all, .awards-ballots, .awards-hall, .awards-listen, .boerse-rules, .boerse-trades, .boerse-my-bets, .club-round, .preview-overview, .scout-more, .advent-group-answers, .duel-review, .syn-end details)[open] > summary::after { margin-top: 3px; transform: rotate(-135deg); }
+:is(.awards-block, .awards-all, .awards-ballots, .awards-hall, .awards-listen, .boerse-rules, .boerse-trades, .boerse-my-bets, .club-round, .preview-overview, .scout-more, .advent-group-answers, .duel-review, .health-more, .syn-end details) > summary { list-style: none; display: flex; align-items: center; gap: var(--sp-2); }
+:is(.awards-block, .awards-all, .awards-ballots, .awards-hall, .awards-listen, .boerse-rules, .boerse-trades, .boerse-my-bets, .club-round, .preview-overview, .scout-more, .advent-group-answers, .duel-review, .health-more, .syn-end details) > summary::-webkit-details-marker { display: none; }
+:is(.awards-block, .awards-all, .awards-ballots, .awards-hall, .awards-listen, .boerse-rules, .boerse-trades, .boerse-my-bets, .club-round, .preview-overview, .scout-more, .advent-group-answers, .duel-review, .health-more, .syn-end details) > summary::after { content: ''; flex: none; width: 6px; height: 6px; margin-top: -3px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(45deg); transition: transform var(--t-fast); }
+:is(.awards-block, .awards-all, .awards-ballots, .awards-hall, .awards-listen, .boerse-rules, .boerse-trades, .boerse-my-bets, .club-round, .preview-overview, .scout-more, .advent-group-answers, .duel-review, .health-more, .syn-end details)[open] > summary::after { margin-top: 3px; transform: rotate(-135deg); }
 .ask-dlg .ask-text { margin: 0 0 4px; white-space: pre-line; line-height: 1.45; }
 .ask-dlg textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: var(--fs-md); }
 /* Q38: the "?" list of a tool page's keys (tool-theme.js) */
