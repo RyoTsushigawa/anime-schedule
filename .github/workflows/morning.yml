@@ -97,9 +97,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 45
         run: |
-          while [ ! -f ../live.exit ]; do sleep 10; done
+          # waits 42 minutes at most, so the log is shown before the step's own limit (it shows where a run hung)
+          for i in $(seq 252); do [ -f ../live.exit ] && break; sleep 10; done
           cat ../live.log
-          [ "$(cat ../live.exit)" = 0 ]
+          [ "$(cat ../live.exit 2>/dev/null)" = 0 ]
           cp ../live/streams-de.json ../live/seasons.json ../live/fallback-links.json .
           git add streams-de.json seasons.json fallback-links.json
           git diff --cached --quiet || git commit -qm "Daily LiveChart status"
