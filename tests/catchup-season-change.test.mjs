@@ -61,3 +61,22 @@ test('a slot given to another show in the old plan does not put the slot\'s own 
   assert.deepEqual(await votes(herbst.replace('Ja,Ja', 'Nein,Ja') + '\nShow Beta,Beta EN,C,Sa.,21:00,Show Alpha,Nein'),
     [['Delta EN', 'Alpha EN'], ['Delta EN', 'Alpha EN']]);
 });
+test('a cell that names something the plan does not know is no yes for its row in Catch-up', async () => {
+  const now = Date.UTC(2027, 0, 2, 18), aired = sec(2026, 11, 26, 14);
+  const open = async cell => {
+    const csv = plan(`Show Alpha,Alpha EN,C,Sa.,23:00,Ja,${cell}`);
+    const p = await openPage({
+      now,
+      sheets: { tabs: [['Guckplan Winter 2027', 333], ['Winter 2027', 444]], csv: { 333: csv, 444: csv } },
+      storage: { soloPerson: 'Belly' },
+      media: { 1: { status: 'RELEASING', episodes: 20 } }, list: {}, listNext: { 1: null },
+      streams: { generated: new Date(now).toISOString(), byAnilist: {}, release: {},
+        status: { 1: { titles: ['Show Alpha', 'Alpha EN'], next: null, airings: [{ episode: 12, at: aired }] } } }
+    });
+    try {
+      return JSON.parse(await p.run(`catchupPlan().then(x => missingPlanShows(x, [])).then(r => JSON.stringify(r.map(e => e.media.id)))`));
+    } finally { p.close(); }
+  };
+  assert.deepEqual(await open('Ja'), [1]);
+  assert.deepEqual(await open('OPM S3 Part 2'), []);
+});

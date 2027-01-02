@@ -743,7 +743,8 @@ function alonePicks(sheet, person) {
       .map(show => [show, { tag: show.tag, time: '', alone: true }])
   );
 }
-function picks(sheet, person) {
+// namedOnly (Catch-up): a cell naming something that can't be found ("OPM S3 Part 2") is no yes for the row it stands in
+function picks(sheet, person, namedOnly = false) {
   const result = new Map();
   const add = (show, slot) => {
     if (!result.get(show)?.time) result.set(show, slot);
@@ -755,7 +756,7 @@ function picks(sheet, person) {
     else if (v && !/^(nein|default|allein)$/i.test(v)) {
       const named = resolveName(sheet, v);
       if (named) add(named, { tag: show.tag || named.tag, time: show.time, slot: show.slot });
-      else add(show, { tag: show.tag, time: show.time, slot: show.slot });
+      else if (!namedOnly) add(show, { tag: show.tag, time: show.time, slot: show.slot });
     }
   }
   return result;
