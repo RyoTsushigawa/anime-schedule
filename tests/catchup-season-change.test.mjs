@@ -78,7 +78,9 @@ test('a cell that names something the plan does not know is no yes for its row i
     } finally { p.close(); }
   };
   assert.deepEqual(await open('Ja'), [1]);
-  assert.deepEqual(await open('Okinawa 3'), []);
+  assert.deepEqual(await open('Demons'), [1]);
+  assert.deepEqual(await open('Okinawa 3'), [1]);
+  assert.deepEqual(await open('Little Yaoi'), []);
 });
 test('initials in a vote cell are found: OPM S3 Part 2 is One-Punch Man Season 3 Part 2', async () => {
   const csv = ['Anime Titel,Eng Anime Titel,Wo,Tag,Uhrzeit,MaRyo,Belly', 'Show Alpha,Alpha EN,AM,Sa.,23:00,Ja,OPM S3 Part 2',
@@ -88,9 +90,19 @@ test('initials in a vote cell are found: OPM S3 Part 2 is One-Punch Man Season 3
     sheets: { tabs: [['Guckplan Winter 2027', 333], ['Winter 2027', 444]], csv: { 333: csv, 444: csv } } });
   try {
     const found = JSON.parse(await p.run(`sheetFor(tabs[0]).then(s => JSON.stringify([
-      ...['OPM S3 Part 2', 'OPM S2', 'OPM', 'OPM S4', 'XYZ', 'Demons'].map(v => resolveName(s, v)?.english || null),
+      ...['OPM S3 Part 2', 'OPM S2', 'OPM', 'OPM S4', 'XYZ'].map(v => resolveName(s, v)?.english || null),
       [...picks(s, 'Belly')].map(([x, slot]) => [x.english, slot.tag, slot.time])]))`));
-    assert.deepEqual(found, ['One-Punch Man Season 3 Part 2', 'One-Punch Man Season 2', null, null, null, null,
+    assert.deepEqual(found, ['One-Punch Man Season 3 Part 2', 'One-Punch Man Season 2', null, null, null,
       [['One-Punch Man Season 3 Part 2', 'Sa.', '23:00']]]);
+  } finally { p.close(); }
+});
+test('Demons means watching the row\'s show, not Welcome to Demon School!', async () => {
+  const csv = ['Anime Titel,Eng Anime Titel,Wo,Tag,Uhrzeit,MaRyo,Terra', 'Show Alpha,Alpha EN,C,Di.,20:30,Ja,Demons',
+    'Mairimashita! Iruma-kun,Welcome to Demon School! Iruma-kun,C,Mo.,15:00,Ja,Allein'].join('\n');
+  const p = await openPage({ now: Date.UTC(2027, 0, 2, 18),
+    sheets: { tabs: [['Guckplan Winter 2027', 333], ['Winter 2027', 444]], csv: { 333: csv, 444: csv } } });
+  try {
+    assert.deepEqual(JSON.parse(await p.run(`sheetFor(tabs[0]).then(s => JSON.stringify(
+      [...picks(s, 'Terra')].map(([x, slot]) => [x.english, slot.tag, slot.time])))`)), [['Alpha EN', 'Di.', '20:30']]);
   } finally { p.close(); }
 });

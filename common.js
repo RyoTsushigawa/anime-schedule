@@ -743,7 +743,10 @@ function alonePicks(sheet, person) {
       .map(show => [show, { tag: show.tag, time: '', alone: true }])
   );
 }
-// namedOnly (Catch-up): a cell naming something that can't be found ("Okinawa 3") is no yes for the row it stands in
+// Answers that mean watching the row's own show, never another show's name: "Demons" is there but busy with something
+// else (not "Welcome to Demon School!"), "Okinawa 3" watches it in their own round (as in tools/chronicle.mjs)
+const WATCHES_ROW = /^(ja|vielleicht|demons?|okinawa ?3)$|^wenn belly/i;
+// namedOnly (Catch-up): a cell naming something that can't be found ("Little Yaoi") is no yes for the row it stands in
 function picks(sheet, person, namedOnly = false) {
   const result = new Map();
   const add = (show, slot) => {
@@ -752,7 +755,7 @@ function picks(sheet, person, namedOnly = false) {
   for (const show of sheet.shows) {
     if (show.hidden) continue;
     const v = show.votes[person] || '';
-    if (/^(ja|vielleicht)$|^wenn belly/i.test(v)) add(show, { tag: show.tag, time: show.time, slot: show.slot });
+    if (WATCHES_ROW.test(v)) add(show, { tag: show.tag, time: show.time, slot: show.slot });
     else if (v && !/^(nein|default|allein)$/i.test(v)) {
       const named = resolveName(sheet, v);
       if (named) add(named, { tag: show.tag || named.tag, time: show.time, slot: show.slot });

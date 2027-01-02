@@ -44,7 +44,7 @@ test('plannerData excludes single-person shows before scheduling, without deleti
 test('export gives the larger group the main row, marks solo and one-off rows in Slot and hides only rows hidden by hand', () => {
  const build = runInNewContext(mainFirst+section('function guckplanRows(', 'async function downloadXlsx(')+'\nguckplanRows',{
   SHEET_DAYS:['Mo.','Di.','Mi.','Do.','Fr.','Sa.','So.'],
-  planContext:()=>({dayOnly:Array.from({length:7},()=>[])}), planSlotTime:()=>1200, clock:()=> '20:00', resolveName:()=>null, shortPair:()=>false, OFF_PLAN:/^(solo|special)$/i,
+  planContext:()=>({dayOnly:Array.from({length:7},()=>[])}), planSlotTime:()=>1200, clock:()=> '20:00', resolveName:()=>null, WATCHES_ROW:/^(ja|vielleicht)$/i, shortPair:()=>false, OFF_PLAN:/^(solo|special)$/i,
  });
  const shows = [small,large].map(row=>({row,people:people.filter(p=>row.votes[p]==='Ja')}));
  const built = build({sheet,shows,tab:{name:'Winter 2027',list:true},soloRows:new Set([solo]),specials:[{row:special}]},[[],[],[],[],[[0,1]],[],[]],[]);

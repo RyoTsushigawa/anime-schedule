@@ -682,7 +682,7 @@ function slotRiders(sheets) {
     for (const host of sheet.shows) {
       if (host.hidden) continue;
       for (const v of Object.values(host.votes || {})) {
-        if (!v || /^(ja|vielleicht|nein|default|allein)$|^wenn belly/i.test(v)) continue;
+        if (!v || WATCHES_ROW.test(v) || /^(nein|default|allein)$/i.test(v)) continue;
         const named = resolveName(sheet, v);
         if (!named || named === host || named.time) continue;
         const list = riders.get(norm(host.romaji)) || [];
