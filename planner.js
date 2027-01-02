@@ -168,9 +168,10 @@ return [...all]
 }
 const plannerJson = name => fetch(name, { signal: AbortSignal.timeout(4000) })
  .then(r => r.ok ? r.json() : null).catch(() => null);
-const plannerAssets = Promise.all([plannerJson('streams-de.json'), plannerJson('seasons.json'), plannerJson('moves.json')])
- .then(([streams, seasons, calendar]) => {
+const plannerAssets = Promise.all([plannerJson('streams-de.json'), plannerJson('seasons.json'), plannerJson('moves.json'), plannerJson('nicknames.json')])
+ .then(([streams, seasons, calendar, nicks]) => {
   streamsDe = withOwnReleases(streams, goodReleases(calendar?.releases));
+  setSheetNicks(nicks?.names, streams?.status);
   return Object.values(seasons?.seasons || {}).flat();
  });
 const ready = Promise.all([guckplanTabs(), seasonListTabs().catch(() => [])])
@@ -218,6 +219,7 @@ return out;
 let useListVotes = false; // E4: plan this Guckplan with the list's newer votes (only in this browser until saved)
 async function plannerData(tab, withList = false) {
 if (!sheetCache.has(tab.gid)) { const loaded = await loadPlan(tab); rememberColors([loaded]); sheetCache.set(tab.gid, loaded); }
+await plannerAssets; // the nicknames people write in the cells
 const real = sheetCache.get(tab.gid);
 // only until the season starts: after that votes change in the Guckplan itself and the Plan follows them at once
 const listTab = withList && !tab.list && tab.start && Date.now() < tab.start ? tabs.find(t => t.list && tabSeason(t) === tabSeason(tab)) : null;

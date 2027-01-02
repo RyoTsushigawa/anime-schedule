@@ -792,6 +792,15 @@ function planDropSource(sheet, target, person) {
   if (!direct && source.romaji === target.romaji) return null;
   return { title: target.romaji, expected, ...(!direct && { sourceTitle: source.romaji }) };
 }
+// The nicknames from nicknames.json (Mehr › Spitznamen einrichten) also count in the Sheet's cells: [[nickname, titles]].
+// A page sets them once it has the file and streams-de.json's status (AniList ID → titles).
+let sheetNicks = [];
+function setSheetNicks(names, status) {
+  sheetNicks = Object.entries(names || {}).flatMap(([key, nick]) => {
+    const titles = key.startsWith('t:') ? [key.slice(2)] : status?.[key]?.titles;
+    return titles && norm(nick) ? [[norm(nick), titles]] : [];
+  });
+}
 function resolveName(sheet, value) {
   const short = norm(value);
   const contains = list =>
@@ -799,6 +808,7 @@ function resolveName(sheet, value) {
   const inPlan = titles => sheet.shows.find(s => titleMatches([s.romaji, s.english], titles));
   const direct = inPlan([value]);
   if (direct) return direct;
+  for (const [nick, titles] of sheetNicks) if (nick === short && inPlan(titles)) return inPlan(titles);
   const catalog = sheet.catalog || [];
   const entry = catalog.find(s => titleMatches([s.romaji, s.english], [value])) || contains(catalog);
   if (entry) return inPlan([entry.romaji, entry.english]) || entry;

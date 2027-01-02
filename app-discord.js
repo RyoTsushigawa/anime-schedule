@@ -1,5 +1,5 @@
 // Main page, part 7: the Discord message, nicknames and emotes.
-// Nicknames for the Discord message (nicknames.json, written with the GitHub key from the Discord dialog).
+// Nicknames for the Discord message and the Sheet's cells (setSheetNicks in common.js): nicknames.json.
 // Keyed by AniList ID, or "t:" + lower-case title (the ID wins when both exist).
 const NICKNAMES_API = 'https://api.github.com/repos/RyoTsushigawa/anime-schedule/contents/nicknames.json';
 let nicknames = {};
@@ -30,6 +30,7 @@ const nicknamesReady = fetch('nicknames.json')
 // nicknames.json as a whole: names and emotes (also used by tools/discord-daily.mjs)
 function applyNickFile(j) {
   nicknames = cleanNicknames(j?.names);
+  setSheetNicks(nicknames, streamsDe?.status);
   emotes = { ...DEFAULT_EMOTES, ...cleanEmotes(j?.emotes) };
 }
 const planPeople = () => (lastWeekRender ? [...new Set([...lastWeekRender[2].values()].flatMap(s => s.people))] : []);
@@ -340,8 +341,9 @@ $('discordNickSave').onclick = async () => {
   $('discordMsg').textContent = 'Speichere …';
   try {
     nicknames = await saveNicknames(typed);
+    setSheetNicks(nicknames, streamsDe?.status);
     $('discordText').value = readable(currentMessage());
-    $('discordMsg').textContent = 'Spitznamen gespeichert, auch für den täglichen Post.';
+    $('discordMsg').textContent = 'Spitznamen gespeichert, auch für den täglichen Post und die Zellen im Sheet.';
   } catch (err) {
     $('discordMsg').textContent = `Nicht gespeichert: ${err.message}.`;
   } finally {
