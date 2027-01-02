@@ -1516,7 +1516,8 @@ function applyTrade(account,{title,qty,price,day,prices,extra={}}){
   a.cash=cents(a.cash-cost);
  }else a.pending=[...a.pending,{amount:cents(-qty*price-STOCK_FEE),on:dayAfter(day)}];
  if(after)holdings[title]=after;else delete holdings[title];
- const shorts=Object.entries(holdings).reduce((n,[t,c])=>n+(c<0?-c*((t===title?price:prices.get(t))??100):0),0);
+ // only a trade that opens or grows a short: rising prices alone can lift the shorts over the limit, and that must not block buying
+ const shorts=qty>0||after>=0?0:Object.entries(holdings).reduce((n,[t,c])=>n+(c<0?-c*((t===title?price:prices.get(t))??100):0),0);
  if(shorts>STOCK_SHORT+1e-9)fail(400,'Leerverkäufe höchstens bis 1000 Taler.');
  return {...a,holdings,trades:[...(a.trades||[]),{day,title,qty,price,fee:STOCK_FEE,...extra}].slice(-200)};
 }
