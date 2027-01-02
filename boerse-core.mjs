@@ -209,7 +209,8 @@ export function trade(account, { title, qty, price, today, halt = false }, price
   }
   if (after) holdings[title] = after;
   else delete holdings[title];
-  if (shortExposure(holdings, new Map([...prices, [title, price]])) > SHORT_LIMIT + 1e-9)
+  // only a trade that opens or grows a short: rising prices alone can lift the shorts over the limit
+  if (qty < 0 && after < 0 && shortExposure(holdings, new Map([...prices, [title, price]])) > SHORT_LIMIT + 1e-9)
     throw new Error('Leerverkäufe höchstens bis 1000 Taler.');
   a.holdings = holdings;
   a.trades = [...(a.trades || []), { day: today, title, qty, price, fee: FEE }].slice(-200);

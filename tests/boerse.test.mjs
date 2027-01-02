@@ -65,6 +65,11 @@ test('trades: fee, T+1, short sales up to 1000 Taler, circuit breaker; value and
   assert.equal(trade(a, { title: 'A', qty: -1, price: 100, today: '2027-01-04', halt: true }, prices).holdings.A, 1);
   assert.throws(() => trade(a, { title: 'B', qty: -1, price: 50, today: '2027-01-04', halt: true }, prices), /Circuit Breaker/);
   assert.throws(() => trade(a, { title: 'A', qty: 0, price: 100, today: '2027-01-04' }, prices), /Anzahl/);
+  // B rises, the shorts are over the limit: buying, covering and selling own shares still work
+  const risen = new Map([['A', 100], ['B', 60]]);
+  assert.equal(trade(a, { title: 'A', qty: 1, price: 100, today: '2027-01-04' }, risen).holdings.A, 3);
+  assert.equal(trade(a, { title: 'B', qty: 1, price: 60, today: '2027-01-04' }, risen).holdings.B, -19);
+  assert.equal(trade(a, { title: 'A', qty: -1, price: 100, today: '2027-01-04' }, risen).holdings.A, 1);
   // short B falls to 30: the short gains
   const later = new Map([['A', 100], ['B', 30]]);
   assert.equal(accountValue(a, later), 699 + 99 + 999 + 200 - 600);

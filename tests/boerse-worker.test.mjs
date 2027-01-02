@@ -76,6 +76,21 @@ test('short sales up to 1000 Taler; circuit breaker halts a show for the day; ba
  assert.equal((await call(env(url,'2027-04-09T12:00:00Z'),'/stocks/trade',{season,person:'Mia',title:'Frieren',qty:1})).status,409,'season over');
 });
 
+test('shorts risen over 1000 Taler block only more shorting, not buying, covering or selling own shares',async()=>{
+ const {url}=site({Frieren:{closes:[100,110]},Dandadan:{closes:[100]}});
+ const store=kv(),e=env(url,'2027-01-04T15:00:00Z',store);
+ store.data.set('market:'+season+':Mia',JSON.stringify({person:'Mia',cash:900,holdings:{Frieren:-10,Dandadan:2},trades:[],payouts:[]}));
+ const go=(title,qty)=>call(e,'/stocks/trade',{season,person:'Mia',title,qty});
+ assert.equal((await go('Dandadan',1)).status,200,'buy another show');
+ assert.equal((await go('Dandadan',-1)).status,200,'sell own shares');
+ assert.equal((await go('Dandadan',-3)).status,400,'no new short');
+ assert.equal((await go('Frieren',-1)).status,400,'no bigger short');
+ assert.equal((await go('Frieren',1)).status,200,'cover part of the short, still over the limit before it');
+ const r=await call(e,'/stocks/sell-all',{season,person:'Mia'});
+ assert.equal(r.status,200);
+ assert.deepEqual(r.body.account.holdings,{Frieren:-9});
+});
+
 test('a flow statistics failure does not report a committed trade as failed',async()=>{
  const {url}=site({Frieren:{closes:[100]}});
  const e=env(url), put=e.AWARDS.put;
