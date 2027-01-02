@@ -1,5 +1,5 @@
 {
- "generated": "2027-01-01T19:01:10.512Z",
+ "generated": "2027-01-02T07:51:39.761Z",
  "byAnilist": {
   "235": {
    "title": "Meitantei Conan",
@@ -592,10 +592,6 @@
    "malId": 63885,
    "aniworld": "https://aniworld.to/anime/stream/the-fable/staffel-2"
   },
-  "210482": {
-   "title": "STEEL BALL RUN JoJo no Kimyou na Bouken",
-   "malId": 61469
-  },
   "211070": {
    "title": "Pen to Wappa to Jijitsukon",
    "malId": 63970
@@ -817,6 +813,10 @@
   "220004": {
    "title": "Josemaru",
    "malId": 64744
+  },
+  "220622": {
+   "title": "STEEL BALL RUN JoJo no Kimyou na Bouken",
+   "malId": 61469
   }
  }
 }
