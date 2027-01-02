@@ -3448,7 +3448,7 @@ const LIST_QUERY = `query ($user: String) {
   MediaListCollection(userName: $user, type: ANIME, status_in: [CURRENT, REPEATING]) {
     lists { entries { progress status score updatedAt media {
       id status episodes duration siteUrl synonyms title { romaji english } coverImage { medium }
-      externalLinks { site url } nextAiringEpisode { episode airingAt } startDate { year month day }
+      externalLinks { site url } nextAiringEpisode { episode airingAt } startDate { year month day } endDate { year month day }
     } } }
   }
 }`;

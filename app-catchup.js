@@ -173,6 +173,42 @@ async function catchupPlan(at = watchEvening()) {
   }));
   return { ...plan, shows: [...plan.shows, ...settled] };
 }
+// When each episode was released here (unix time, 0 unknown), in the list's own numbering (LiveChart's is German episode
+// + lag). LiveChart only keeps the last six weeks, and after the finale it counts on to dubs and reruns under the same
+// numbers: those dates are left out. The rest is worked out from the nearest date known.
+function episodeDates(m, next = m.nextAiringEpisode) {
+  const week = 7 * 86400;
+  const { lag = 0, offset = 0 } = streamsDe?.release?.[m.id] || {};
+  const status = streamsDe?.status?.[m.id];
+  const time = d => (d?.year && d.month ? Date.UTC(d.year, d.month - 1, d.day || 1, 12) / 1000 : 0);
+  const facts = status?.airingStatus;
+  const start = time(m.startDate) || time(facts?.startDate),
+    end = time(m.endDate) || time(facts?.endDate),
+    over = (m.status || facts?.status) === 'FINISHED' && end;
+  const dates = new Map();
+  for (const { episode, at } of [...(status?.airings || []), ...(status?.next ? [status.next] : [])]) {
+    if (!Number.isInteger(episode) || !Number.isFinite(at) || (over && !lag && at > end + offset + 3 * 86400)) continue;
+    if (!(dates.get(episode - lag) <= at)) dates.set(episode - lag, at);
+  }
+  let known = [...dates].map(([episode, at]) => ({ episode, at })).sort((a, b) => a.episode - b.episode);
+  // an episode dated after a later one: that is its rerun
+  known = known.filter((a, i) => !known.slice(i + 1).some(b => b.at < a.at));
+  const at = ep => {
+    const exact = known.find(a => a.episode === ep);
+    if (exact) return exact.at;
+    const byNext = next ? next.airingAt + offset - (next.episode - lag - ep) * week : 0;
+    const later = known.find(a => a.episode > ep),
+      earlier = known.findLast(a => a.episode < ep);
+    if (later) return Math.max(later.at - (later.episode - ep) * week, start);
+    if (next && (ep >= next.episode - lag || !earlier)) return Math.max(byNext, start);
+    if (earlier) return Math.min(earlier.at + (ep - earlier.episode) * week, byNext || Infinity);
+    // over and no date left: evenly from the first to the last day (all on one day stays that day)
+    return over && start && end >= start && m.episodes > 1
+      ? start + (Math.min(ep - 1, m.episodes - 1) * (end - start)) / (m.episodes - 1)
+      : 0;
+  };
+  return { known, at };
+}
 function catchupRows(entries, planShows, plan, person = soloPerson, personal = false) {
   const now = Date.now() / 1000;
   const { away, watch, group = watch } = catchupWeekTiming(plan);
@@ -228,22 +264,10 @@ function catchupRows(entries, planShows, plan, person = soloPerson, personal = f
     const alone = !mine && soloShows.find(s => titleMatches([s.romaji, s.english], mediaTitles(m)));
     const slot = mine?.[1] || show;
     const lag = lagOf(m.id);
-    const releaseStatus = streamsDe?.status?.[m.id];
-    // LiveChart's dates are German release times under Japanese episode numbers (German episode + lag)
-    const known = [...(releaseStatus?.airings || []), ...(releaseStatus?.next ? [releaseStatus.next] : [])].filter(
-      airing => Number.isInteger(airing.episode) && Number.isFinite(airing.at)
-    );
-    const latest = known.reduce((a, b) => (b.episode > (a?.episode ?? -Infinity) ? b : a), null);
-    const released = ep => {
-      const date = known.find(airing => airing.episode === ep + lag);
-      if (date) return date.at;
-      if (next) return next.airingAt - (next.episode - lag - ep) * week + offset;
-      // no next date (finale, break): a week per episode from the latest one LiveChart knows
-      return latest ? latest.at + (ep + lag - latest.episode) * week : 0;
-    };
+    const { known, at: released } = episodeDates(m, next);
     // without a next date: a finished show up to its last episode, one still running (AniList says FINISHED
     // only days after the finale) or on a break up to the latest episode out in Germany
-    const outInGermany = Math.max(0, ...known.filter(airing => airing.at <= now).map(airing => airing.episode - lag));
+    const outInGermany = Math.max(0, ...known.filter(airing => airing.at <= now).map(airing => airing.episode));
     let out = next
       ? next.episode - lag - 1
       : m.status === 'FINISHED'
@@ -279,7 +303,7 @@ function catchupRows(entries, planShows, plan, person = soloPerson, personal = f
     const soloLater = !!saved;
     if (!out || out <= progress) continue;
     const first = progress + 1;
-    const since = next ? released(first) : soloLater ? saved.at / 1000 : 0;
+    const since = released(first) || (soloLater ? saved.at / 1000 : 0);
     const nextAt = next ? released(out + 1) : 0;
     // Eingeschlafen (idea 113): on the list, but not continued for three weeks or more
     const idleWeeks = !missing && updatedAt ? Math.floor((now - updatedAt) / week) : 0;
@@ -333,23 +357,14 @@ function catchupSeasonLabel(key) {
 function catchupSeasonGroups(rows) {
   const groups = new Map();
   for (const row of rows) {
-    const next = row.m.nextAiringEpisode;
-    const releaseStatus = streamsDe?.status?.[row.m.id];
-    const offset = streamsDe?.release?.[row.m.id]?.offset || 0;
-    const lag = lagOf(row.m.id);
-    const at = ep => {
-      const known = [...(releaseStatus?.airings || []), ...(releaseStatus?.next ? [releaseStatus.next] : [])].find(
-        airing => airing.episode === ep + lag && Number.isFinite(airing.at)
-      );
-      if (known) return known.at;
-      return next ? next.airingAt - (next.episode - lag - ep) * 7 * 86400 + offset : 0;
-    };
+    const { at } = episodeDates(row.m);
     const early = catchupEarlySeason(row.m.startDate);
     let part = null;
     for (let ep = row.first; ep <= row.out; ep++) {
       const aired = catchupSeasonKey(at(ep), row.m.startDate);
       const key = early > aired ? early : aired;
       if (!part || part.key !== key) {
+        if (part) part.nextAt = 0; // the next episode follows the newest part
         part = { ...row, key, first: ep, out: ep, since: at(ep) || row.since };
         if (!groups.has(key)) groups.set(key, []);
         groups.get(key).push(part);
@@ -638,7 +653,7 @@ async function loadCatchupContent(refresh = false) {
   const byTitle = (a, b) =>
     (a.m.title.english || a.m.title.romaji).localeCompare(b.m.title.english || b.m.title.romaji);
   const byGroupDeadline = (a, b) => (a.groupDue || Infinity) - (b.groupDue || Infinity) || a.since - b.since;
-  rows.sort(
+  const order =
     choices.sort === 'group'
       ? byGroupDeadline
       : choices.sort === 'az'
@@ -649,10 +664,10 @@ async function loadCatchupContent(refresh = false) {
             ? (a, b) => a.out - a.first - (b.out - b.first) || a.since - b.since
             : choices.sort === 'next'
               ? (a, b) => (a.nextAt || Infinity) - (b.nextAt || Infinity) || a.since - b.since
-              : (a, b) => a.since - b.since
-  );
+              : (a, b) => a.since - b.since;
   const pinned = !friend ? catchupPinned() : new Set();
-  if (pinned.size) rows.sort((a, b) => pinned.has(b.m.id) - pinned.has(a.m.id));
+  const pinnedFirst = (a, b) => pinned.has(b.m.id) - pinned.has(a.m.id) || order(a, b);
+  rows.sort(pinnedFirst);
   const nextHint = (nextAt, out) =>
     choices.sort !== 'next' || !nextAt
       ? ''
@@ -780,6 +795,8 @@ async function loadCatchupContent(refresh = false) {
         : `<div class="catchup-bar"><button id="cancelMark" class="pill">Abbrechen</button><button id="selectAllCatchup" class="pill">Alle auswählen</button><button id="markAll" class="pill sure" title="Als gesehen markieren"${selectedCatchupTargets().length ? '' : ' disabled'}>${markAllLabel()}</button></div>`;
     const show = single || selecting ? perEpisode : grouped;
     const seasonGroups = catchupSeasonGroups(rows);
+    // a split show counts with the episodes of that season only
+    for (const g of seasonGroups) g.rows.sort(pinnedFirst);
     if (choices.sort === 'group') {
       const firstDue = group => Math.min(Infinity, ...group.rows.map(r => r.groupDue || Infinity));
       seasonGroups.sort((a, b) => firstDue(a) - firstDue(b));
@@ -966,7 +983,7 @@ async function missingPlanShows(plan, entries, localMode = false) {
   if (planShowsCache.key !== key || Date.now() - planShowsCache.time > LIST_CACHE_MS) {
     const query = `query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) {
       id status episodes duration siteUrl synonyms title { romaji english } coverImage { medium }
-      externalLinks { site url } nextAiringEpisode { episode airingAt } startDate { year month day } ${account ? 'mediaListEntry { progress status }' : ''}
+      externalLinks { site url } nextAiringEpisode { episode airingAt } startDate { year month day } endDate { year month day } ${account ? 'mediaListEntry { progress status }' : ''}
     } } }`;
     try {
       const media = [],

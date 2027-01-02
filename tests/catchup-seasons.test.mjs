@@ -16,9 +16,9 @@ function extract(name) {
  }
  throw Error('Unclosed function: ' + name);
 }
-const implementation = ['catchupSeasonKey','catchupEarlySeason','catchupSeasonLabel','catchupSeasonGroups'].map(extract).join('\n');
-const group = new Function('rows','offset','lag',`
- const streamsDe = {release: {1: {offset}}};
+const implementation = ['catchupSeasonKey','catchupEarlySeason','catchupSeasonLabel','episodeDates','catchupSeasonGroups'].map(extract).join('\n');
+const group = new Function('rows','offset','lag','status',`
+ const streamsDe = {release: {1: {offset, lag}}, status};
  const lagOf = () => lag;
  ${implementation}
  return catchupSeasonGroups(rows);
@@ -119,4 +119,40 @@ test('a show that starts just before the new season is in that season from its f
  // two weeks and no more, and only at the end of a season
  assert.deepEqual(labels(null, {year: 2026, month: 9, day: 16}), ['Sommer 2026']);
  assert.deepEqual(labels(null, {year: 2026, month: 11, day: 30}), ['Herbst 2026']);
+});
+
+// a show's LiveChart dates: [episode, year, month, day]
+const dated = (airings, facts) => ({1: {airings: airings.map(([episode, ...day]) => ({episode, at: at(...day)})), airingStatus: facts}});
+const parts = (m, out, status, lag = 0) => {
+ const row = show(1, 1, out, m.next, m.start);
+ Object.assign(row.m, {status: m.status || 'FINISHED', endDate: m.end, episodes: m.episodes});
+ return group([row], 0, lag, status).map(g => [g.label, g.rows[0].first, g.rows[0].out, g.rows.length]);
+};
+const autumn = {start: {year: 2026, month: 10, day: 3}, end: {year: 2026, month: 12, day: 19}, episodes: 12};
+
+test('reruns and dubs after the finale do not move old episodes into the next season', () => {
+ // episode 7 again on 2 January, and after the finale only reruns are left
+ const reruns = dated([[11, 2026, 12, 12], [12, 2026, 12, 19], [5, 2026, 12, 20], [7, 2027, 1, 2]]);
+ assert.deepEqual(parts(autumn, 12, reruns), [['Herbst 2026', 1, 12, 1]]);
+ assert.deepEqual(parts(autumn, 12, dated([[8, 2027, 1, 9], [9, 2027, 1, 16]])), [['Herbst 2026', 1, 12, 1]]);
+ // also before AniList says FINISHED
+ assert.deepEqual(parts({...autumn, status: 'RELEASING', end: null}, 12, reruns), [['Herbst 2026', 1, 12, 1]]);
+ // a show behind Japan really has its last episodes in January
+ assert.deepEqual(parts(autumn, 12, dated([[11, 2026, 12, 26], [12, 2027, 1, 2], [13, 2027, 1, 9]]), 1),
+  [['Winter 2027', 11, 12, 1], ['Herbst 2026', 1, 10, 1]]);
+});
+
+test('a finished show over two seasons is split by its dates', () => {
+ const long = {start: {year: 2026, month: 7, day: 8}, end: {year: 2026, month: 12, day: 16}, episodes: 24};
+ const split = [['Herbst 2026', 14, 24, 1], ['Sommer 2026', 1, 13, 1]];
+ assert.deepEqual(parts(long, 24, dated([[23, 2026, 12, 9], [24, 2026, 12, 16]])), split);
+ // LiveChart no longer has its dates: evenly from the first to the last day
+ assert.deepEqual(parts(long, 24, {}), split);
+ // all at once stays one season
+ assert.deepEqual(parts({...long, end: long.start}, 24, {}), [['Sommer 2026', 1, 24, 1]]);
+});
+
+test('the next episode is shown at the newest season of a split show only', () => {
+ const row = {...show(1, 1, 3, {episode: 4, airingAt: at(2026, 10, 21)}, {year: 2026, month: 7, day: 1}), nextAt: at(2026, 10, 21)};
+ assert.deepEqual(group([row], 0, 0).map(g => g.rows[0].nextAt), [at(2026, 10, 21), 0]);
 });

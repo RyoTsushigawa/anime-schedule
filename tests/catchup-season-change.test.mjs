@@ -38,6 +38,18 @@ test('a show from last season running on keeps its old slot also weeks into the 
   assert.equal(await inCatchup(0, wed, fri, 'RELEASING'), false);
   assert.equal(await inCatchup(34, wed, fri, 'RELEASING'), true);
 });
+test('the last episodes stay in Catch-up when LiveChart only has reruns left', async () => {
+  const p = await openPage({ now: Date.UTC(2027, 1, 5, 11) });
+  try {
+    assert.equal(p.run(`(() => {
+      const day = n => Date.UTC(2027, 0, n) / 1000;
+      streamsDe = { byAnilist: {}, release: {}, status: { 1: { titles: ['Show'], airings: [{ episode: 2, at: day(6) }, { episode: 6, at: day(34) }] } } };
+      const media = { id: 1, title: { romaji: 'Show' }, status: 'FINISHED', episodes: 12, nextAiringEpisode: null,
+        startDate: { year: 2026, month: 10, day: 5 }, endDate: { year: 2026, month: 12, day: 21 } };
+      return catchupRows([{ progress: 0, media }], [], null).rows[0].out;
+    })()`), 12);
+  } finally { p.close(); }
+});
 test('a slot given to another show in the old plan does not put the slot\'s own show in Catch-up', async () => {
   // MaRyo's cell names Show Beta, which ended and is not carried over; Belly said yes to Alpha
   const now = Date.UTC(2027, 0, 1, 11), aired = sec(2026, 11, 30, 14);
