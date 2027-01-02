@@ -18,6 +18,7 @@ async function loadStreams() {
   const res = await fetch('streams-de.json', { cache: 'no-cache' });
   streamsFile = await res.json();
   applyOwnReleases();
+  setSheetNicks(nicknames, streamsDe?.status);
 }
 const streamsReady = loadStreams().catch(e => {
   console.warn('streams-de.json not loaded:', e);
@@ -83,6 +84,9 @@ document.addEventListener('visibilitychange', () => {
 const ready = Promise.all([
   tabsReady,
   streamsReady,
+  Promise.all([nicknamesReady, streamsReady]).then(() => {
+    if (lastWeekRender && view === 'week') redraw();
+  }),
   loadFallbackLinks().then(() => {
     if (lastWeekRender && view === 'week') redraw();
   }),

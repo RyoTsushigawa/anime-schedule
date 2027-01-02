@@ -200,11 +200,13 @@ function drawTierEditor(){
 }
 
 async function start() {
-  const [streamData, tabList] = await Promise.all([
+  const [streamData, tabList, nicks] = await Promise.all([
     fetch('streams-de.json').then(r => r.ok ? r.json() : null).catch(() => null),
     guckplanTabs().catch(() => []),
+    fetch('nicknames.json').then(r => r.ok ? r.json() : null).catch(() => null),
   ]);
   if (streamData) streams = streamData;
+  setSheetNicks(nicks?.names, streamData?.status);
   const seasons = tabList.length ? tabList : [FALLBACK_TAB];
   const now = Date.now();
   const season = new URLSearchParams(location.search).get('season');
