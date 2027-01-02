@@ -252,7 +252,7 @@
      "Nein",
      "Nein",
      "Nein",
-     "Vielleicht",
+     "Ja",
      "Default"
     ],
     "m": [
@@ -265,7 +265,7 @@
      "no",
      "no",
      "no",
-     "maybe",
+     "yes",
      "default"
     ]
    },
@@ -2965,27 +2965,6 @@
     ]
    },
    {
-    "title": "Kininatteru Hito ga Otoko ja Nakatta",
-    "alt": "The Guy She Was Interested In Wasn't a Guy At All",
-    "start": "2027-01-08",
-    "weekday": "fr",
-    "time": "15:00",
-    "platform": "C",
-    "e": [
-     "Ja",
-     "Ja",
-     "Vielleicht",
-     "Default",
-     "Ja",
-     "Ja",
-     "Ja",
-     "Nein",
-     "Ja",
-     "Ja",
-     "Default"
-    ]
-   },
-   {
     "title": "BLESS",
     "start": "2027-01-08",
     "weekday": "fr",
@@ -3002,6 +2981,27 @@
      "Ja",
      "Nein",
      "Nein",
+     "Default"
+    ]
+   },
+   {
+    "title": "Kininatteru Hito ga Otoko ja Nakatta",
+    "alt": "The Guy She Was Interested In Wasn't a Guy At All",
+    "start": "2027-01-08",
+    "weekday": "fr",
+    "time": "15:45",
+    "platform": "C",
+    "e": [
+     "Ja",
+     "Ja",
+     "Vielleicht",
+     "Default",
+     "Ja",
+     "Ja",
+     "Ja",
+     "Nein",
+     "Ja",
+     "Ja",
      "Default"
     ]
    },
@@ -3657,7 +3657,7 @@
  },
  "history": {
   "recordedSince": "2026-12-21T08:13:00Z",
-  "versions": 7,
+  "versions": 8,
   "note": "Änderungen werden erst seit Beginn der nächtlichen Sicherung erfasst (2026-12-21); davor ist nur der letzte Stand bekannt."
  },
  "changes": [
@@ -4541,6 +4541,17 @@
    "entries": [
     {
      "title": "Majutsu wo Kiwamete Tabi ni Deta Tensei Elf, Moteamashita Jumyou de Ikeru Densetsu to Naru",
+     "person": "Matthias",
+     "from": "Vielleicht",
+     "to": "Ja"
+    }
+   ]
+  },
+  {
+   "at": "2027-01-02T07:53:27Z",
+   "entries": [
+    {
+     "title": "Odebu Akujo ni Tensei shitara, Nazeka Last Boss Oujisama ni Shuuchaku sareteimasu",
      "person": "Matthias",
      "from": "Vielleicht",
      "to": "Ja"
