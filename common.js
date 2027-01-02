@@ -743,7 +743,11 @@ function alonePicks(sheet, person) {
       .map(show => [show, { tag: show.tag, time: '', alone: true }])
   );
 }
-function picks(sheet, person) {
+// Answers that mean watching the row's own show, never another show's name: "Demons" is there but busy with something
+// else (not "Welcome to Demon School!"), "Okinawa 3" watches it in their own round (as in tools/chronicle.mjs)
+const WATCHES_ROW = /^(ja|vielleicht|demons?|okinawa ?3)$|^wenn belly/i;
+// namedOnly (Catch-up): a cell naming something that can't be found ("Little Yaoi") is no yes for the row it stands in
+function picks(sheet, person, namedOnly = false) {
   const result = new Map();
   const add = (show, slot) => {
     if (!result.get(show)?.time) result.set(show, slot);
@@ -751,11 +755,11 @@ function picks(sheet, person) {
   for (const show of sheet.shows) {
     if (show.hidden) continue;
     const v = show.votes[person] || '';
-    if (/^(ja|vielleicht)$|^wenn belly/i.test(v)) add(show, { tag: show.tag, time: show.time, slot: show.slot });
+    if (WATCHES_ROW.test(v)) add(show, { tag: show.tag, time: show.time, slot: show.slot });
     else if (v && !/^(nein|default|allein)$/i.test(v)) {
       const named = resolveName(sheet, v);
       if (named) add(named, { tag: show.tag || named.tag, time: show.time, slot: show.slot });
-      else add(show, { tag: show.tag, time: show.time, slot: show.slot });
+      else if (!namedOnly) add(show, { tag: show.tag, time: show.time, slot: show.slot });
     }
   }
   return result;
@@ -798,7 +802,23 @@ function resolveName(sheet, value) {
   const catalog = sheet.catalog || [];
   const entry = catalog.find(s => titleMatches([s.romaji, s.english], [value])) || contains(catalog);
   if (entry) return inPlan([entry.romaji, entry.english]) || entry;
-  return contains(sheet.shows) || null;
+  return contains(sheet.shows) || byInitials(sheet.shows, value);
+}
+// "OPM S3 Part 2": capitals are the first letters of the title's first words, the rest follows as written.
+// Only when exactly one show fits.
+function byInitials(shows, value) {
+  const [, initials, rest] = /^([A-Z]{3,})(?![A-Za-z])(.*)$/.exec(String(value).trim()) || [];
+  if (!initials) return null;
+  const tail = norm(rest.replace(/\bS(\d+)\b/gi, 'season $1'));
+  const fits = title => {
+    const words = String(title || '')
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter(Boolean);
+    const first = words.slice(0, initials.length).map(w => w[0].toUpperCase());
+    return first.join('') === initials && norm(words.slice(initials.length).join(' ')).startsWith(tail);
+  };
+  const found = shows.filter(s => fits(s.romaji) || fits(s.english));
+  return found.length === 1 ? found[0] : null;
 }
 const normalized = new Map();
 const norm = s => {

@@ -1895,11 +1895,10 @@ function guckplanRows(data, plan, times) {
 const { sheet, shows } = data;
 const columns = sheet.columns || sheet.people.map(name => ({ name, hidden: false }));
 const people = columns.map(c => c.name);
-const YES = /^(ja|vielleicht)$|^wenn belly/i;
-const names = v => v && !YES.test(v) && !/^(nein|default|allein)$/i.test(v) && resolveName(sheet, v);
+const names = v => v && !WATCHES_ROW.test(v) && !/^(nein|default|allein)$/i.test(v) && resolveName(sheet, v);
 const ownVotes = s => Object.fromEntries(people.map(p => {
 const own = s.row.votes?.[p] || '';
-return [p, s.people.includes(p) ? (YES.test(own) ? own : 'Ja') : names(own) ? 'Nein' : own || 'Default'];
+return [p, s.people.includes(p) ? (WATCHES_ROW.test(own) ? own : 'Ja') : names(own) ? 'Nein' : own || 'Default'];
 }));
 const rows = [];
 const placed = new Set();

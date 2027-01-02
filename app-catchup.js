@@ -164,7 +164,7 @@ async function catchupPlan(at = watchEvening()) {
   if (!kept.length) return plan;
   // read their votes in the old plan: one that names another show ("TANK CHAIR") can't be looked up in the new one,
   // and would count as a yes for the show it stands in
-  const picked = new Map(old.people.map(p => [p, picks(old, p)]));
+  const picked = new Map(old.people.map(p => [p, picks(old, p, true)]));
   const settled = kept.map(s => ({
     ...s,
     votes: Object.fromEntries(
@@ -177,7 +177,7 @@ function catchupRows(entries, planShows, plan, person = soloPerson, personal = f
   const now = Date.now() / 1000;
   const { away, watch, group = watch } = catchupWeekTiming(plan);
   const week = 7 * 86400;
-  const mySlots = plan && person ? [...picks(plan, person)] : [];
+  const mySlots = plan && person ? [...picks(plan, person, true)] : [];
   const soloShows = plan?.shows.filter(show => watchesAlone(show, person)) || [];
   const recent = m => {
     const s = m.startDate;
@@ -318,6 +318,13 @@ function catchupSeasonKey(at, startDate) {
   }
   return year && month >= 1 && month <= 12 ? year + '-' + Math.floor((month - 1) / 3) : 'unknown';
 }
+// A show that starts in the last two weeks before a season belongs to that season, as in the Guckplan
+// (30 December is Winter): its first episodes go there too. 'YYYY-Q', or '' for every other start.
+function catchupEarlySeason(startDate) {
+  const { year, month, day } = startDate || {};
+  if (!year || !day || month % 3 || new Date(year, month, 0).getDate() - day >= 14) return '';
+  return month === 12 ? year + 1 + '-0' : year + '-' + month / 3;
+}
 function catchupSeasonLabel(key) {
   if (key === 'unknown') return 'Season unbekannt';
   const [year, quarter] = key.split('-').map(Number);
@@ -337,9 +344,11 @@ function catchupSeasonGroups(rows) {
       if (known) return known.at;
       return next ? next.airingAt - (next.episode - lag - ep) * 7 * 86400 + offset : 0;
     };
+    const early = catchupEarlySeason(row.m.startDate);
     let part = null;
     for (let ep = row.first; ep <= row.out; ep++) {
-      const key = catchupSeasonKey(at(ep), row.m.startDate);
+      const aired = catchupSeasonKey(at(ep), row.m.startDate);
+      const key = early > aired ? early : aired;
       if (!part || part.key !== key) {
         part = { ...row, key, first: ep, out: ep, since: at(ep) || row.since };
         if (!groups.has(key)) groups.set(key, []);
@@ -941,7 +950,10 @@ async function missingPlanShows(plan, entries, localMode = false) {
   const current = () => (!localMode ? auth === account : true) && soloPerson === person;
   const listed = new Set(entries.map(e => e.media.id));
   const ids = new Set();
-  const selected = new Set([...picks(plan, person).keys(), ...plan.shows.filter(show => watchesAlone(show, person))]);
+  const selected = new Set([
+    ...picks(plan, person, true).keys(),
+    ...plan.shows.filter(show => watchesAlone(show, person))
+  ]);
   for (const show of selected) {
     const id =
       Object.entries(streamsDe?.status || {}).find(([, s]) =>

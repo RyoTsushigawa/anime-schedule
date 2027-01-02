@@ -16,7 +16,7 @@ function extract(name) {
  }
  throw Error('Unclosed function: ' + name);
 }
-const implementation = ['catchupSeasonKey','catchupSeasonLabel','catchupSeasonGroups'].map(extract).join('\n');
+const implementation = ['catchupSeasonKey','catchupEarlySeason','catchupSeasonLabel','catchupSeasonGroups'].map(extract).join('\n');
 const group = new Function('rows','offset','lag',`
  const streamsDe = {release: {1: {offset}}};
  const lagOf = () => lag;
@@ -31,7 +31,7 @@ const show = (id, first, out, next, started) => ({
 
 test('splits unwatched episodes at the summer/autumn boundary, newest season first', () => {
  const next = {episode: 4, airingAt: at(2026, 10, 21)};
- const result = group([show(1, 1, 3, next, {year: 2026, month: 9, day: 30})], 0, 0);
+ const result = group([show(1, 1, 3, next, {year: 2026, month: 7, day: 1})], 0, 0);
  assert.deepEqual(result.map(s => [s.label,s.rows.map(r => [r.first,r.out])]), [
   ['Herbst 2026', [[2,3]]],
   ['Sommer 2026', [[1,1]]]
@@ -58,7 +58,7 @@ test('a Berlin midnight boundary uses local time and unknown seasons sort last',
 });
 
 test('keeps each anime independent and never modifies the original backlog rows', () => {
- const row = show(1,1,3,{episode:4,airingAt:at(2026,10,21)},{year:2026,month:9,day:30});
+ const row = show(1,1,3,{episode:4,airingAt:at(2026,10,21)},{year:2026,month:7,day:1});
  const original = structuredClone(row);
  const result = group([row],0,0);
  assert.deepEqual(row,original);
@@ -108,4 +108,15 @@ test('per-season action and ungrouped view retain watched controls',()=>{
  assert.match(flat(source),/const content = listedHtml \+/);
  assert.match(flat(source),/remaining\.map\(show\)\.join\(''\)/);
  assert.match(flat(source),/change\(mediaId, \{ ?progress, status: add \? 'CURRENT' : undefined ?\}\)/);
+});
+
+test('a show that starts just before the new season is in that season from its first episode', () => {
+ const labels = (next, started, out = 3) => group([show(1, 1, out, next, started)], 0, 0).map(g => g.label);
+ assert.deepEqual(labels({episode: 2, airingAt: at(2027, 1, 6)}, {year: 2026, month: 12, day: 30}, 1), ['Winter 2027']);
+ assert.deepEqual(labels({episode: 4, airingAt: at(2026, 10, 18)}, {year: 2026, month: 9, day: 27}), ['Herbst 2026']);
+ // finished, no dates: by its start
+ assert.deepEqual(labels(null, {year: 2026, month: 9, day: 28}), ['Herbst 2026']);
+ // two weeks and no more, and only at the end of a season
+ assert.deepEqual(labels(null, {year: 2026, month: 9, day: 16}), ['Sommer 2026']);
+ assert.deepEqual(labels(null, {year: 2026, month: 11, day: 30}), ['Herbst 2026']);
 });
