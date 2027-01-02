@@ -2311,17 +2311,32 @@ async function jeopardyQuestions(env){
 async function jeopardyMine(url,env,request){
  const person=await verifiedPerson(request,env,url.searchParams.get('person')),counts={},mine=[];
  for(const {by,q,a,guess,funny} of await jeopardyQuestions(env)){counts[by]=(counts[by]||0)+1;if(by===person)mine.push({q,a,...(guess&&{guess}),...(funny&&{funny})});}
- return {person,mine,counts};
+ return {person,mine,counts,...(person===BOARD_OWNER&&{people:await knownPeople(env)})};
 }
+// everyone with an account of their own, by AniList, MyAnimeList or Discord
+async function knownPeople(env){
+ const discord=Object.entries((await discordPeople(env)).ids).map(([id,column])=>discordPersonOf(column,id));
+ return [...new Set([...(await accountPeople(env)).values(),...discord])].filter(Boolean).sort();
+}
+// for: the owner hands in questions someone sent him. They are added to that person's own, which he never sees or replaces.
 async function jeopardySave(body,request,env){
- const person=await verifiedPerson(request,env,body.person);
+ let person=await verifiedPerson(request,env,body.person),has=[];
+ const other=str(body.for);
+ if(other&&other!==person){
+  await ownerLogin(request,env);
+  if(!(await knownPeople(env)).includes(other))fail(400,'Unbekannte Person.');
+  person=other;
+  has=(await jeopardyQuestions(env)).filter(x=>x.by===person).map(({by,...x})=>x);
+ }
  if(!Array.isArray(body.questions)||body.questions.length>JEOQ_MAX)fail(400,'Höchstens '+JEOQ_MAX+' Fragen.');
  const list=body.questions.map(x=>({id:crypto.randomUUID(),q:str(x?.q),a:str(x?.a),...(x?.guess===true?{guess:true}:x?.funny===true&&{funny:true})}));
  if(list.some(x=>!x.q||!x.a&&!x.funny))fail(400,'Zu jeder Frage gehört eine Antwort.');
  if(list.some(x=>x.guess&&!/^-?[\d.,]*\d$/.test(x.a)))fail(400,'Die Antwort einer Schätzfrage ist nur eine Zahl.');
  if(list.some(x=>x.q.length>300||x.a.length>200))fail(400,'Zu lang: höchstens 300 Zeichen für die Frage, 200 für die Antwort.');
+ if(has.length+list.length>JEOQ_MAX)fail(409,person+' hat schon '+(has.length===1?'eine Frage':has.length+' Fragen')+' eingereicht, höchstens '+JEOQ_MAX+' gehen.');
+ if(other&&!list.length)fail(400,'Keine Frage eingetragen.');
  const store=awardsStore(env);
- if(list.length)await store.put('jeoq:'+person,JSON.stringify(list));
+ if(list.length)await store.put('jeoq:'+person,JSON.stringify([...has,...list]));
  else await store.delete('jeoq:'+person);
  return {ok:true,saved:list.length};
 }

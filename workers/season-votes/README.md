@@ -158,7 +158,8 @@ SHA-256 (`/jeopardy/boards/picture?hash=`); a board that names unknown ones gets
 ## Jeopardy "Fragen von euch"
 
 `GET /jeopardy/questions?person=` gives a member's own questions and how many each person has sent; `POST` with
-`{ person, questions: [{ q, a, guess?, funny? }] }` (`guess: true`: an estimation question, `a` is a number; `funny: true`: the funniest answer wins, `a` may be empty) replaces their own (at most two). `GET /jeopardy/questions/board` (all of them) and
+`{ person, questions: [{ q, a, guess?, funny? }] }` (`guess: true`: an estimation question, `a` is a number; `funny: true`: the funniest answer wins, `a` may be empty) replaces their own (at most two). The owner gets the names of everyone with an account as `people` and may add `for: <person>`: the questions are added to
+that person's, whose own ones stay unseen. `GET /jeopardy/questions/board` (all of them) and
 `POST /jeopardy/questions/done` `{ id }` (opened in a game, so used up) are for the owner's sign-in only.
 `POST /jeopardy/cup` `{ id, names, points, title }` (owner) gives the Wanderpokal for a game, without names it is taken back; `/profiles` returns
 all of them as `cups`, the last one holds it (record `jeopardy-cups`).

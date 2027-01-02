@@ -65,6 +65,20 @@ function kindBox(name, checked, title, hint) {
   );
   return label;
 }
+const drawFields = (mine = []) =>
+  $('askList').replaceChildren(
+    ...Array.from({ length: COUNT }, (_, i) => {
+      const set = document.createElement('fieldset');
+      set.append(
+        Object.assign(document.createElement('legend'), { textContent: `Frage ${i + 1}` }),
+        field('Frage', 300, 3, mine[i]?.q || ''),
+        field('Antwort', 200, 2, mine[i]?.a || ''),
+        kindBox('guess', !!mine[i]?.guess, 'Schätzfrage', 'die Antwort ist nur eine Zahl'),
+        kindBox('funny', !!mine[i]?.funny, 'Lustigste Antwort gewinnt', 'die Antwort darf leer bleiben')
+      );
+      return set;
+    })
+  );
 export async function openAsk() {
   $('askForm').hidden = true;
   $('askCounts').textContent = '';
@@ -74,20 +88,18 @@ export async function openAsk() {
   if (!person) return status(signIn());
   $('askWho').replaceChildren();
   try {
-    const { mine, counts } = await call('?person=' + encodeURIComponent(person), null, signIn);
-    $('askList').replaceChildren(
-      ...Array.from({ length: COUNT }, (_, i) => {
-        const set = document.createElement('fieldset');
-        set.append(
-          Object.assign(document.createElement('legend'), { textContent: `Frage ${i + 1}` }),
-          field('Frage', 300, 3, mine[i]?.q || ''),
-          field('Antwort', 200, 2, mine[i]?.a || ''),
-          kindBox('guess', !!mine[i]?.guess, 'Schätzfrage', 'die Antwort ist nur eine Zahl'),
-          kindBox('funny', !!mine[i]?.funny, 'Lustigste Antwort gewinnt', 'die Antwort darf leer bleiben')
-        );
-        return set;
-      })
-    );
+    const { mine, counts, people = [] } = await call('?person=' + encodeURIComponent(person), null, signIn);
+    drawFields(mine);
+    $('askFor').replaceChildren(...[person, ...people.filter(name => name !== person)].map(name => new Option(name)));
+    $('askForRow').hidden = !people.length;
+    $('askFor').onchange = () => {
+      const name = $('askFor').value;
+      if (name === person) return openAsk();
+      drawFields();
+      status(
+        `Diese Fragen zählen als Fragen von ${name}. Was ${name} schon eingereicht hat, bleibt und steht hier nicht.`
+      );
+    };
     $('askForm').hidden = false;
     status(`Angemeldet als ${person}.`);
     const others = Object.keys(counts).filter(name => name !== person);
@@ -107,10 +119,15 @@ $('askForm').onsubmit = async e => {
   if (questions.some(x => !x.q || (!x.a && !x.funny))) return status('Zu jeder Frage gehört eine Antwort.', true);
   if (questions.some(x => x.guess && numberOf(x.a) == null))
     return status('Bei einer Schätzfrage gehört in die Antwort nur eine Zahl, z. B. 24 oder 1.200.', true);
+  const other = $('askFor').value !== person && $('askFor').value; // the owner, for someone who sent him theirs
   $('askSave').disabled = true;
   status('Speichert …');
   try {
-    const { saved } = await call('', { person, questions }, signIn);
+    const { saved } = await call('', { person, questions, ...(other && { for: other }) }, signIn);
+    if (other) {
+      drawFields();
+      return status(`Gespeichert für ${other}: ${saved === 1 ? 'eine Frage' : saved + ' Fragen'}.`);
+    }
     status(
       saved
         ? `Gespeichert: ${saved === 1 ? 'eine Frage' : saved + ' Fragen'}. Du kannst sie bis zum Spieleabend noch ändern.`

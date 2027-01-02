@@ -41,6 +41,20 @@ test('own questions stay secret until the owner starts a game; an opened one is 
   assert.deepEqual([...records.keys()].filter(k => k.startsWith('jeoq:')), ['jeoq:Matthias']);
 });
 
+test('the owner adds questions someone sent him, without seeing or replacing what they have', async () => {
+  const { call } = helper(), one = { q: 'Erste?', a: '6', guess: true };
+  const add = (questions, name = 'Marvin') => call('', { person: 'Ryo', for: name, questions }, RYO);
+  assert.ok((await call('?person=Ryo', null, RYO)).people.includes('Marvin'));
+  await call('', { person: 'Marvin', questions: [{ q: 'Meine?', a: 'Ja' }] }, MARVIN);
+  assert.equal((await add([one, one])).status, 409, 'two at most');
+  assert.equal((await add([one])).saved, 1);
+  const seen = await call('?person=Marvin', null, MARVIN);
+  assert.deepEqual([seen.mine, seen.people], [[{ q: 'Meine?', a: 'Ja' }, one], undefined]);
+  assert.equal((await add([one], 'Niemand')).status, 400);
+  assert.equal((await add([])).status, 400);
+  assert.equal((await call('', { person: 'Marvin', for: 'Ryo', questions: [one] }, MARVIN)).status, 403, 'only the owner');
+});
+
 test('what does not fit is refused', async () => {
   const { call } = helper(), one = { q: 'q', a: 'a' };
   for (const questions of [[one, one, one], [{ q: 'q' }], [{ q: 'x'.repeat(301), a: 'a' }], 'q', [null]])
