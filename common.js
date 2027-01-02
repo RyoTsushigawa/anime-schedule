@@ -743,7 +743,7 @@ function alonePicks(sheet, person) {
       .map(show => [show, { tag: show.tag, time: '', alone: true }])
   );
 }
-// namedOnly (Catch-up): a cell naming something that can't be found ("OPM S3 Part 2") is no yes for the row it stands in
+// namedOnly (Catch-up): a cell naming something that can't be found ("Okinawa 3") is no yes for the row it stands in
 function picks(sheet, person, namedOnly = false) {
   const result = new Map();
   const add = (show, slot) => {
@@ -799,7 +799,23 @@ function resolveName(sheet, value) {
   const catalog = sheet.catalog || [];
   const entry = catalog.find(s => titleMatches([s.romaji, s.english], [value])) || contains(catalog);
   if (entry) return inPlan([entry.romaji, entry.english]) || entry;
-  return contains(sheet.shows) || null;
+  return contains(sheet.shows) || byInitials(sheet.shows, value);
+}
+// "OPM S3 Part 2": capitals are the first letters of the title's first words, the rest follows as written.
+// Only when exactly one show fits.
+function byInitials(shows, value) {
+  const [, initials, rest] = /^([A-Z]{3,})(?![A-Za-z])(.*)$/.exec(String(value).trim()) || [];
+  if (!initials) return null;
+  const tail = norm(rest.replace(/\bS(\d+)\b/gi, 'season $1'));
+  const fits = title => {
+    const words = String(title || '')
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter(Boolean);
+    const first = words.slice(0, initials.length).map(w => w[0].toUpperCase());
+    return first.join('') === initials && norm(words.slice(initials.length).join(' ')).startsWith(tail);
+  };
+  const found = shows.filter(s => fits(s.romaji) || fits(s.english));
+  return found.length === 1 ? found[0] : null;
 }
 const normalized = new Map();
 const norm = s => {

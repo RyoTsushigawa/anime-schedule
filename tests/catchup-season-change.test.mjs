@@ -78,5 +78,19 @@ test('a cell that names something the plan does not know is no yes for its row i
     } finally { p.close(); }
   };
   assert.deepEqual(await open('Ja'), [1]);
-  assert.deepEqual(await open('OPM S3 Part 2'), []);
+  assert.deepEqual(await open('Okinawa 3'), []);
+});
+test('initials in a vote cell are found: OPM S3 Part 2 is One-Punch Man Season 3 Part 2', async () => {
+  const csv = ['Anime Titel,Eng Anime Titel,Wo,Tag,Uhrzeit,MaRyo,Belly', 'Show Alpha,Alpha EN,AM,Sa.,23:00,Ja,OPM S3 Part 2',
+    'One-Punch Man Season 3 Cour 2,One-Punch Man Season 3 Part 2,C,,15:00,Nein,Ja',
+    'One-Punch Man Season 2,One-Punch Man Season 2,C,,,Nein,Nein'].join('\n');
+  const p = await openPage({ now: Date.UTC(2027, 0, 2, 18),
+    sheets: { tabs: [['Guckplan Winter 2027', 333], ['Winter 2027', 444]], csv: { 333: csv, 444: csv } } });
+  try {
+    const found = JSON.parse(await p.run(`sheetFor(tabs[0]).then(s => JSON.stringify([
+      ...['OPM S3 Part 2', 'OPM S2', 'OPM', 'OPM S4', 'XYZ', 'Demons'].map(v => resolveName(s, v)?.english || null),
+      [...picks(s, 'Belly')].map(([x, slot]) => [x.english, slot.tag, slot.time])]))`));
+    assert.deepEqual(found, ['One-Punch Man Season 3 Part 2', 'One-Punch Man Season 2', null, null, null, null,
+      [['One-Punch Man Season 3 Part 2', 'Sa.', '23:00']]]);
+  } finally { p.close(); }
 });
